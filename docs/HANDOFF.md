@@ -1,8 +1,8 @@
 # Handoff — 2026-11-01
 
 This repository replaced the previous lead: one Claude Code session driving
-workers with `orchestrate.sh` and the `orchestrate-issues` skill (kept in
-`reference/`). The owner asked for the process to become an agent of its own:
+workers with `orchestrate.sh` and the `orchestrate-issues` skill (removed from this
+repository 2026-11-30; in git history). The owner asked for the process to become an agent of its own:
 
 > I want it so that I can talk to you and you orchestrate all work by spinning
 > up boxes and follow our process. Plus you watch all github issues and PRs on

@@ -154,5 +154,4 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
 - `docs/state.md`: how state is kept and rebuilt.
 - `docs/HANDOFF.md`: how this repository began, and where the lessons from
   then now live.
-- `reference/`: the old lead's script, kept as a source of working commands.
   Don't run its `watch`.
