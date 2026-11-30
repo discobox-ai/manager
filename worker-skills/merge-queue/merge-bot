@@ -74,8 +74,13 @@ for repo in $REPOS; do
     # actual approval). A PR is fast-track when an issue it closes is labelled
     # adr-fast-track (the manager sets that on the issue; workers never label).
     # An unreadable answer counts as fast-track: when in doubt, don't merge.
-    ft=$(gh api graphql -F owner="${repo%%/*}" -F name="${repo#*/}" -F n="$pr" -f query='query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){closingIssuesReferences(first:10){nodes{labels(first:30){nodes{name}}}}}}}' \
-      --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].labels.nodes[].name] | index("adr-fast-track") != null' 2>/dev/null || echo true)
+    # REST only (the box's credential has no GraphQL route): the issues its
+    # body closes ("Closes #N", "Fixes #N", "Resolves #N"), and their labels.
+    ft=false
+    for n in $(jq -r '.body // ""' <<<"$j" | grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' | grep -oE '[0-9]+$' | sort -u); do
+      l=$(gh api "repos/$repo/issues/$n" --jq '[.labels[].name] | index("adr-fast-track") != null' 2>/dev/null || echo true)
+      [ "$l" = false ] || { ft=true; break; }
+    done
     if [ "$ft" != false ] && ! jq -e '[.labels[].name] | index("design-approved")' <<<"$j" >/dev/null; then
       why "closes an adr-fast-track issue, no design-approved on the PR"; continue
     fi
