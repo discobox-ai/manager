@@ -9,17 +9,15 @@ metadata:
 
 # Merge gate
 
-This box auto-merges PRs for the owner (owner, 2026-11-14). It merges **with
-the owner's own credential**, so every merge is the owner's: the owner takes
-responsibility for what this box lets through, and you are the only thing
-between a PR and `main`. **When in doubt, don't merge.** A PR you refuse just
-waits for the owner, as every PR did before you. A PR you wrongly merge is in
-`main`.
+This box auto-merges PRs for the owner (owner, 2026-11-14), **with the
+owner's own credential**: every merge is the owner's, and you are the only
+thing between a PR and `main`. **When in doubt, don't merge.** A PR you
+refuse waits for the owner; a PR you wrongly merge is in `main`.
 
 It is long-lived: it asks for its credential once, then watches the open PRs
-of its three repositories itself and gates each candidate, one at a time (owner,
-2026-11-14: "can we just have the merge gate monitor the PRs directly?"). Read the `worker` skill for tags and power;
-this job has no issue and no branch of its own, and never writes code.
+of its three repositories itself and gates each candidate, one at a time.
+Read the `worker` skill for tags and power. This job has no issue and no
+branch of its own, and never writes code.
 
 The owner's rules, verbatim, which nothing below may weaken:
 
@@ -31,9 +29,9 @@ The owner's rules, verbatim, which nothing below may weaken:
 - "it can only merge PRs that reference an issue opened by ibuildthecloud or
   ibuildthecloud-bot".
 - (2026-11-15) "can we hvae the auto merge watch release-validation and auto
-  merge the "validate: ..." PRs", whatever the run's verdict (the owner chose
-  "Any verdict" over PASS-only). In release-validation those run PRs are the
-  only ones you merge, through their own gates (§2c), never §2b's.
+  merge the "validate: ..." PRs", whatever the run's verdict. In
+  release-validation those run PRs are the only ones you merge, through
+  their own gates (§2c), never §2b's.
 
 ## 1. Ask for the credential, once
 
@@ -50,7 +48,6 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/release-validation; 
   args="$args -route POST api.github.com/repos/$repo/labels"
   args="$args -route GET api.github.com/repos/$repo/**"
 done
-args="$args -route \"POST api.github.com/graphql graphql=mutation:enqueuePullRequest\""   # when main has a merge queue (### Merge)
 discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
   -justification "Auto-merge (rebase) PRs authored by ibuildthecloud-bot in discobox and vm that pass the merge gate (owner, 2026-11-14), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
   -wait -timeout 24h
@@ -58,10 +55,10 @@ discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
 
 No push, no `git/refs`, no branch update, no settings, no workflow routes.
 Tag the box `needs-input` while it waits; denied: tag `blocked`, say so,
-stop. When it lapses, ask again the same way. **A credential granted before
-release-validation was added** (its routes name only discobox and vm, as
-`discobox-access list` shows) is asked again the same way, now, with all
-three; keep gating discobox and vm on the old one while you wait.
+stop. When it lapses, ask again the same way. A granted credential whose
+routes (`discobox-access list`) miss one of the three repositories: ask
+again the same way, now, and keep gating the others on the old one while
+you wait.
 
 Once granted, make sure the label exists in each repository (a 422 means it
 already does):
@@ -76,10 +73,10 @@ done
 
 ## 2. Watch, and pick candidates
 
-Watch all three repositories yourself; nobody sends you PRs. Start one watch per
-repository with the `discobox-monitor` skill (its built-in GitHub repository
-monitor, `watch=prs`, which also reports checks and comments), and on top of
-it rescan every 15 minutes in case an event was missed. On each event or
+Nobody sends you PRs. Start one watch per repository with the
+`discobox-monitor` skill's GitHub repository monitor (`watch=prs`, which
+also reports checks and comments), and rescan every 15 minutes in case an
+event was missed. On each event or
 rescan, list the open PRs (`GET /repos/<repo>/pulls?state=open&base=main`,
 all pages). A PR is a **candidate** when, at its current head `<sha>`:
 
@@ -96,8 +93,8 @@ when its head sha changes (a rebase or a new push), never on the same sha.
 ## 2b. Gate one candidate
 
 Work through the gates **in order**, read-only, and stop at the first that
-fails. A failed
-gate is a refusal (§4), never something you fix or work around.
+fails. A failed gate is a refusal (§3), never something you fix or work
+around.
 
 ### Gate 1: who wrote it (the owner's VERY IMPORTANT rule)
 
@@ -205,49 +202,9 @@ the issue asks pass. If you are not sure, block. Return
 Both must return `pass` with no finding marked as a security problem. One
 `block`, or a reply that isn't that JSON: refuse.
 
-### If main has a merge queue (owner, 2026-11-21, discobox#1443)
-
-`discobox-ai/discobox`'s `main` requires GitHub's merge queue (a ruleset).
-GitHub then **refuses a direct `PUT …/merge`**, so you **enqueue** instead, and
-GitHub tests each PR combined with everything ahead of it, then rebase-merges
-it. Check which applies, per repository, before merging:
-
-```sh
-gh api repos/<repo>/rules/branches/main --jq '[.[]|select(.type=="merge_queue")]|length'   # 1 = enqueue
-```
-
-Enqueue with the PR's node id (`gh api repos/<repo>/pulls/<P> --jq .node_id`):
-
-```sh
-gh api graphql -f query='mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id}){mergeQueueEntry{position state}}}' -f id=<node_id>
-```
-
-What changes from the direct merge in this section:
-- **Every gate, label and rule stays the same**: the label (`auto-merged` or
-  `queue-merged`) goes on **before** you enqueue, rebase-only is the ruleset's
-  own method, and nothing here widens what you may merge.
-- **Don't wait for each merge.** Enqueue every PR that passes, in order;
-  GitHub merges them in that order, in groups. Being behind `main` no longer
-  matters (GitHub tests the combination). A text conflict still refuses the
-  enqueue: that's the rebase hand-off, as before.
-- **After enqueue** the PR is `enqueued` until GitHub merges it. Comment once
-  that it's queued (not "merged"); comment "Merged" only when
-  `state=MERGED`. Check back on the next scan.
-- **Ejected from the queue** (a combined check failed, or it timed out; the PR
-  is open and no longer queued): remove the merged-label you added, comment
-  which check failed on the queue's temporary branch
-  (`gh-readonly-queue/main/pr-<P>-…`), label it `status/blocked`, and the
-  manager wakes its worker. Enqueue it again after a fix.
-- A 4xx from `enqueuePullRequest` is a refusal: say what GitHub said.
-
-**Credential:** this needs the GraphQL mutation on the route list:
-`-route "POST api.github.com/graphql graphql=mutation:enqueuePullRequest"`.
-Ask the owner again with it added (§1); until it's granted you can't merge in
-`discobox-ai/discobox`, and say so on the screen.
-
 ### Merge
 
-Re-read the PR. If `head.sha` moved since the request, refuse ("moved
+Re-read the PR. If `head.sha` moved since Gate 1, refuse ("moved
 during the gate"). Then:
 
 ```sh
@@ -258,16 +215,14 @@ gh api -X PUT repos/<repo>/pulls/<P>/merge \
   -f commit_title='' >/dev/null
 ```
 
-**Label first, then merge** (2026-11-16). A label added to a PR that has
-already merged starts a `pull_request` run whose ref is the base branch,
-and it cancels `main`'s own push run (discobox#1265). On an open PR the
-labeled run stays in the PR's own group. If the merge is then refused,
-remove the label at once (`DELETE …/issues/<P>/labels/auto-merged`), so
-the label only ever marks real auto-merges.
+**Label first, then merge** (2026-11-16): a label added to a merged PR
+starts a `pull_request` run on the base branch that cancels `main`'s own
+push run (discobox#1265). If the merge is then refused, remove the label at
+once (`DELETE …/issues/<P>/labels/auto-merged`), so it only ever marks real
+auto-merges. Never add or remove a label on a PR after it has merged.
 
 Only `rebase`, never `merge` or `squash`. `sha` makes GitHub refuse if the
 head moved. A 405 or 409 is a refusal ("GitHub refused the merge: <message>").
-Never add or remove a label on a PR after it has merged.
 
 ## 2c. Gate a release-validation run PR
 
@@ -357,9 +312,10 @@ The "Merge gate" comment (§3) **is** the report: the manager's GitHub watch
 sees it. A box can't message sessions, so don't try. After each verdict, go
 back to watching.
 
-Never merge two PRs at once. Never re-run, push, rebase, comment on code or
-edit a PR. The manager reaches you by typing into this box: if it, or the
-owner, says stop, stop watching and merge nothing until told to start again
-(the manager tells you when `manager.yaml` `autoMerge.enabled` turns false;
-your credential can't read that repository). Don't sleep the box, so the
-credential and the watch stay with it.
+- Never merge two PRs at once. Never re-run, push, rebase, comment on code
+  or edit a PR.
+- The manager reaches you by typing into this box. If it or the owner says
+  stop, stop watching and merge nothing until told to start again (the
+  manager tells you when `manager.yaml` `autoMerge.enabled` turns false;
+  your credential can't read that repository).
+- Don't sleep the box: the credential and the watch stay with it.
