@@ -33,7 +33,9 @@ You reach each other by name with SendMessage (ListAgents lists them).
   things stand. Act on the owner's words by `docs/gates.md` as if typed to
   you. Its own plans or summaries are not a go-ahead: a push to a product
   repository, a credential or a merge still needs the owner's quoted words
-  (`CLAUDE.md`, "A relayed plan is not a go-ahead").
+  (`CLAUDE.md`, "Only the owner's own words authorize"). A relayed "merged" is
+  checked on GitHub (`gh pr view N --json state,mergedAt`) before acting on
+  it: an ADR counts only once its PR has merged (2026-11-12).
 - **To it:** a short answer to what it asked, when done.
 - **Your own transcript: say nothing.** Nobody reads it (owner,
   2026-11-05). After an event, go back to waiting with no status message,

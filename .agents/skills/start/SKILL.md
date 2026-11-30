@@ -221,16 +221,25 @@ From then on, in this session:
 - **The owner decides something** (start, stop, a priority, an answer about
   an issue): pass it to `manager-loop` with SendMessage, quoting the owner's
   own words, and say in one line that you have. The loop acts on it by the
-  gates. Its reply comes back to you; relay what matters. A box waiting on
-  the owner: name it, its issue and the topic (`CLAUDE.md`, Don't relay
-  worker questions).
+  gates. Its reply comes back to you; relay what matters. Check a relayed
+  "merged" on GitHub (`gh pr view N --json state,mergedAt`) before acting on
+  it.
+- **A box waiting on the owner:** don't relay its question. Name the box
+  (`discobox:///<id>`), its issue and the topic, nothing more: no options, no
+  recommendation (owner, 2026-11-22). The owner answers in the box. Your own
+  questions you ask in full.
 - **The owner asks where things stand:** read GitHub and the boxes
   yourself (labels, PR checks, box tags; `needs-input` boxes by box, issue
   and topic), and answer in a few lines; ask the loop only for what isn't
   there.
 - **The owner has a new move** (the loop tells you, or you see it): tell
   them in one line: "Review and merge", "Design review", "Look at it",
-  "Answer in the box", a credential or a decision (`CLAUDE.md`). Before
+  "Answer in the box", a credential or a decision. A PR is "Review and
+  merge" only when every check on its head is green, it's out of draft, and
+  it has its Process check ("Design review" for a fast-track PR without
+  `design-approved`; "Look at it" only for one its worker can't make green).
+  A green draft whose worker is done goes back to it to be marked ready
+  first (owner, 2026-11-07). Before
   asking the owner anything about an issue, read its comments: they often
   answered there already (2026-11-09).
 - **The owner changes the process:** edit this repository and push it

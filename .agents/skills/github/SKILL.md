@@ -30,6 +30,9 @@ A bare `#N` links to the repository the text is posted in, so anything
 outside it is `owner/repo#N` (`discobox-ai/discobox#N`, `discobox-ai/vm#46`;
 owner, 2026-11-05). Check before posting: every `#N` in a release-validation,
 site, vm, hooks, tour or manager text that means a discobox issue is wrong.
+In chat, write `discobox#677`, `vm#46`, `site#12`; a bare number is a
+discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
+(owner, 2026-11-04).
 
 ## Filing and editing issues
 
