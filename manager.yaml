@@ -88,8 +88,9 @@ workers:
   # Seconds between two local launches (2026-11-25: ten at once took load to 600).
   localGapSeconds: 180
   # true: every new worker box goes to overflowPool, not only past the limits
-  # (owner, 2026-11-24). Long-lived boxes and live runs stay local.
-  overflowFirst: false
+  # (owner, 2026-11-24; again 2026-11-30: "i want all new boxes to go to
+  # archil"). Long-lived boxes and live runs stay local.
+  overflowFirst: true
   # Intake pause (`pause` skill; `/start` lifts it): true starts no new triage
   # or delivery boxes except for the issues in pausedExcept; work in progress
   # carries on. Paused 2026-11-26
