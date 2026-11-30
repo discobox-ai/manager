@@ -32,22 +32,22 @@ the table. Each row has:
     owner anything about an issue (a milestone, a choice), read its comments:
     the owner often answered there already (#876, 2026-11-09).
   - An ADR PR that's green is "Review and merge": merging it accepts it.
+  - A green fast-track PR (it closes an `adr-fast-track` issue) is "Design
+    review" until the owner adds `design-approved` (`docs/gates.md`).
   - "Check the rating (optional)" for 24 hours on an issue triaged high or
     critical, which has already started (`docs/gates.md`, Heads-up). It
     never blocks anything.
-- **The merge queue** is the rows at "Review and merge", in rank order.
-  Every PR in it is kept rebased: after every merge or close, recheck them
-  all and rebase at once any that conflicts, even with every slot full (the
-  rebase wakes its own worker). The owner merges in any order (owner,
-  2026-11-05; the top-3-only rule let 656, 690 and 697 sit conflicted).
+- **Every PR at "Review and merge" is kept rebased**, not only the top
+  rows: the owner merges in any order (`workers`, Rebases).
 - **Why this rank:** written by `scripts/table rank` ("2 v0.19 Release
   (high)"), from labels and milestones; see Editing it. A blocker no label
   marks (broken CI, a release-validation finding, an issue holding up a
   milestone one) gets `blocker=yes`. Within a group and priority, order by
   how much a row unblocks (critical path first) with `move`.
 - **Ad-hoc boxes** get a row too: Item is the owner's topic, Doing "owner
-  working" ("owner prototyping" for a prototype box), Your move `–`, until `submit` gives it an issue.
-- **Finished boxes** get no row: you archive them yourself (`workers`, Retire).
+  working" ("owner prototyping" for a prototype box), Your move `–`, until
+  `submit` gives it an issue.
+- **Finished boxes** get no row: retire them (`workers`, Retire).
 
 ## Editing it: `scripts/table`
 
@@ -75,8 +75,9 @@ ranked as it's added. Run `scripts/table rank` (or `rank KEY`) after any
 change to a label, a milestone or `manager.yaml`'s `release`, and at the
 start of the loop. A row whose issue is closed lands in Done: remove it.
 
-**Focus comes first** (owner, 2026-11-12). Group 0, above blockers, is the
-streams in `manager.yaml` `focus`, in the owner's order. Within a stream, rows
+**Focus comes first** (owner, 2026-11-12; `manager.yaml` `focus` is empty
+today). Group 0, above blockers, is the streams in `focus`, in the owner's
+order. Within a stream, rows
 with an owner move come first, then priority. A row is in a stream when its
 issue or PR is listed there, or when it carries `stream=<name>`. Whenever you
 file or start an issue for a focus stream (from its plan PR, a follow-up, a
@@ -87,26 +88,25 @@ closed, tell the owner and ask what's next. One row goes above focus: one
 the owner fast-tracked, with `blocker=yes` (#1101, #1156). A flake is still a
 plain blocker, below the focus rows.
 
-**The table is kept true to GitHub** (owner, 2026-11-14: the rows had drifted
-far behind). Run `scripts/table sync` on every heartbeat, and after any merge
-event. It re-ranks every row, clears a "Your move" that asks for a merge once
+**The table is kept true to GitHub** (owner, 2026-11-14). Run `scripts/table
+sync` on every heartbeat, and after any merge event. It re-ranks every row, clears a "Your move" that asks for a merge once
 every PR it names has merged or closed, and drops a row whose issue has closed
 when no PR it names is still open. It prints each change. Then rewrite the
 `doing` of each row it touched in your own words. A row the owner's merge
 leaves without a next step is yours to update at that event, not at the next
 heartbeat.
 
-Fields: `item agent issue pr doing move why blocker`. `move` is "Your move", `–`
-when there's none. Issues, PRs and boxes are links in their rows (boxes as `discobox:///<id>`);
-there's no link list under the table (owner, 2026-11-03). The file is `~/.local/state/discobox-manager/table.json`; the
+Fields: `item agent issue pr doing move why blocker`. `move` is "Your
+move", `–` when there's none. Issues, PRs and boxes are links in their rows
+(boxes as `discobox:///<id>`); there's no link list under the table (owner,
+2026-11-03). The file is `~/.local/state/discobox-manager/table.json`; the
 command writes it atomically and stamps it, and the pane turns "Stale" when
 it's 15 minutes old.
 
-**Slots** (owner, 2026-11-03): the top of the pane shows
-"N/max running" and one line per running worker. **Running means the box's
-power state is `running` or `starting`, nothing else:** a suspended (paused),
-stopped, asleep or archived box is not running and never counts, whatever its
-job or row says (owner, 2026-11-05, restated 2026-11-12). Every `scripts/table`
+**Slots** (owner, 2026-11-03): the top of the pane shows "N/max running"
+and one line per running worker. **Running means power state `running` or
+`starting`, nothing else** (`workers`, Power: Capacity), whatever its job or
+row says (owner, 2026-11-05, restated 2026-11-12). Every `scripts/table`
 write refreshes the slots from `discobox ls`. Run `scripts/table slots` too on
 every worker `box.state` event that starts, pauses or stops a box, and on each
 heartbeat. When deciding capacity, count from a fresh `scripts/table slots`,
@@ -114,8 +114,8 @@ never from a remembered number.
 
 ## The side pane
 
-The side pane is the owner's only view of the table: the manager site and
-the status artifact were removed (owner, 2026-11-07). It is the
+The side pane is the owner's only view of the table: there is no site or
+artifact (owner, 2026-11-07). It is the
 `manager-table` mod, kept in
 `.agents/skills/start/mods/manager-table/` and copied into the manager's
 session by `/start` (§3). Change it there, then copy it into the session again
@@ -155,6 +155,7 @@ should do (a PR merged or closed, a PR green, an answer given, a box
 asking), update its row before any follow-on work: retiring the box,
 starting the next worker, rebasing others. A "Your move" the owner has
 already done is the table's worst failure. When several events wait, clear
-the stale moves for all of them first, then act on each. In chat, say something only when the owner has a new
-move, or when they ask; one line, not the table. When the owner asks where
+the stale moves for all of them first, then act on each. In chat, say
+something only when the owner has a new move, or when they ask; one line,
+not the table. When the owner asks where
 things stand, answer from `scripts/table show` in a few lines.

@@ -47,9 +47,9 @@ discobox send <id> 'The manager has adopted this box to bring your work into its
 - Its `ls` row: source repository, branch, changes, diff size.
 - Its history and working tree: `discobox exec <id> -- git -C <dir> log
   --oneline origin/HEAD..` and `git diff --stat`, and for Codex
-  `~/.codex/sessions/`. Exec and cp into an adopted box are refused today
-  (discobox#609); until that lands, use the screen and ask the owner in one
-  line what you can't see.
+  `~/.codex/sessions/`. Exec and cp into an adopted box used to be refused
+  (discobox#609, now closed); if they still are, use the screen and ask the
+  owner in one line what you can't see.
 - The owner's own words when they asked you to adopt it.
 
 ## 4. Its issue
@@ -69,8 +69,8 @@ discobox tag <id> repo=<owner>/<name> issue=<N> job=<deliver|adr> fork=$FORK bas
 ```
 
 `base` is the repository's `defaultBranch` in `manager.yaml` (what its PR
-targets; `preview` for discobox-ai/site). `job=deliver` when the issue is ready to implement; `job=adr` when it needs
-an ADR first; `job=adhoc` while it waits on the owner.
+targets). `job=deliver` when the issue is ready to implement; `job=adr` when
+it needs an ADR first; `job=adhoc` while it waits on the owner.
 
 ## 6. Its credential
 
@@ -84,11 +84,10 @@ discobox secret bind "$GH_SECRET" <id> --as GH_TOKEN --for 2w \
   --policy-arg repo=<name> --policy-arg forkOwner=$FORK
 ```
 
-(`discobox secret bind --help` for the exact argument order.) Today the
-server refuses a direct bind by any box (`403 ... not in the sandbox role`,
-discobox#616). When it does, the box asks instead (step 7 tells it how), and
-you approve its request as its parent with `discobox secret request approve
-<id>`, **without `--secret`** (`workers`, Credential requests). It is exactly
+(`discobox secret bind --help` for the exact argument order.) If the
+server refuses a direct bind (`403 ... not in the sandbox role`,
+discobox#616), the box asks instead (step 7 tells it how), and you approve
+its request as its parent (`workers`, Credential requests): it is exactly
 what you would have bound at launch. Check it asks for its job's role, not a
 wider one; a wider request goes to the owner.
 
@@ -108,9 +107,9 @@ discobox send-key <id> Enter`:
 > If you need a decision, tag this box needs-input, ask the owner here, and
 > wait.
 
-When cp works (discobox#609), copy the job's worker skill and `worker`
-from `worker-skills/` into the box's skills directory instead, and type
-"Run /<skill> for #<N>".
+When cp into the box works (discobox#609), copy the job's worker skill and
+`worker` from `worker-skills/` into the box's skills directory instead, and
+type "Run /<skill> for #<N>".
 
 ## 8. From here
 

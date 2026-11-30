@@ -5,9 +5,8 @@ description: Stop the whole factory so nothing burns tokens — the loop session
 
 # Stop the factory
 
-The owner's words (2026-11-10): "stop means just stop, not delete or clean
-up, it's more like pause, but not pause because I want the agents to go
-completely idle and not burn anymore tokens."
+The owner (2026-11-10): "stop means just stop, not delete or clean up ...
+I want the agents to go completely idle and not burn anymore tokens."
 
 So: **every agent ends, all work is kept**. Nothing is archived, no branch,
 PR, issue, label, tag or credential is touched, nothing is filed or tidied,
@@ -24,7 +23,7 @@ too.
 ## 1. Flag it
 
 Set `workers.stopped: true` in `manager.yaml`, with the time, then commit
-and push (`github`, pushing this repository). The flag is what keeps it
+and push (`github`, Pushing to discobox-ai/manager). The flag is what keeps it
 stopped: `scripts/launch` refuses to start a box, `/start` doesn't launch
 the loop, and `start-loop` stops at once, until `/resume` clears it.
 
@@ -71,8 +70,9 @@ stopped (waiting on the owner, `pauseAfter`) stay stopped on resume. A
 worker's own sleep timer (`discobox-power sleep --wake-in`) belongs to a
 sleeping box, not a stopped one; check anyway (§4).
 
-The merge box and any tag box are stopped like the rest. A credential
-request still waiting stays waiting; the box asks again when it starts.
+The long-lived boxes (`workers`, `long-lived.md`) and any tag box are
+stopped like the rest; `/resume` re-arms them. A credential request still
+waiting stays waiting; the box asks again when it starts.
 
 ## 4. Check
 

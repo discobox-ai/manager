@@ -50,9 +50,9 @@ PY
 jq . ~/.discobox/meta.json
 ```
 
-Never give it a `job` tag: that marks a worker (`AGENTS.md`). The session's
-own name is the owner's to set (`/rename`, which only they can type); §5
-asks for `manager-chat`.
+Never give it a `job` tag: that marks a worker (`CLAUDE.md`). The session's
+name is the owner's to set (`/rename`, which only they can type); §5 asks
+for `manager-chat`.
 
 ## 1. Access
 
@@ -105,7 +105,7 @@ a mod only from its own mods folder, so each new manager session gets a copy:
 
 The pane opens by itself only in a terminal at least 144 columns wide;
 `/table-pane` opens it at any width. It is the owner's only view of the
-table: there is no site or artifact (owner, 2026-11-07).
+table (`table`, The side pane).
 
 ## 4. The loop
 
@@ -154,8 +154,10 @@ From then on, in this session:
   changed, so it reloads the skill (and restart it, §4, if `start-loop`
   itself changed and the owner agrees).
 - **"Stop the loop":** `claude stop <id>` for `manager-loop`, nothing else.
-  Boxes and monitors are left as they are; events queue until a
-  loop starts again.
-- Never `discobox-monitor pop`, start a Monitor on the queue, or act on
-  a worker yourself: that is the loop's, and two of you acting answers
-  everything twice.
+  Boxes and monitors are left as they are; events queue until a loop
+  starts again.
+- **`/stop`, `/resume`, and recovery after a crash** (`stop`, `resume`,
+  `recover`) run here, in `manager-chat`, not in the loop.
+- Never `discobox-monitor pop`, start a Monitor on the queue, or act on a
+  worker yourself outside those three skills: that is the loop's, and two
+  of you acting answers everything twice.

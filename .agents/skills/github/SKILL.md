@@ -5,8 +5,8 @@ description: How the manager reads and changes GitHub — issues, labels, PR sta
 
 # GitHub
 
-`eval "$(discobox-access env)"` gives `GH_TOKEN` (the `github` binding). Commands
-that could read stdin get `</dev/null` in loops.
+`eval "$(discobox-access env)"` gives `GH_TOKEN`, your own GitHub
+credential. Commands that could read stdin get `</dev/null` in loops.
 
 ## Reading
 
@@ -26,13 +26,10 @@ edits) ends with a footer naming this box, on its own line, last:
 
 ## References
 
-A bare `#N` links to the repository the text is posted in. In any comment,
-issue or PR body outside discobox-ai/discobox, write a discobox issue or PR
-as `discobox-ai/discobox#N` (and any other repository's the same way, e.g.
-`discobox-ai/vm#46`). Only an issue in the same repository may be a bare `#N`.
-Check before posting: every `#N` in a release-validation, site, vm, hooks,
-tour or manager text that means a discobox issue is wrong (owner,
-2026-11-05).
+A bare `#N` links to the repository the text is posted in, so anything
+outside it is `owner/repo#N` (`discobox-ai/discobox#N`, `discobox-ai/vm#46`;
+owner, 2026-11-05). Check before posting: every `#N` in a release-validation,
+site, vm, hooks, tour or manager text that means a discobox issue is wrong.
 
 ## Filing and editing issues
 
@@ -40,9 +37,9 @@ tour or manager text that means a discobox issue is wrong (owner,
   decide or build; open questions marked open) / `## Done when`. A worker
   must be able to start from the issue alone.
 - `gh issue create --body-file F`, and `gh issue edit N --body-file F`.
-- **Never file pasted material as is** (owner, 2026-11-19: "when I copy and
-  paste and tell you to file issues ... I don't want private conversations
-  or information to go into public issues. so anonymize everything").
+- **Never file pasted material as is** (owner, 2026-11-19: "I don't want
+  private conversations or information to go into public issues. so
+  anonymize everything").
   Chats, tester or evaluator reports, emails, documents: rewrite them as
   facts. No names, handles, companies or employer tags, contracts or pay,
   where the conversation happened, timestamps, or quoted chat lines. A
@@ -63,23 +60,24 @@ tour or manager text that means a discobox issue is wrong (owner,
   is stopped waiting on the number, type the link into its box. A worker
   asking for a credential to file an issue gets pointed here instead.
 - **A PR says on its face whether it's ready for the owner** (owner,
-  2026-11-09: "How can I know if a PR is ready for review when looking at
-  it"). Every open PR in a watched repository carries exactly one `status/*`
-  label, set by you in the same step as its table row:
+  2026-11-09). Every open PR in a watched repository carries exactly one
+  `status/*` label, set by you in the same step as its table row:
   - `status/in-review`: **review it now.** Out of draft, every check green,
-    discobox-review signed off, verify done or its gap stated, your process
-    comment posted for this head. The row is "Review and merge".
+    discobox-review signed off, verify done or its gap stated, and a Process
+    check posted for this head (an ADR PR needs none). The row is "Review
+    and merge". `scripts/pr-review-labels --apply` keeps it
+    (`docs/labels.md`).
   - `status/in-progress`: a worker is still on it (a draft, checks running,
     review not finished, a rebase or fix owed), or it's a PR being taken over
     (the bot's PR will supersede it). Nothing for the owner yet.
   - `status/needs-input` / `status/needs-decision`: waiting on the owner for
     an answer, not a review (say what in the row).
   - `status/blocked`: waiting on something specific (another PR or issue,
-    an owner action);
+    an owner action).
   - `status/paused`: parked on purpose (its milestone isn't being worked).
 
   Either of the last two needs a comment in the same step saying what it
-  waits on, with a link (`docs/labels.md`, owner 2026-11-09).
+  waits on, with a link (`docs/labels.md`).
   Swap the label whenever that changes (a new push to an `in-review` PR goes
   back to `in-progress` until its checks and process comment are fresh again).
   `gh api -X POST repos/<repo>/issues/<PR>/labels -f 'labels[]=status/…'` and
@@ -98,13 +96,11 @@ tour or manager text that means a discobox issue is wrong (owner,
 ## The process comment
 
 **In discobox and vm, the `pr-check` box does it, not you** (owner,
-2026-11-18: "why does the manager do the review, that will just end up
-blocking the loop, should we spin up a box for it? And only do that when its
-ready, no merge conflicts."). One long-lived box per repository
-(`workers`, The pr-check boxes) reads each ready bot PR's Evidence against
-the PR and its issue, once its checks are green and it has no conflict, and
-posts the Process check for its head, or a `**Process check: missing**`
-comment for the worker. Your part:
+2026-11-18: doing it in the loop would block the loop). One long-lived box
+per repository (`workers`, The pr-check boxes) reads each ready bot PR's
+Evidence against the PR and its issue, once its checks are green and it has
+no conflict, and posts the Process check for its head, or a `**Process
+check: missing**` comment for the worker. Your part:
 
 - on its Process check (a `pr.comment` by the bot starting `**Process
   check** at`): run `scripts/pr-review-labels --apply`, which sets
@@ -114,7 +110,7 @@ comment for the worker. Your part:
   "pr-check says the PR is missing: <its lines>. Fix it and update the PR
   body." (`workers`, Type into a worker);
 - a PR with a conflict gets no check: wake its worker to rebase
-  (`workers`, Rebases), as before.
+  (`workers`, Rebases).
 
 **In any other repository** you still do it yourself: before a green PR
 goes to the owner as "Review and merge", check its body's **Evidence**
@@ -184,10 +180,12 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
 
 ## Pushing to discobox-ai/manager (this repository)
 
-Every change to this repository is committed and pushed to `main` as soon as
-it's made; the owner gave that go-ahead standing (2026-11-01). Workers install
-their skills from the pushed `main`, so nothing here may stay local. One
-commit per change, rebased on the remote first:
+Every change to this repository is committed and pushed to `main` as soon
+as it's made; the owner gave that go-ahead standing (2026-11-01). Workers
+install their skills from the pushed `main`, so nothing here may stay local.
+The repository is public: check the diff for personal data, secrets and
+private hostnames first (`CLAUDE.md`). One commit per change, rebased on the
+remote first:
 
 ```sh
 H='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
