@@ -9,6 +9,10 @@ metadata:
 
 **Read the `worker` skill first** (`REPO`, `N`, `BASE`, tags, GitHub).
 
+This is for an issue filed by someone other than the owner or
+`ibuildthecloud-bot` (owner, 2026-11-30). Theirs go on the fast track, an ADR
+and its implementation in one PR (`deliver-issue`, Fast track).
+
 1. **Read the issue.** It names the questions the ADR must settle. Read the
    repository's ADR process (its `docs/adr/README.md` or wherever its
    `AGENTS.md`/`CLAUDE.md` points), the ADRs the issue cites, and those they

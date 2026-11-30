@@ -69,6 +69,16 @@ for repo in $REPOS; do
     state=${review% *}; approved=${review#* }
     [ "$state" = APPROVED ] || continue
     [ "$(jq -r .draft <<<"$j")" = false ] || { why "draft"; continue; }
+    # An ADR and its implementation in one PR merges only once the owner has
+    # approved the design too (owner, 2026-11-30: design approval, then the
+    # actual approval). A PR is fast-track when an issue it closes is labelled
+    # adr-fast-track (the manager sets that on the issue; workers never label).
+    # An unreadable answer counts as fast-track: when in doubt, don't merge.
+    ft=$(gh api graphql -F owner="${repo%%/*}" -F name="${repo#*/}" -F n="$pr" -f query='query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){closingIssuesReferences(first:10){nodes{labels(first:30){nodes{name}}}}}}}' \
+      --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].labels.nodes[].name] | index("adr-fast-track") != null' 2>/dev/null || echo true)
+    if [ "$ft" != false ] && ! jq -e '[.labels[].name] | index("design-approved")' <<<"$j" >/dev/null; then
+      why "closes an adr-fast-track issue, no design-approved on the PR"; continue
+    fi
 
     if [ "$approved" != "$head" ]; then
       url=$(jq -r .head.repo.clone_url <<<"$j")

@@ -94,7 +94,15 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
   accepts it. **The owner merging the ADR PR is the acceptance** (owner,
   2026-11-03). Then one `deliver-issue` worker marks it Accepted, as its PR's
   first commit, and implements it in the same PR. An ADR PR still open is not
-  accepted, whatever it says.
+  accepted, whatever it says. **Fast track** (owner, 2026-11-30): for an
+  issue filed by the owner or `ibuildthecloud-bot`, one `deliver-issue`
+  worker writes the ADR as Proposed *and* implements it in the same PR. The
+  manager marks such an issue `adr-fast-track` at triage; its PR, which
+  closes it, is fast-track through that issue (workers never label). The
+  owner approves the design by adding `design-approved` to the PR (the
+  worker then marks the ADR Accepted), and the code with a normal approval;
+  the merge bot merges only with both. An issue
+  filed by anyone else gets the ADR alone (`propose-adr`), as above.
 - **Don't relay worker questions.** A worker stopped on a question goes on the
   table as "box needs input", with a few words on the topic. The owner answers
   in the box. Mechanical prompts you handle yourself (see `workers`). On a

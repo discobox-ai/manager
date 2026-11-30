@@ -87,7 +87,27 @@ its design docs updated in the same change. A choice that isn't yours (scope,
 a product default, two defensible designs) is a question for the owner
 (`worker`, Asking the owner). A design with a plausible rejected alternative
 that no accepted ADR covers is out of scope for delivery: tag `blocked` and
-say it needs an ADR first.
+say it needs an ADR first, unless you're on the fast track (below).
+
+### Fast track: the ADR and its implementation in one PR
+
+Your prompt says `Fast track` and the issue is labelled `adr-fast-track`
+(owner, 2026-11-30; the manager sets it): its design is written and built
+together.
+
+1. **Write the ADR first, as `Proposed`**, as `propose-adr` §§1–3 say, as the
+   PR's first commit. Then implement it in the same PR, as below.
+2. **The PR** says `Closes #N` (that link is what makes it fast-track; you
+   set no labels), and its body opens with a `## Design` section: the ADR's id and its decision in a few
+   lines, then what it rejected. The owner reads that first.
+3. **Stop at green** as any delivery does. The owner approves the design by
+   adding `design-approved`, or comments what to change. A design change is
+   made in the ADR and the code together, in this PR.
+4. **When `design-approved` is on**, add one commit marking the ADR
+   `Accepted`, with a line under its date: `Accepted by the owner's design
+   approval on #<this PR>, <date>`, and update any ADR it supersedes. Never
+   mark it Accepted before the label is on. An ADR without that label is not
+   accepted, whatever it says.
 
 Run the tests of what you touched and the repository's own checks (lint,
 generated files, hooks) as it says.

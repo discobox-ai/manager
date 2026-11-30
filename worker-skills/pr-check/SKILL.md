@@ -52,7 +52,9 @@ A PR is **ready to check** when, at its current head `<sha>`:
 - `user.login` is `ibuildthecloud-bot`, and it isn't a draft;
 - it isn't an ADR PR (`type/adr` on its issue, or it only adds or edits
   `docs/adr/**`). The owner reads those themselves, and the manager labels
-  them `status/in-review` without a Process check; merging one accepts it;
+  them `status/in-review` without a Process check; merging one accepts it.
+  A PR closing an `adr-fast-track` issue (an ADR and its implementation
+  together) is checked like any implementation PR;
 - every check run on `<sha>` has completed with `success`, `skipped` or
   `neutral`, there is at least one, and every commit status is `success`.
   Running checks: wait, don't check yet;
@@ -90,7 +92,10 @@ as `owner/repo#N`), and the PR's commits and files.
   diff plausibly does what the Evidence says. You aren't the code
   reviewer, but an item "met" by a file the PR doesn't touch isn't met.
 - **ADR:** if the issue needed one, its PR merged, and this PR marks it
-  Accepted as its first commit.
+  Accepted as its first commit. On a PR closing an `adr-fast-track` issue, the ADR is in
+  this PR, `Proposed` until the owner adds `design-approved`: report it as
+  `ADR <id>: Proposed, waiting on design approval` (not missing), or
+  `Accepted (design-approved)` once the worker has marked it.
 
 ## 4. Comment
 

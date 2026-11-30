@@ -43,6 +43,8 @@ status/waiting-external	c5def5	Waiting on someone outside the project. Closes af
 community	0e8a16	A PR from outside the team, in the community review lane
 needs-ci-approval	fbca04	Community PR: its workflow run waits on the owner to Approve and run
 no-automerge	b60205	The merge gate leaves this PR alone: the owner reviews and merges it
+adr-fast-track	5319e7	On an issue: its ADR and implementation go in one PR; the PR needs design-approved too
+design-approved	0e8a16	On a PR: the owner approved the design (ADR) of an adr-fast-track issue
 type/bug	1d4ed8	Behaviour is wrong
 type/feature	1d4ed8	New behaviour
 type/adr	1d4ed8	The issue is a design decision
