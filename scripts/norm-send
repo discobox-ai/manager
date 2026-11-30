@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# norm-send: send Norm its snapshot (workers, long-lived.md: Norm's hourly update). At :37 (hourly) always send and move norm-last;
+# at other slots send only if the snapshot (minus its first line) changed since the last one sent.
+set -uo pipefail
+cd /workspace/manager
+eval "$(discobox-access env)" >/dev/null 2>&1
+st=~/.local/state/discobox-manager
+hr=$(date -u +%H); hr=$((10#$hr))
+if [ $hr -ge 1 ] && [ $hr -lt 16 ]; then echo "Norm sleeps 01:00-16:00 UTC; nothing sent"; exit 0; fi
+min=$(date -u +%M); min=$((10#$min))
+hourly=0; [ "$min" -ge 35 ] && [ "$min" -lt 50 ] && hourly=1
+NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ); T=$(date -u +%Y%m%dT%H%MZ)
+S=$st/norm-$T.md
+NORM=$(discobox ls -o json | jq -r '[.sandboxes[] | select(.meta.tags.job == "norm" and (.runtime.runtimeState // "") != "archived") | .id] | first // empty')
+[ -n "$NORM" ] || { echo "no Norm box"; exit 1; }
+timeout 300 scripts/hourly-snapshot "$(cat $st/norm-last)" > "$S" 2>/dev/null
+[ -s "$S" ] || { echo "snapshot empty; nothing sent"; exit 1; }
+# The owner's own words manager-chat relayed since the last send, one line
+# each, nothing private: the manager appends them to norm-owner-words.md.
+W=$st/norm-owner-words.md
+if [ -s "$W" ]; then printf '\n## What the owner told the manager\n\n' >> "$S"; cat "$W" >> "$S"; fi
+if [ $hourly = 0 ] && [ -f $st/norm-sent.md ] && cmp -s <(tail -n +2 "$S") <(tail -n +2 $st/norm-sent.md); then
+  echo "unchanged since last sent; nothing sent ($T)"; exit 0
+fi
+if [ $hourly = 1 ]; then word="New snapshot"; else word="Status update"; fi
+discobox cp "$S" $NORM:norm/inbox/$T.md && \
+discobox send $NORM "$word: ~/norm/inbox/$T.md" && \
+discobox send-key $NORM Enter || { echo "send failed"; exit 1; }
+cp "$S" $st/norm-sent.md
+: > "$W"
+[ $hourly = 1 ] && echo "$NOW" > $st/norm-last
+echo "sent $word $T ($(wc -l < "$S") lines)"

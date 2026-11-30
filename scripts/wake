@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# wake BOX "message": start a box, wait (up to 3 min) for its harness prompt, type one message + Enter.
+set -uo pipefail
+id=$1 msg=$2
+discobox start "$id" >/dev/null 2>&1 || true
+for i in $(seq 1 18); do
+  sleep 10
+  s=$(discobox admin terminal screen "$id" primary 2>/dev/null | tail -8)
+  if printf '%s' "$s" | grep -qE 'bypass permissions|for shortcuts|❯|^> '; then break; fi
+done
+discobox send "$id" "$msg" && discobox send-key "$id" Enter && echo "woke $id"
+sleep 15; discobox admin terminal screen "$id" primary 2>/dev/null | grep -v '^\s*$' | tail -6

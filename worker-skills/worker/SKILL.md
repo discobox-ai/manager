@@ -293,6 +293,12 @@ sleep again. When the manager wakes you, it types one line saying why.
   output is lost: send it to `/dev/shm`.
 - On a loaded box tests time out spuriously: check `/proc/loadavg` before
   blaming the code.
+- **A live run inside this box** (an isolated server making its own boxes)
+  shares the host's disk with every other box. Start at most 10 boxes at
+  once. Check `df -h /` before each batch, and stop and clean up below 100G
+  free. Delete the run's boxes and the server's data as soon as you've
+  captured what you need (2026-11-30: a 40-box run took the host from 205G
+  to 39G).
 
 ## Status lines
 

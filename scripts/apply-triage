@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# apply-triage REPO NUMBER: read the last "**Triage:**" comment, apply its
+# labels plus a status from its "**Next:**" line, and retire the triage box.
+# Prints: REPO#N labels status next-action
+set -uo pipefail
+repo=$1 n=$2
+body=$(gh api "repos/discobox-ai/$repo/issues/$n/comments?per_page=100" --jq '[.[]|select(.body|startswith("**Triage"))]|.[-1].body // ""')
+[ -n "$body" ] || { echo "$repo#$n no-triage-comment"; exit 0; }
+tl=$(printf '%s\n' "$body" | grep -m1 '^\*\*Triage' )
+next=$(printf '%s\n' "$body" | grep -m1 '^\*\*Next' | tr 'A-Z' 'a-z' | sed -E 's/\*\*//g; s/^next:/**next:**/')
+labels=$(printf '%s' "$tl" | grep -oE '(type|area|priority|platform)/[a-z0-9-]+' | sort -u)
+case "$next" in
+  "**next:** needs a decision"*) status=status/needs-decision; action=owner ;;
+  "**next:** needs the "*|"**next:** needs a reply"*|"**next:** needs more"*) status=status/needs-input; action=reporter ;;
+  "**next:** needs a windows"*|"**next:** needs a mac"*) status=status/blocked; action=platform ;;
+  "**next:** ready to deliver, needs a design"*|"**next:** needs an adr"*|"**next:** needs a design"*) status=status/triaged; action=adr ;;
+  "**next:** ready to deliver ("*after*|"**next:** ready to deliver"*"after #"*) status=status/blocked; action=blocked ;;
+  "**next:** ready to deliver"*) status=status/ready; action=deliver ;;
+  *adr*|*"design first"*) status=status/triaged; action=adr ;;
+  *decision*|*"decide"*) status=status/needs-decision; action=owner ;;
+  *"after #"*|*blocked*|*"waits on"*|*"once #"*) status=status/blocked; action=blocked ;;
+  *"ready to deliver"*) status=status/ready; action=deliver ;;
+  *duplicate*|*"close"*|*"not a bug"*|*"won't"*) status=""; action=review ;;
+  *) status=""; action=review ;;
+esac
+args=()
+for l in $labels $status; do args+=(-f "labels[]=$l"); done
+# only labels the repo has
+if [ ${#args[@]} -gt 0 ]; then
+  gh api -X POST "repos/discobox-ai/$repo/issues/$n/labels" "${args[@]}" --jq '[.[].name]|join(",")' >/dev/null 2>&1 || true
+fi
+b=$(discobox ls -o json | jq -r --arg r "discobox-ai/$repo" --arg i "$n" '.sandboxes[]|select(.meta.tags.job=="triage" and .meta.tags.repo==$r and .meta.tags.issue==$i and .runtime.runtimeState!="archived")|.id' | head -1)
+[ -n "$b" ] && discobox rm "$b" >/dev/null 2>&1
+echo "$repo#$n $(echo $labels $status | tr ' ' ',') $action ${next:0:120}"

@@ -24,8 +24,10 @@ description: How the manager handles incoming work — a new issue, an issue the
    an ADR or a decision.
 3. **Apply the verdict** by `docs/gates.md` (`status/ready`,
    `status/triaged` or `status/needs-decision`), including `adr-fast-track`
-   when it needs an ADR and its author qualifies. Then retire the triage
-   box. Two `Next` values need more:
+   when it needs an ADR and its author qualifies (`scripts/apply-triage
+   <repo> <N>` applies the labels and status from the comment). A follow-up
+   to the Archil speed-up set (owner, 2026-11-24) also gets `ibuildthecloud`
+   as assignee. Then retire the triage box. Two `Next` values need more:
    - **"Needs … from the reporter"** (or another outside party: a vendor,
      an upstream fix): `status/waiting-external`, never `status/needs-input`
      or `status/blocked`. The issue must carry a comment that **@-mentions

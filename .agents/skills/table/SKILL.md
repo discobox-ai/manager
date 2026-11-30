@@ -66,6 +66,12 @@ scripts/table link 463 https://github.com/discobox-ai/discobox/pull/463
 scripts/table show
 ```
 
+`set` takes only the fields `item agent issue pr doing move why blocker
+stream`; a box goes in `agent=discobox:///<id>`. An unknown field fails the
+whole `set` ("table: bad field"), so never hide the command's stderr, and
+check a batch with `scripts/table show` (2026-11-22: a night of `box=` writes
+all failed silently).
+
 **The order is computed, not placed** (owner, 2026-11-04). Every write
 sorts the rows by group (1 Blocker, 2 the release, 3 the next release,
 4 Other, 5 Done; `docs/labels.md`, Next up), then by `priority/*`, keeping

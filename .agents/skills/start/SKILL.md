@@ -145,7 +145,9 @@ From then on, in this session:
 - **The owner decides something** (start, stop, a priority, an answer about
   an issue): pass it to `manager-loop` with SendMessage, quoting the owner's
   own words, and say in one line that you have. The loop acts on it by the
-  gates. Its reply comes back to you; relay what matters.
+  gates. Its reply comes back to you; relay what matters. A box waiting on
+  the owner: name it, its issue and the topic (`CLAUDE.md`, Don't relay
+  worker questions).
 - **The owner asks where things stand:** read the table (`scripts/table
   show`), GitHub and the boxes yourself; ask the loop only for what isn't
   there.

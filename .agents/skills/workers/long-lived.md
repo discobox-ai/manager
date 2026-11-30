@@ -137,24 +137,17 @@ hourly post on X. Bound nothing: it gets no X or GitHub credential from you.
   main-install's (`start-loop` §5) and kept. The :37 one is the **hourly**
   snapshot Norm posts from; the other three are **status** snapshots it only
   reads.
-  1. `scripts/hourly-snapshot "$(cat ~/.local/state/discobox-manager/norm-last 2>/dev/null)" > /tmp/norm-<UTC time>.md`
-     (from the last hourly snapshot's end, so a status snapshot covers the
-     hour so far; an hour ago when there's none). Then append `## What the
-     owner told the manager` with the owner's own words that `manager-chat`
-     relayed to you since the last one, one line each, leaving out anything
-     private (box ids, credentials, private repositories, other people's
-     names). Omit the section if there were none.
-  2. **A status snapshot (:07, :22, :52) goes only if something changed**
-     (owner, 2026-11-19): compare it, without its first line (the time
-     window), against the last one you sent,
-     `~/.local/state/discobox-manager/norm-sent.md`. Same: send nothing. The
-     :37 one always goes. Whenever you send one, save it there.
-  3. `discobox cp /tmp/norm-<time>.md <norm box>:norm/inbox/<time>.md`
-     (make `~/norm/inbox` with `discobox exec` the first time), then type
-     `New snapshot: ~/norm/inbox/<time>.md` at :37, or `Status update:
-     ~/norm/inbox/<time>.md` at the other three, and Enter. Start the box
-     first if it's paused.
-  4. At :37 only, write the snapshot's end time to `norm-last`.
+  Each run is `scripts/norm-send`. It builds the snapshot with
+  `scripts/hourly-snapshot` from the last hourly one's end (`norm-last`),
+  skips 01:00–16:00 UTC (Norm sleeps), sends a status snapshot only if it
+  changed since the last one sent (`norm-sent.md`; owner, 2026-11-19), always
+  sends the :37 one and moves `norm-last`, and finds Norm's box by its
+  `job=norm` tag. State is in `~/.local/state/discobox-manager/`.
+  - **The owner's words:** when `manager-chat` relays something the owner
+    said, append it to `norm-owner-words.md` there, one line each, leaving
+    out anything private (box ids, credentials, private repositories, other
+    people's names). The next send adds them under `## What the owner told
+    the manager` and empties the file.
 - **Posting and replying** (owner, 2026-11-18: "I don't want to have to
   confirm the posts"): Norm posts its own pick each hour and replies to
   mentions within its skill's limits (50 replies an hour, its only cap, and

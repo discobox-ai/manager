@@ -115,9 +115,10 @@ something changed.
 7. `scripts/waiting-external --apply` (owner, 2026-11-24): an issue waiting
    on an outside party loses the label when they answer, and closes after
    30 days with no reply.
-8. Every long-lived box is running (`workers`, `long-lived.md`). Norm is
-   asleep 01:00–16:00 UTC by itself; that's normal. One that isn't running
-   gets started and a line to re-arm its watch (2026-11-24: all of them sat
+8. `scripts/longlived-check`: every long-lived box is running (`workers`,
+   `long-lived.md`). Norm is left out: it sleeps 01:00–16:00 UTC by itself.
+   Each box it lists gets started, one at a time, and a line to re-arm its
+   watch (2026-11-24: all of them sat
    stopped after a resume, and nothing reached in-review).
 9. `scripts/pr-review-labels --apply`, and fix each issue it lists.
 10. `scripts/table sync` and `scripts/table slots` (`table`).

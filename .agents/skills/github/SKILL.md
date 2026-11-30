@@ -121,6 +121,16 @@ and post a new comment for the new head.
 
 ## Closing
 
+**Never add or remove a label on a merged PR** (2026-11-16): on discobox a
+label event starts a `pull_request` run that cancels main's push run. Labels
+on issues are fine.
+
+**A closing keyword anywhere in a PR body closes the issue**, even inside a
+sentence ("...lands with #1832, which closes #1118" closed #1118 on
+2026-11-28). An issue delivered over several PRs: only the last says
+`Closes #N`; the others say `Part of #N`. An issue that closes right after a
+partial PR merges: check that PR's `closingIssuesReferences` and reopen it.
+
 Close through REST, not `gh issue close` or `gh pr close`: those run GraphQL
 mutations your role doesn't allow. Comment first, then close:
 
@@ -184,8 +194,12 @@ Every change to this repository is committed and pushed to `main` as soon
 as it's made; the owner gave that go-ahead standing (2026-11-01). Workers
 install their skills from the pushed `main`, so nothing here may stay local.
 The repository is public: check the diff for personal data, secrets and
-private hostnames first (`CLAUDE.md`). One commit per change, rebased on the
-remote first:
+private hostnames first (`CLAUDE.md`). A script that keeps a jq program or
+a label table in one single-quoted string breaks on any apostrophe in it
+(`box's`): write those strings without one, then run `bash -n` and the
+script's dry run before committing (it runs unattended; 2026-11-25). Helper
+scripts you rely on live in `scripts/`, never in a scratchpad or the state
+directory. One commit per change, rebased on the remote first:
 
 ```sh
 H='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'

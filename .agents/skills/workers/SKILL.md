@@ -41,6 +41,7 @@ changes it.
 scripts/launch deliver-issue --repo discobox-ai/discobox --issue 566
 scripts/launch triage-issue  --repo discobox-ai/discobox --issue 561
 scripts/launch propose-adr   --repo discobox-ai/discobox --issue 564
+scripts/launch deliver-issue --repo discobox-ai/discobox --issue 564 -p 'Fast track: write the ADR as Proposed and implement it in one PR.'   # an adr-fast-track issue
 scripts/launch deliver-issue --repo discobox-ai/discobox --issue 564 -p 'Deliver #564. Investigate first; ADR only.'
 scripts/launch validate-release --repo discobox-ai/release-validation --issue 3 --no-source -p '/validate-release fresh v0.18.1'
 scripts/launch ... --dry-run     # print the harness, role and command, launch nothing
@@ -338,7 +339,9 @@ with no issue gets the tag and the row only.
 discobox send <id> '<text>' && discobox send-key <id> Enter
 ```
 
-A message with newlines stays one message (it arrives as a paste). Never
+`scripts/wake <id> '<text>'` starts a stopped box, waits for its prompt
+and types the line. A message with newlines stays one message (it arrives
+as a paste). Never
 type into a worker that has a question dialog open: it would answer the
 dialog.
 
@@ -400,6 +403,20 @@ discobox secret request approve <id>
   workers monitor tells you it landed.
 - A role that keeps turning out too narrow is a change to its file in
   `roles/`, committed and pushed, not a habit of approving.
+- **Check the result before you log it.** Run `approve` on its own and read
+  its output ("Within:" / "Expires:" means granted; "Request failed" means
+  not), then log or announce it. A combined `approve ... && queue add` has
+  logged grants the server refused (2026-11-21).
+- **Read a request's id before you quote it.** Look it up (`secret request
+  ls`), read the answer, then send it to `manager-chat`. Never batch the
+  lookup with the message: twice that relayed an invented id (2026-11-28).
+- **CLI older than the server** (a decode error such as `unexpected field`):
+  upgrade it (`curl -fsSL https://main.discobox.ai | sh`, after checking
+  `discobox version` shows the client behind). Until then the API answers
+  from inside the box with no token:
+  `curl -s https://api.discobox.internal/projects/default/secret-requests`,
+  and `POST .../secret-requests/<id>/approve` with the body
+  `ApproveSecretRequestBody` in discobox's `api/openapi/server.yaml`.
 
 ## Power
 
@@ -494,7 +511,24 @@ waking it:
 3. `scripts/table sync`.
 
 `scripts/finished-boxes --retire` sweeps any you missed, on every heartbeat
-(`watch`). Don't archive a box the owner is working in (its screen shows
+(`watch`). It decides from the box's `pr` tag alone, so when a worker moves
+on to a second PR for the same issue, retag it at once (`discobox tag <id>
+pr=<new>`): a stale tag once archived a worker mid-rebase (2026-11-18).
+
+- **`/tmp` isn't durable:** a stop clears it. Copy files into a box under
+  `/workspace/` (`mkdir -p` first; `discobox cp` won't create the
+  directory). Before stopping or retiring a box that was working, check its
+  `/tmp`; for a box idle for days, skip it.
+- **`exec` and `tag` start a stopped box**, and it stays up. Retire stopped
+  boxes one at a time (check, then `rm` at once), never exec a batch first,
+  and never during a launch burst: ten at once took the host to load 760
+  (2026-11-23).
+- **Validation boxes wait for the gate.** Archive a validation box only after
+  the merge gate's verdict on its run PR: the gate's secret scan can refuse
+  a capture, and only that box knows its captures (2026-11-17).
+- **Removing a tag:** `discobox tag <id> --rm KEY`. `KEY-` adds a stray tag
+  named `KEY-`. Read the tag list the command prints; `discobox ls` can lag.
+ Don't archive a box the owner is working in (its screen shows
 their session, or they opened it): leave it and say so.
 
 ## Load and disk: where a box goes (owner, 2026-11-20, 2026-11-23)
@@ -587,6 +621,9 @@ find ~/.cache/go-build -type f -atime +1 -delete   # Go: entries unused for a da
 
 If that frees little (a busy day rewrites the cache fast), trim harder:
 `find ~/.cache/go-build -type f -amin +360 -delete` (unused for 6 hours).
+Under 15G free, clearing it all (`go clean -cache`) is fine (owner,
+2026-11-19); tell `manager-chat`. Never purge boxes or stop running ones to
+free disk without the owner.
 A build that needs a removed entry rebuilds it, slower but correct. Prefer a
 time-bounded trim to wiping it, ideally while no worker is mid-build. Other
 caches there (`golangci-lint`, `gopls`, `pnpm`) trim the same way.

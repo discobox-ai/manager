@@ -13,7 +13,7 @@ none, which means new). The other groups describe it.
 | `status/needs-input` | Its worker is waiting on the owner in the box (a question on its screen) | manager, from the box's `needs-input` tag or its screen |
 | `status/ready` | Go: the next free worker takes it | owner, or the manager per `gates.md` |
 | `status/in-progress` | A box of ours is working on it: launched, tagged `issue=N`, and named on the issue ("**In progress:** … discobox:///<id>") | manager, only through `scripts/launch` |
-| `status/in-review` | Its PR is green, waiting for the owner. On a PR: ready for the owner's review now, the one label the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed (owner, 2026-11-18). Kept by `scripts/pr-review-labels --apply` | manager |
+| `status/in-review` | Its PR is green, waiting for the owner. On a PR: ready for the owner's review now, the one label the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20). Kept by `scripts/pr-review-labels --apply` | manager |
 | `status/blocked` | Waiting on something specific that isn't done: another issue or PR (linked), an owner action, an outside fix. A comment says what | manager or worker |
 | `status/waiting-external` | Waiting on someone outside the project: a reporter's details, a vendor, an upstream fix. A comment **addresses them by @-mention** with the questions ("@login, could you …"), never only about them in the third person (owner, 2026-11-24). A reply from them takes it off and back to triage; 30 days with none closes the issue as not planned (owner, 2026-11-24). Kept by `scripts/waiting-external --apply` | manager, when triage's `Next` is "needs … from the reporter" or the owner says so |
 | `status/paused` | Parked on purpose: nothing wrong, just not now (its milestone isn't being worked, the owner deferred it). A comment says why and what resumes it | manager |
@@ -104,7 +104,7 @@ direction change is a comment on it. Each issue in the effort says
 ## Linkage
 
 - A box's tags are defined in the `worker` worker skill: `repo=<owner>/<name>`,
-  `issue=<N>` and `job=<triage|adr|deliver|fix|rebase|adhoc|prototype>` set by the
+  `issue=<N>` and `job=<triage|adr|deliver|fix|rebase|adhoc|prototype|…>` (the full list: `workers`, Launch and `long-lived.md`) set by the
   manager at launch (an ad-hoc or prototype box gets its `issue` from `submit`); `pr=<P>`
   and one state tag (`needs-input`, `blocked`, `ready`) set by the
   box. Retired boxes are archived (`discobox rm`), not tagged.
