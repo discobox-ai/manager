@@ -74,7 +74,7 @@ it needs an ADR first; `job=adhoc` while it waits on the owner.
 
 ## 6. Its credential
 
-Give it what `scripts/launch` would have bound for that job: the role from
+Give it what `scripts/factory launch` would have bound for that job: the role from
 the job's worker skill (`discobox.role` in its frontmatter), for this
 repository and fork. Try binding it directly:
 

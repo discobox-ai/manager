@@ -178,7 +178,7 @@ Leave these alone:
   anyway, so leave them asleep.
 - Boxes stopped before `/stop`: they have no tag, so they stay as they were.
 
-**Boxes with no tags:** a `scripts/launch` killed half way leaves a started
+**Boxes with no tags:** a `scripts/factory launch --apply` killed half way leaves a started
 box with no job or issue tag, which `scripts/factory status` lists. Tag each from
 its screen, or archive it if it did nothing.
 

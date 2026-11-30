@@ -24,7 +24,7 @@ too.
 
 Set `workers.stopped: true` in `manager.yaml`, with the time, then commit
 and push (`github`, Pushing to discobox-ai/manager). The flag is what keeps it
-stopped: `scripts/launch` refuses to start a box, `/start` doesn't launch
+stopped: `scripts/factory launch` refuses to start a box, `/start` doesn't launch
 the loop, and `start-loop` stops at once, until `/start` clears it.
 
 ```sh

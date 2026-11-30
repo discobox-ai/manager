@@ -17,6 +17,8 @@ TypeScript run directly by node 25 (type stripping), with no build step.
 | `factory heartbeat --only <rule>[,<rule>]` | Only the rules named. |
 | `factory status` | The host, the two sessions, the long-lived boxes, workers stopped mid-job, parked and untagged boxes, credentials (`start` §3a). Read-only. |
 | `factory start-boxes [--apply]` | Starts the long-lived boxes that are down, one at a time, and types each the re-arm line; skips `held` boxes, and Norm 01:00–16:00 UTC (`start` §3c). |
+| `factory launch <skill> --repo R [--issue N] [-p P] ... [--apply]` | Starts one worker box (`workers`, Launch): the old `scripts/launch`, with the same flags. A dry run unless `--apply`. |
+| `factory launch next [--apply]` | Picks the next issue to start and its skill, says why, and launches it. |
 
 Nothing to do prints nothing and exits 0. A repository that can't be read,
 or an action that fails, is reported at the end, the rest carry on, and the
@@ -36,17 +38,61 @@ it's unset.
 | `pr-in-review` | Keeps `status/in-review` on open PRs: green, out of draft, no conflict, a Process check for the head. An ADR PR needs no Process check and may conflict; a PR closing an `adr-fast-track` issue is a code PR. Pending checks leave it alone. | An implementation PR is green, with no conflict; An ADR PR is green; A fast-track PR ... is green |
 | `needs-input` | Labels `status/needs-input` on the issue of a box tagged `needs-input`. The other way round (a label with no tag), a `check`: a tag write starts a sleeping box. | A worker stops on a question |
 | `waiting-external` | A reply from the outside party takes the label off; 30 days with none closes the issue as not planned; nobody @-mentioned is a `check`. | (`docs/labels.md`, status/waiting-external) |
-| `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box, unanswered comments, workers asleep mid-job. | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
+| `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box (start them with `factory launch next`), unanswered comments, workers asleep mid-job. | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
 
 Left to the loop's judgement (printed as `check`, never acted on): anything
-that needs a screen read, a comment's wording, a launch, or a choice
-between two readings of the state.
+that needs a screen read, a comment's wording, a launch (`factory launch next`
+makes it), or a choice between two readings of the state.
 
 **Already woken.** `conflict`, `ci-failed` and `design-approved` wake once
 per event. `design-approved` first asks GitHub: a head commit newer than the
 label means the worker has acted. Each also records its wake in
 `~/.local/state/discobox-manager/factory-wakes.json` (a cache, kept 30
 days), keyed by the PR and its head, base or label time.
+
+## Launch
+
+`factory launch` (`src/launch.ts`, `src/commands/launch.ts`) reads
+everything once (manager.yaml, `discobox ls`, the issue, the host's load
+and disk, this checkout, the delegated GitHub secret), computes the pool,
+harness, role, `discobox run` line and tags, and prints them with every
+refusal. `--apply` runs the box only when nothing refused, then tags it and,
+for a deliver or ADR issue, sets `status/in-progress` (taking off every
+other `status/*`) with a comment naming the box. `--dry-run` is the default
+and wins over `--apply`.
+
+Each refusal is a `LaunchRefusal` naming its gates.md row or manager.yaml
+key: `workers.stopped`; `workers.paused` outside `pausedExcept` (unless
+`--ignore-pause`, the owner's explicit ask); a dirty checkout or one not at
+`origin/main`; `workers.max` (running or starting boxes this manager
+created with a worker job, `adhoc` and `prototype` included);
+`workers.triageMax`; an issue a live box already holds (only `job=validate`
+boxes share one); a busy host for a box that must stay local, or inside
+`workers.localGapSeconds`; no single delegated GitHub secret. A flag that
+can't be built (unknown skill, no role, a prompt over 256 bytes) is a
+`LaunchUsageError`, exit 2.
+
+The pool, as the script chose it: local while fewer than
+`workers.localMax` worker boxes run there, the 1-minute load is at most
+`disk.maxLoad` and free disk at least `disk.minFreeGiB`; otherwise, or with
+`workers.overflowFirst`, or inside the local gap, `workers.overflowPool`.
+Only worker skills overflow; long-lived boxes, other skills, an issue
+verified **live** and `--local` stay local and wait. `--pool` picks one;
+`--ignore-load` stays local.
+
+`launch next` (`src/next.ts`) ranks every open issue of every watched
+repository: new issues to triage (in a migrated repository; a reported
+flake first, then the release milestone, then priority, then newest), then
+`status/ready` by `docs/labels.md` Next up (focus, blockers: `type/flake`
+and release-validation findings, the release milestone and `alsoIn`, the
+next release, the rest; each by priority, then oldest), then the untriaged
+backlog (filed before 2026-11-04). It skips issues a live box holds, issues
+outside `pausedExcept`, and triage at `triageMax`. The skill: `triage-issue`
+untriaged; `deliver-issue` with the fast-track prompt for `adr-fast-track`;
+`propose-adr` when the triage verdict's `**Next:**` (read as
+`scripts/apply-triage` reads it) or `type/adr` leaves a design question that
+no merged ADR PR (`Part of #N`, touching `docs/adr/`) covers, skipping one
+whose ADR PR is still open; otherwise `deliver-issue`.
 
 ## The Action model
 

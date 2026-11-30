@@ -108,8 +108,8 @@ Match them up by `repo` and `issue`. Then:
 - **An issue `status/in-progress` with no box of yours:** someone else's
   worker has it. Start nothing for it.
 - **A community PR:** the community review lane (`docs/gates.md`; `github`,
-  Closing): `scripts/launch community-review --repo R -p
-  "/community-review R#P"`.
+  Closing): `scripts/factory launch community-review --repo R -p
+  "/community-review R#P" --apply`.
 - **A maintainer's PR with no issue:** it needs one; tell `manager-chat`
   in one line.
 - **A finished box** (its PR merged or closed, a triage or job `ready` with

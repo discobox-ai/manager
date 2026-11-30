@@ -15,8 +15,8 @@ one ("cut v0.19.0-rc.4", "kick off an rc"):
    no credential:
 
    ```sh
-   scripts/launch cut-release --repo discobox-ai/discobox --no-source \
-     -p '/cut-release discobox-ai/discobox <tag> <full sha>'
+   scripts/factory launch cut-release --repo discobox-ai/discobox --no-source \
+     -p '/cut-release discobox-ai/discobox <tag> <full sha>' --apply
    ```
 
    It asks the owner for a credential that can create that one tag: the bot
@@ -149,8 +149,8 @@ Just that they install."
   it's public, and the manager's GH_TOKEN has no route to it). If it equals
   the tag in `~/.local/state/discobox-manager/main-install-last`, do
   nothing. Otherwise launch one box, tagged `job=main-install`:
-  `scripts/launch validate-main-install --repo discobox-ai/discobox
-  --no-source --ignore-load -p '/validate-main-install <tag>'`.
+  `scripts/factory launch validate-main-install --repo discobox-ai/discobox
+  --no-source --ignore-load -p '/validate-main-install <tag>' --apply`.
   It's small and short, so it takes a slot ahead of delivery work, and it
   launches during a load pause (unless disk is below `disk.minFreeGiB`): it
   waits idle, adding no load, until the host's 1-minute load is below its

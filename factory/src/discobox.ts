@@ -1,5 +1,6 @@
 // The discobox CLI: `ls -o json` read once per run, and the few commands the
 // factory acts with. Injectable for tests (the Discobox interface).
+import type { ExecResult } from './exec.ts'
 import { run, runOk, sleep } from './exec.ts'
 
 /** The primary session's program state, or 'none' when the box reports none. */
@@ -13,6 +14,8 @@ export type Box = {
   display: string
   agent: AgentState
   tags: Record<string, string>
+  /** The pool's name (`pool.name`), '' when the CLI gives none. */
+  pool: string
   createdBy: string
   createdAt: string
 }
@@ -24,6 +27,13 @@ export interface Discobox {
   send(id: string, text: string): Promise<void>
   sendKey(id: string, key: string): Promise<void>
   screen(id: string): Promise<string>
+}
+
+/** What a launch needs beyond the Discobox interface: `run` and `tag`. */
+export interface BoxLauncher {
+  /** `discobox run ...`: the exit and output, never thrown (a failed run can still make a box). */
+  run(args: string[], env: NodeJS.ProcessEnv): Promise<ExecResult>
+  tag(id: string, tags: Record<string, string>, description?: string): Promise<void>
 }
 
 export const UPGRADE_HINT =
@@ -57,6 +67,7 @@ export function parseBoxes(text: string): Box[] {
       display: rt.displayState ?? '',
       agent,
       tags,
+      pool: typeof b.pool?.name === 'string' ? b.pool.name : '',
       createdBy: b.createdBySandboxId ?? '',
       createdAt: b.createdAt ?? '',
     }
@@ -71,7 +82,7 @@ function cliError(cmd: string, stderr: string): Error {
   )
 }
 
-export class CliDiscobox implements Discobox {
+export class CliDiscobox implements Discobox, BoxLauncher {
   private cache: Box[] | undefined
 
   private async cli(args: string[], timeoutMs = 120_000): Promise<string> {
@@ -101,6 +112,15 @@ export class CliDiscobox implements Discobox {
 
   async sendKey(id: string, key: string): Promise<void> {
     await this.cli(['send-key', id, key])
+  }
+
+  run(args: string[], env: NodeJS.ProcessEnv): Promise<ExecResult> {
+    return run(['discobox', 'run', ...args], { env, timeoutMs: 600_000 })
+  }
+
+  async tag(id: string, tags: Record<string, string>, description?: string): Promise<void> {
+    const kv = Object.entries(tags).map(([k, v]) => `${k}=${v}`)
+    await this.cli(['tag', id, ...kv, ...(description ? ['--description', description] : [])])
   }
 
   async screen(id: string): Promise<string> {

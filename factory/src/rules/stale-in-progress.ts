@@ -43,12 +43,17 @@ function run(w: World): Action[] {
       if (status.length === 0 && live.length === 0) {
         flag(
           name,
-          `untriaged, no box: start triage (${i.title})`,
+          `untriaged, no box: start triage with scripts/factory launch next (${i.title})`,
           'no status label',
           GATES.newIssue,
         )
       } else if (status.includes('status/ready') && live.length === 0) {
-        flag(name, `ready, no box: start its worker (${i.title})`, 'status/ready', GATES.readySlot)
+        flag(
+          name,
+          `ready, no box: start its worker with scripts/factory launch next (${i.title})`,
+          'status/ready',
+          GATES.readySlot,
+        )
       } else if (
         status.includes('status/in-progress') &&
         live.length === 0 &&

@@ -14,8 +14,9 @@ description: How the manager handles incoming work — a new issue, an issue the
    the order `docs/gates.md` gives (flakes first). An issue a worker filed
    with the bot account is new work like any other; one titled `Flaky: `
    skips triage (`github`, Filing and editing issues).
-1. **Start a triage worker:** `scripts/launch triage-issue --repo <repo>
-   --issue <N>` (job `triage`), in the same step, before the next event
+1. **Start a triage worker:** `scripts/factory launch triage-issue --repo <repo>
+   --issue <N> --apply` (job `triage`; `scripts/factory launch next` picks
+   the next one, flakes first), in the same step, before the next event
    (2026-11-06: an issue sat unlabelled, noted but never triaged). If you
    can't (no slot, low disk), add it to `scripts/queue` with why.
 2. **Its verdict** is a comment on the issue: proposed `type/*`, `area/*`

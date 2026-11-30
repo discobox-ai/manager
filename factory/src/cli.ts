@@ -2,9 +2,12 @@
 import { parseArgs } from 'node:util'
 import { loadConfig } from './config.ts'
 import { CliDiscobox, selfId } from './discobox.ts'
-import { runOk } from './exec.ts'
+import { token } from './access.ts'
 import { FetchGitHub } from './github.ts'
 import { heartbeat } from './commands/heartbeat.ts'
+import type { LaunchDeps } from './commands/launch.ts'
+import { LAUNCH_USAGE, launch, launchNext, parseLaunchArgv, realSystem } from './commands/launch.ts'
+import { LaunchUsageError } from './launch.ts'
 import { readHost, statusReport } from './commands/status.ts'
 import { describe, enforceGates, executeAll } from './plan.ts'
 import { RULES } from './rules/index.ts'
@@ -24,18 +27,11 @@ const USAGE = `usage: factory <command> [--apply]
   start-boxes [--apply]
       start the long-lived boxes that are down, one at a time, and re-arm
       them; skips held boxes, and Norm while it sleeps (start §3c).
+  launch ... [--apply]
+      start one worker box (workers, Launch); a dry run unless --apply:
+${LAUNCH_USAGE.replace(/^/gm, '      ')}
 
 A dry run prints one line per action; nothing to do prints nothing.`
-
-/** GH_TOKEN from the environment, or from `discobox-access env`. */
-async function token(): Promise<string> {
-  if (process.env.GH_TOKEN) return process.env.GH_TOKEN
-  const env = await runOk(['discobox-access', 'env'], { timeoutMs: 60_000 })
-  const m = /^export GH_TOKEN=(?:'([^']*)'|"([^"]*)"|(\S*))$/m.exec(env)
-  const t = m?.[1] ?? m?.[2] ?? m?.[3] ?? ''
-  if (!t) throw new Error('no GH_TOKEN: discobox-access env gave none (start §1)')
-  return t
-}
 
 const noGitHub: GitHub = {
   readRepo: () => Promise.reject(new Error('not read')),
@@ -45,7 +41,39 @@ const noGitHub: GitHub = {
   closeIssue: () => Promise.reject(new Error('no GitHub here')),
 }
 
+async function launchCommand(argv: string[]): Promise<number> {
+  let parsed: ReturnType<typeof parseLaunchArgv>
+  try {
+    parsed = parseLaunchArgv(argv)
+  } catch (e) {
+    if (e instanceof LaunchUsageError) {
+      console.error(`launch: ${e.message}`)
+      return 2
+    }
+    throw e
+  }
+  const deps: LaunchDeps = {
+    config: loadConfig(),
+    dbx: new CliDiscobox(),
+    gh: new FetchGitHub(await token()),
+    sys: realSystem(selfId()),
+    print: (l) => console.log(l),
+    printErr: (l) => console.error(l),
+  }
+  try {
+    if (parsed.next) return await launchNext(deps, parsed.apply)
+    return await launch(parsed.args!, deps, { apply: parsed.apply })
+  } catch (e) {
+    if (e instanceof LaunchUsageError) {
+      console.error(`launch: ${e.message}`)
+      return 2
+    }
+    throw e
+  }
+}
+
 async function main(argv: string[]): Promise<number> {
+  if (argv[0] === 'launch') return launchCommand(argv.slice(1))
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,

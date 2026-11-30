@@ -28,23 +28,48 @@ in this file or one of those.
 
 ## Launch
 
-**Use `scripts/launch`** (owner, 2026-11-04). It reads the harness, server,
+**Use `scripts/factory launch`** (owner, 2026-11-04). It reads the harness, server,
 fork owner and default branch from `manager.yaml`, the role from the worker
-skill, and the one delegated GitHub secret. It refuses while this checkout is
-dirty or unpushed, or while `workers.paused` is true (except for
-`pausedExcept`). It runs the box, tags it, and moves a deliver or ADR issue
-to `status/in-progress`. Never type `-H <harness>` or the rest of the command
-by hand: a hand-typed harness matches `manager.yaml` only until the owner
-changes it.
+skill, and the one delegated GitHub secret. It runs the box, tags it, and
+moves a deliver or ADR issue to `status/in-progress` (every other `status/*`
+comes off), with a comment naming the box. Never type `-H <harness>` or the
+rest of the command by hand: a hand-typed harness matches `manager.yaml`
+only until the owner changes it.
+
+**It is a dry run unless `--apply`**: it prints the pool, harness, role,
+the `discobox run` line and what follows, and any refusal. It refuses, each
+naming its gates row or `manager.yaml` key:
+
+- `workers.stopped`; `workers.paused`, for an issue outside `pausedExcept`
+  (or no issue) unless `--ignore-pause`, which is only for the owner's
+  explicit ask;
+- this checkout dirty or not at `origin/main`;
+- `workers.max` reached (running or starting boxes you created with a
+  worker job, ad-hoc and prototype boxes included), `workers.triageMax` for
+  a triage box, and a host past its limits for a box that must stay local
+  (Load and disk);
+- **an issue a live box already holds** (tagged `repo` and `issue`; only the
+  two validation boxes of one run share one);
+- no single delegated GitHub secret.
+
+**What starts next: `scripts/factory launch next`.** It ranks every open
+issue by `docs/labels.md`, Next up (new issues to triage first, flakes
+first; then `status/ready` by group, priority, oldest; then the untriaged
+backlog), skips any a live box holds or `pausedExcept` leaves out, picks the
+skill (`docs/gates.md`, `status/ready` and a free slot: `deliver-issue`;
+`deliver-issue` on the fast track for `adr-fast-track`; `propose-adr` for an
+open design question no merged ADR covers; `triage-issue` when untriaged),
+prints why, and with `--apply` launches it.
 
 ```sh
-scripts/launch deliver-issue --repo discobox-ai/discobox --issue 566
-scripts/launch triage-issue  --repo discobox-ai/discobox --issue 561
-scripts/launch propose-adr   --repo discobox-ai/discobox --issue 564
-scripts/launch deliver-issue --repo discobox-ai/discobox --issue 564 -p 'Fast track: write the ADR as Proposed and implement it in one PR.'   # an adr-fast-track issue
-scripts/launch deliver-issue --repo discobox-ai/discobox --issue 564 -p 'Deliver #564. Investigate first; ADR only.'
-scripts/launch validate-release --repo discobox-ai/release-validation --issue 3 --no-source -p '/validate-release fresh v0.18.1'
-scripts/launch ... --dry-run     # print the harness, role and command, launch nothing
+scripts/factory launch next --apply      # the next issue, its skill, and why
+scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 566 --apply
+scripts/factory launch triage-issue  --repo discobox-ai/discobox --issue 561 --apply
+scripts/factory launch propose-adr   --repo discobox-ai/discobox --issue 564 --apply
+scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Fast track: deliver issue #564 in discobox-ai/discobox. Write the ADR as Proposed and implement it in one PR.'   # an adr-fast-track issue
+scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Deliver #564. Investigate first; ADR only.'
+scripts/factory launch validate-release --repo discobox-ai/release-validation --issue 3 --no-source --apply -p '/validate-release fresh v0.18.1'
+scripts/factory launch ...               # no --apply: print the plan and refusals, launch nothing
 ```
 
 - **Keep the prompt short: the task and its scope only.** Put everything the
@@ -57,7 +82,8 @@ scripts/launch ... --dry-run     # print the harness, role and command, launch n
 - **A launch that prints an error can still make a working box** (seen with
   push rejections and decode errors). Before launching again, list the boxes
   you created and look for the new one. Two workers on one issue waste a
-  slot and fight over the branch.
+  slot and fight over the branch; `scripts/factory launch` refuses an issue
+  a live box holds, but only once the box is tagged.
 
 ### Harness
 
@@ -65,7 +91,7 @@ Workers run `workers.harness` (owner, 2026-11-04). Bug fixes run
 `workers.bugHarness` (owner, 2026-11-10): `deliver-issue` on an issue
 labelled `type/bug` or `type/flake`, and `fix-ci`. A repository's own
 `harness` in `manager.yaml` (`repos[].harness`) overrides both; none is set
-today. `--harness` overrides everything. `scripts/launch` picks it (its dry
+today. `--harness` overrides everything. `scripts/factory launch` picks it (its dry
 run prints `(bug fix)`), so label the issue's type before launching. A box
 keeps the harness it started with.
 
@@ -168,7 +194,7 @@ When the owner wants to prototype something ("prototype X on discobox"),
 start an ad-hoc box with the `prototype` skill: same launch and role,
 prompt `/prototype <the idea, in a few words>`, tags `repo=<repo>
 job=prototype`. When they want no main source but others to read from, use
-`--no-source` with `-i OWNER/REPO` for each (`scripts/launch`; public
+`--no-source` with `-i OWNER/REPO` for each (`scripts/factory launch`; public
 repositories only). The box gets something working fast, with no tests,
 review or ADRs, and keeps a `~/prototype.md` of decisions and shortcuts. In
 everything else it is an ad-hoc box: you don't type into it.
@@ -280,7 +306,7 @@ a time.**
 
 The owner delegated boxd and archil API keys (`manager.yaml` `providers`).
 Bind one at launch only to a box whose job needs that real provider (its
-issue says so, or its worker asks), with `scripts/launch ... --bind
+issue says so, or its worker asks), with `scripts/factory launch ... --bind
 "<providers.X.bind>"`. Always with the hosts: the boxd delegation came back
 as any host, so the bind is what keeps the key on boxd.sh. A running box
 that needs one asks with `discobox-access request` for exactly that secret
@@ -450,13 +476,12 @@ skill, Power). You do the parts they can't:
   screen has been still for `workers.pauseAfter` after their last input.
 - **Capacity counts running workers:** power state `running` or `starting`
   only. Suspended, stopped and archived boxes never count against
-  `workers.max` (owner, 2026-11-05). Count fresh from `discobox ls` before
-  deciding, never from a remembered number (the filter `scripts/launch`
-  uses):
-
-  ```sh
-  discobox ls -o json | jq '[.sandboxes[] | select(.runtime.runtimeState=="running" or .runtime.runtimeState=="starting") | select((.meta.tags.job // "") | test("^(deliver|triage|adr|fix-ci|rebase|prototype|community)$"))] | length'
-  ```
+  `workers.max` (owner, 2026-11-05). Ad-hoc and prototype boxes count like
+  any worker. Count fresh from `discobox ls` before deciding, never from a
+  remembered number: `scripts/factory launch` does, refusing past
+  `workers.max` and `workers.triageMax` with the numbers (its filter: boxes
+  you created, job `deliver`, `triage`, `adr`, `fix-ci`, `rebase`,
+  `prototype`, `community` or `adhoc`).
 
   Waking a worker for its own PR comes before starting new work: at
   `workers.max`, it takes the next free slot ahead of any launch.
@@ -544,10 +569,10 @@ their session, or they opened it): leave it and say so.
 
 ## Load and disk: where a box goes (owner, 2026-11-20, 2026-11-23)
 
-`scripts/launch` puts a box on the local default pool while the host has
+`scripts/factory launch` puts a box on the local default pool while the host has
 room: `/proc/loadavg`'s 1-minute figure at or below `disk.maxLoad` and free
 disk on `/` at or above `disk.minFreeGiB`. Past either, it launches on
-`workers.overflowPool`, says why on stderr, and tags the box `pool=archil`.
+`workers.overflowPool`, says why in its plan line, and tags the box `pool=archil`.
 With no overflow pool set it refuses. `workers.max` counts boxes on every
 pool.
 
@@ -559,7 +584,7 @@ pool.
   `manager-chat` once ("load <n>, launches held"), and start them as soon as
   the host recovers.
 - **At most `workers.localMax` worker boxes run on this host** (owner,
-  2026-11-23). `scripts/launch` counts them and overflows past it. With
+  2026-11-23). `scripts/factory launch` counts them and overflows past it. With
   `workers.overflowFirst: true`, every new worker box goes to the overflow
   pool from the start; boxes already here stay.
 - **Over load or `localMax`:** stop the newest-started local workers that
@@ -612,9 +637,9 @@ stands. It acts on none of them; act on each, within `workers.max` and
 |---|---|---|
 | `in progress with … no box` | `status/in-progress`, no live box | relaunch its job, or put it back to `status/ready` and say why on the issue |
 | `asleep mid-job` | a worker box stopped or suspended mid-job: no open PR, not tagged `ready`, `blocked` or `needs-input` | start it and wake it on where it was |
-| `ready, no box` | `status/ready`, no live box | start its worker (tracking issues with owner steps aren't box jobs: leave them) |
+| `ready, no box` | `status/ready`, no live box | `scripts/factory launch next --apply` starts the next one (tracking issues with owner steps aren't box jobs: leave them) |
 | `unanswered` | the newest comment on an open issue isn't the bot's: the owner or a reporter said something and nothing answered (owner, 2026-11-25) | read it and act: apply an owner's decision (labels, a worker started or told); a reporter's reply re-triages it or goes to its box. Then comment, so the issue shows it was seen |
-| `untriaged, no box` | no `status/*` label, no live box | start triage |
+| `untriaged, no box` | no `status/*` label, no live box | `scripts/factory launch next --apply` (it triages new issues first) |
 
 A box whose issue closed is the `finished` rule's: it retires it.
 

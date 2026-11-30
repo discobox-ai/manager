@@ -38,6 +38,46 @@ export const WORKER_JOBS = [
   'community',
 ] as const
 
+/**
+ * Jobs counted against workers.max: every worker job, and the owner's own
+ * boxes, which count like any worker (workers, Ad-hoc boxes).
+ */
+export const CAPACITY_JOBS: readonly string[] = [...WORKER_JOBS, 'adhoc']
+
+export type Capacity = {
+  /** Running or starting boxes this manager created with a CAPACITY_JOBS job. */
+  workers: number
+  /** Of those, triage boxes. */
+  triage: number
+  /** Running or starting WORKER_JOBS boxes on the local pool (workers.localMax). */
+  local: number
+}
+
+/**
+ * The counts the capacity keys limit (workers, Power: capacity counts
+ * running workers), from one `discobox ls`. `self` is the manager's own box:
+ * only boxes it created count, so an owner's hand-made box never takes a
+ * slot. Unknown (off a box, in tests), every box counts.
+ */
+export function capacity(boxes: Box[], c: Config, self = ''): Capacity {
+  const up = boxes.filter(
+    (b) => (b.state === 'running' || b.state === 'starting') && (!self || b.createdBy === self),
+  )
+  const job = (b: Box) => b.tags.job ?? ''
+  const workers = up.filter((b) => CAPACITY_JOBS.includes(job(b)))
+  return {
+    workers: workers.length,
+    triage: workers.filter((b) => job(b) === 'triage').length,
+    // The old filter, kept: pool.name, or the local pool when the CLI gives none.
+    local: boxes.filter(
+      (b) =>
+        (b.state === 'running' || b.state === 'starting') &&
+        (b.pool || c.workers.localPool) === c.workers.localPool &&
+        (WORKER_JOBS as readonly string[]).includes(job(b)),
+    ).length,
+  }
+}
+
 const has = (list: readonly string[], v: string | undefined): boolean =>
   v !== undefined && list.includes(v)
 

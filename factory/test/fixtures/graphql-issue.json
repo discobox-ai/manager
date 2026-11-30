@@ -1,0 +1,51 @@
+{
+  "data": {
+    "repository": {
+      "issue": {
+        "number": 42,
+        "title": "Boxes forget their pool on restart",
+        "state": "OPEN",
+        "body": "## Today\nA box loses its pool.\n\n## Done when\nVerified **live** on a restarted host.",
+        "createdAt": "2026-11-20T10:00:00Z",
+        "author": { "login": "the-owner" },
+        "milestone": { "title": "v1.0" },
+        "labels": {
+          "nodes": [{ "name": "status/ready" }, { "name": "type/bug" }, { "name": "priority/high" }]
+        },
+        "comments": {
+          "nodes": [
+            {
+              "body": "**Triage:** type/bug · area/server · priority/high · size medium\n\nCause known.\n\n**Next:** ready to deliver, needs a design first (which store keeps the pool)\n",
+              "createdAt": "2026-11-20T11:00:00Z",
+              "author": { "login": "the-bot" }
+            },
+            {
+              "body": "Thanks!",
+              "createdAt": "2026-11-20T12:00:00Z",
+              "author": { "login": "a-reporter" }
+            }
+          ]
+        },
+        "timelineItems": {
+          "nodes": [
+            {
+              "source": {
+                "number": 50,
+                "state": "MERGED",
+                "body": "Part of #42.\n\nProposes ADR 0012.",
+                "repository": { "nameWithOwner": "example-org/app" },
+                "files": {
+                  "nodes": [
+                    { "path": "docs/adr/0012-pool-store.md" },
+                    { "path": "docs/adr/README.md" }
+                  ]
+                }
+              }
+            },
+            { "source": {} }
+          ]
+        }
+      }
+    }
+  }
+}

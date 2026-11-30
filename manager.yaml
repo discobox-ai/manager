@@ -1,6 +1,5 @@
 # The manager's configuration: the only per-deployment settings. Everything
-# else is in CLAUDE.md and the skills. scripts/launch reads some keys line
-# by line: keep one key per line, as it is. scripts/factory parses it all
+# else is in CLAUDE.md and the skills. scripts/factory parses it all
 # (factory/src/config.ts) and fails on a missing or mistyped key.
 
 # The owner: Darren Shepherd, GitHub @ibuildthecloud. This repository is
@@ -77,7 +76,7 @@ workers:
   bugHarness: claude-code
   # Where a worker box goes when this host has no room: past localMax, the
   # 1-minute load above disk.maxLoad, or free disk under disk.minFreeGiB
-  # (owner, 2026-11-23, 2026-11-25). scripts/launch picks it; unset, a busy
+  # (owner, 2026-11-23, 2026-11-25). scripts/factory launch picks it; unset, a busy
   # host launches nothing. Long-lived boxes (Norm, process checks, merge
   # boxes, validation) and live runs always stay local.
   overflowPool: archil
@@ -115,7 +114,7 @@ workers:
   # Of those, triage workers up at once, so a backlog of new issues doesn't
   # take every slot (order: docs/gates.md, New issue).
   triageMax: 50  # owner, 2026-11-23
-  # Not read: scripts/launch installs worker skills from this checkout
+  # Not read: scripts/factory launch installs worker skills from this checkout
   # (--skills "$PWD/worker-skills"), never from this URL.
   skills: discobox-ai/manager//worker-skills
 
@@ -154,7 +153,7 @@ tracks: []
 # 2026-11-10: "i can give creds ... just request for the API domains"). Bind
 # one only to a box whose job needs the real provider (the remote-drivers
 # track, discobox#947), always narrowed to its hosts with
-# `scripts/launch --bind`. The secret's name is what the owner chose on
+# `scripts/factory launch --bind`. The secret's name is what the owner chose on
 # approval; check `discobox-access list -json` if a bind fails.
 providers:
   boxd:

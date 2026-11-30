@@ -127,7 +127,7 @@ test('execute: a failure is recorded and the rest carry on', async () => {
   assert.ok(wakes.has('k1'), 'a one-shot wake is recorded once it is sent')
 })
 
-test('a launch is not executable yet: it fails loudly', async () => {
+test('the heartbeat never executes a launch: it fails loudly, pointing at factory launch', async () => {
   const failures = await executeAll(
     [
       {
@@ -142,5 +142,5 @@ test('a launch is not executable yet: it fails loudly', async () => {
     ],
     { gh: new FakeGitHub(), dbx: new FakeDiscobox(), wakes: new MemoryWakeLog() },
   )
-  assert.match(failures[0]?.error ?? '', /scripts\/launch/)
+  assert.match(failures[0]?.error ?? '', /factory launch/)
 })

@@ -1,6 +1,6 @@
 # Worker skills
 
-Every worker discobox gets these: `scripts/launch` passes
+Every worker discobox gets these: `scripts/factory launch` passes
 `--skills "$PWD/worker-skills"`, a copy of the manager's checkout, which must
 equal the pushed `main`. A worker does one job and ends in a defined state.
 The manager reads that state; nobody has to read the worker's terminal to

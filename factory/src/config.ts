@@ -5,7 +5,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 
-export type Repo = { name: string; defaultBranch: string }
+/** `harness` (optional): the repository's own worker harness, over workers.harness. */
+export type Repo = { name: string; defaultBranch: string; harness?: string }
+
+/** A feature track (workers, Feature tracks): its epic's issues branch from `branch`. */
+export type Track = { repo: string; branch: string; epic: number }
 
 export type Config = {
   owner: string
@@ -28,6 +32,7 @@ export type Config = {
     triageMax: number
   }
   autoMerge: { enabled: boolean; author: string; repos: string[]; method: string; label: string }
+  tracks: Track[]
   disk: { minFreeGiB: number; maxLoad: number }
   github: { forkOwner: string }
 }
@@ -93,7 +98,17 @@ export function parseConfig(text: string): Config {
     const name = str(o, 'name', `repos[${i}]`)
     if (!/^[\w.-]+\/[\w.-]+$/.test(name))
       throw new ConfigError(`manager.yaml: repos[${i}].name ${name} is not owner/name`)
-    return { name, defaultBranch: str(o, 'defaultBranch', `repos[${i}]`) }
+    const repo: Repo = { name, defaultBranch: str(o, 'defaultBranch', `repos[${i}]`) }
+    if (o.harness !== undefined) repo.harness = str(o, 'harness', `repos[${i}]`)
+    return repo
+  })
+  const tracks = list(root, 'tracks', '').map((t, i) => {
+    const o = obj(t, `tracks[${i}]`)
+    return {
+      repo: str(o, 'repo', `tracks[${i}]`),
+      branch: str(o, 'branch', `tracks[${i}]`),
+      epic: num(o, 'epic', `tracks[${i}]`),
+    }
   })
   if (repos.length === 0) throw new ConfigError('manager.yaml: repos is empty')
   const pausedExcept = list(w, 'pausedExcept', 'workers').map((x, i) => {
@@ -134,6 +149,7 @@ export function parseConfig(text: string): Config {
       method: str(am, 'method', 'autoMerge'),
       label: str(am, 'label', 'autoMerge'),
     },
+    tracks,
     disk: { minFreeGiB: num(disk, 'minFreeGiB', 'disk'), maxLoad: num(disk, 'maxLoad', 'disk') },
     github: { forkOwner: str(gh, 'forkOwner', 'github') },
   }

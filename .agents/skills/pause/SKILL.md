@@ -8,7 +8,7 @@ description: Pause new work. No new triage or delivery box starts except for the
 Run in `manager-chat`. A pause is lighter than `/stop`:
 - **The loop keeps running.** It still merges, retires and labels.
 - **The long-lived boxes keep running.**
-- **Only new boxes are held back.** `scripts/launch` refuses any triage or
+- **Only new boxes are held back.** `scripts/factory launch` refuses any triage or
   delivery box for an issue outside `pausedExcept`.
 
 `/start` lifts it.

@@ -55,7 +55,7 @@ export type Action = Base &
     | { kind: 'wakeBox'; box: BoxRef; line: string; once?: string; longLived?: boolean }
     /** Start a box and type nothing (Norm: only snapshots are ever typed into it). */
     | { kind: 'startBox'; box: BoxRef; longLived: true }
-    /** A worker launch. No rule emits one yet; the gates guard covers it already. */
+    /** A worker launch. No heartbeat rule emits one (`factory launch` launches); the guard covers it. */
     | { kind: 'launch'; job: string; repo: string; issue: number }
     /** For the loop to judge: printed, never executed. */
     | { kind: 'flag'; subject: string; what: string }
@@ -242,7 +242,7 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
     case 'startBox':
       return deps.dbx.start(a.box.id)
     case 'launch':
-      throw new Error('launch is not a factory action yet: use scripts/launch')
+      throw new Error('the heartbeat launches nothing: `scripts/factory launch` does')
     case 'flag':
     case 'tellOwner':
       return

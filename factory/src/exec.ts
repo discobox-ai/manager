@@ -11,6 +11,7 @@ export type ExecOptions = {
   timeoutMs?: number
   input?: string
   env?: NodeJS.ProcessEnv
+  cwd?: string
 }
 
 export class ExecError extends Error {
@@ -28,7 +29,7 @@ export function run(cmd: string[], opts: ExecOptions = {}): Promise<ExecResult> 
   if (!bin) throw new Error('run: empty command')
   const timeoutMs = opts.timeoutMs ?? 120_000
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { env: opts.env ?? process.env, stdio: 'pipe' })
+    const child = spawn(bin, args, { env: opts.env ?? process.env, cwd: opts.cwd, stdio: 'pipe' })
     let stdout = ''
     let stderr = ''
     child.stdout.setEncoding('utf8').on('data', (d: string) => (stdout += d))

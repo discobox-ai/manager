@@ -10,8 +10,9 @@ import { GATES } from '../src/gates.ts'
 import type { Action, Kind } from '../src/plan.ts'
 import { enforceGates } from '../src/plan.ts'
 import { RULES } from '../src/rules/index.ts'
+import { launchArgs, planLaunch } from '../src/launch.ts'
 import type { World } from '../src/world.ts'
-import { box, config, issue, pr, processCheck, world } from './helpers.ts'
+import { APP, box, config, facts, issue, pr, processCheck, world } from './helpers.ts'
 
 test('every gates.md row an action cites is still a row of the table', () => {
   const md = readFileSync(join(repoRoot, 'docs', 'gates.md'), 'utf8')
@@ -218,4 +219,36 @@ test("the guard refuses waking or retiring the owner's box, and retiring a long-
     { kind: 'retireBox', rule: 't', box: ref('merge-gate'), why: '', gate: GATES.finished },
   ]
   assert.equal(enforceGates(acts, ctx(config())).refused.length, 3)
+})
+
+test('factory launch: no skill launches while stopped, paused outside pausedExcept, or past max', () => {
+  const skills = [
+    'deliver-issue',
+    'triage-issue',
+    'propose-adr',
+    'fix-ci',
+    'rebase-pr',
+    'prototype',
+  ]
+  const full = Array.from({ length: 10 }, (_, i) =>
+    box({ job: i % 2 ? 'adhoc' : 'triage', issue: String(900 + i) }, { state: 'running' }),
+  )
+  const cases: [string, Config, ReturnType<typeof box>[]][] = [
+    ['stopped', config((c) => (c.workers.stopped = true)), []],
+    ['paused', config((c) => (c.workers.paused = true)), []],
+    ['max', config(), full],
+  ]
+  for (const skill of skills) {
+    for (const [want, c, boxes] of cases) {
+      const a = launchArgs({ skill, repo: APP, issue: 5, prompt: 'Do #5.' })
+      const got = planLaunch(a, facts({ boxes }, c)).refusals.map((r) => r.reason)
+      assert.ok(got.includes(want as never), `${skill}: ${want} not refused (${got.join(',')})`)
+    }
+  }
+  const triage = launchArgs({ skill: 'triage-issue', repo: APP, issue: 5 })
+  const three = full.filter((b) => b.tags.job === 'triage').slice(0, 3)
+  assert.deepEqual(
+    planLaunch(triage, facts({ boxes: three })).refusals.map((r) => r.reason),
+    ['triageMax'],
+  )
 })

@@ -80,6 +80,52 @@ export interface GitHub {
   closeIssue(repo: string, number: number, reason: 'completed' | 'not_planned'): Promise<void>
 }
 
+/** A PR that mentions an issue (its timeline's cross-references). */
+export type IssueRef = {
+  repo: string
+  number: number
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  body: string
+  files: string[]
+}
+
+/** One issue, read whole for a launch: its body, verdict comments and PRs. */
+export type IssueDetail = {
+  repo: string
+  number: number
+  title: string
+  state: 'OPEN' | 'CLOSED'
+  author: string
+  body: string
+  labels: string[]
+  milestone: string
+  createdAt: string
+  /** The last 100 comments, oldest first, with bodies. */
+  comments: Comment[]
+  refs: IssueRef[]
+}
+
+/** An open issue as `factory launch next` ranks it. */
+export type QueueIssue = {
+  repo: string
+  number: number
+  title: string
+  author: string
+  createdAt: string
+  labels: string[]
+  milestone: string
+  body: string
+}
+
+/** A repository's labels (is it migrated?) and every open issue. */
+export type Queue = { repo: string; labels: string[]; issues: QueueIssue[] }
+
+/** The reads a launch makes, beyond the heartbeat's per-repository one. */
+export interface IssueReader {
+  readIssue(repo: string, number: number): Promise<IssueDetail>
+  readQueue(repo: string): Promise<Queue>
+}
+
 const API = 'https://api.github.com'
 
 const PR_FIELDS = `
@@ -121,6 +167,18 @@ export function repoQuery(lookups: number[]): string {
 const ISSUE_PAGE = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){${ISSUES(true)}}}`
 
 type J = Record<string, any> // raw GraphQL JSON
+
+export const ISSUE_QUERY = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){
+  issue(number:$n){number title state body createdAt author{login} milestone{title}
+    labels(first:50){nodes{name}}
+    comments(last:100){nodes{body createdAt author{login}}}
+    timelineItems(last:50,itemTypes:[CROSS_REFERENCED_EVENT]){nodes{... on CrossReferencedEvent{
+      source{... on PullRequest{number state body repository{nameWithOwner} files(first:50){nodes{path}}}}}}}}}}`
+
+export const QUEUE_QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+  labels(first:100){nodes{name}}
+  issues(states:OPEN,first:100,after:$after){pageInfo{hasNextPage endCursor}
+    nodes{number title body createdAt author{login} milestone{title} labels(first:50){nodes{name}}}}}}`
 
 const login = (a: J | null | undefined): string => (a && typeof a.login === 'string' ? a.login : '')
 const names = (c: J | null | undefined): string[] =>
@@ -220,6 +278,61 @@ export function parseRepo(repo: string, data: J, issuePages: J[] = []): RepoStat
   }
 }
 
+export function parseIssueDetail(repo: string, data: J): IssueDetail {
+  const i = data.repository?.issue
+  if (!i) throw new Error(`${repo}: no such issue`)
+  const refs: IssueRef[] = []
+  for (const n of (i.timelineItems?.nodes ?? []) as J[]) {
+    const src = n?.source
+    if (!src || typeof src.number !== 'number') continue
+    refs.push({
+      repo: src.repository?.nameWithOwner ?? repo,
+      number: src.number,
+      state: src.state,
+      body: src.body ?? '',
+      files: (src.files?.nodes ?? []).map((f: J) => f.path as string),
+    })
+  }
+  return {
+    repo,
+    number: i.number,
+    title: i.title ?? '',
+    state: i.state,
+    author: login(i.author),
+    body: i.body ?? '',
+    labels: names(i.labels),
+    milestone: i.milestone?.title ?? '',
+    createdAt: i.createdAt ?? '',
+    comments: (i.comments?.nodes ?? []).map((c: J) => ({
+      author: login(c.author),
+      at: c.createdAt,
+      body: c.body ?? '',
+    })),
+    refs,
+  }
+}
+
+export function parseQueue(repo: string, pages: J[]): Queue {
+  const first = pages[0]?.repository
+  if (!first) throw new Error(`${repo}: no repository in the GraphQL answer`)
+  return {
+    repo,
+    labels: names(first.labels),
+    issues: pages
+      .flatMap((p) => (p.repository?.issues?.nodes ?? []) as J[])
+      .map((n) => ({
+        repo,
+        number: n.number,
+        title: n.title ?? '',
+        author: login(n.author),
+        createdAt: n.createdAt ?? '',
+        labels: names(n.labels),
+        milestone: n.milestone?.title ?? '',
+        body: n.body ?? '',
+      })),
+  }
+}
+
 /** Numbers a box's tags point at that the open lists may not hold. */
 export function lookupsFor(repo: string, boxes: Box[]): number[] {
   const out = new Set<number>()
@@ -233,7 +346,7 @@ export function lookupsFor(repo: string, boxes: Box[]): number[] {
   return [...out].sort((a, b) => a - b)
 }
 
-export class FetchGitHub implements GitHub {
+export class FetchGitHub implements GitHub, IssueReader {
   private readonly token: string
   constructor(token: string) {
     if (!token) throw new Error('GH_TOKEN is empty: run eval "$(discobox-access env)"')
@@ -280,6 +393,24 @@ export class FetchGitHub implements GitHub {
       info = page.repository?.issues?.pageInfo
     }
     return parseRepo(repo, first, pages)
+  }
+
+  async readIssue(repo: string, number: number): Promise<IssueDetail> {
+    const [owner, name] = repo.split('/')
+    return parseIssueDetail(repo, await this.graphql(ISSUE_QUERY, { owner, name, n: number }))
+  }
+
+  async readQueue(repo: string): Promise<Queue> {
+    const [owner, name] = repo.split('/')
+    const pages: J[] = []
+    let after: string | null = null
+    do {
+      const page = await this.graphql(QUEUE_QUERY, { owner, name, after })
+      pages.push(page)
+      const info = page.repository?.issues?.pageInfo
+      after = info?.hasNextPage ? (info.endCursor as string) : null
+    } while (after)
+    return parseQueue(repo, pages)
   }
 
   async addLabels(repo: string, number: number, labels: string[]): Promise<void> {

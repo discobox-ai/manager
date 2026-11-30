@@ -6,7 +6,15 @@ import type { Config } from '../src/config.ts'
 import { parseConfig } from '../src/config.ts'
 import type { Box, Discobox } from '../src/discobox.ts'
 import { parseBoxes } from '../src/discobox.ts'
-import type { GitHub, OpenIssue, OpenPr, RepoState, WaitingIssue } from '../src/github.ts'
+import type {
+  GitHub,
+  IssueDetail,
+  OpenIssue,
+  OpenPr,
+  RepoState,
+  WaitingIssue,
+} from '../src/github.ts'
+import type { LaunchFacts } from '../src/launch.ts'
 import { parseRepo } from '../src/github.ts'
 import { MemoryWakeLog } from '../src/state.ts'
 import type { World } from '../src/world.ts'
@@ -41,6 +49,7 @@ export function box(tags: Record<string, string>, over: Partial<Box> = {}): Box 
     display: 'stopped',
     agent: 'done',
     tags: { repo: APP, ...tags },
+    pool: '',
     createdBy: 'sbx_testmanager000',
     createdAt: '2026-11-28T00:00:00Z',
     ...over,
@@ -191,3 +200,55 @@ export class FakeDiscobox implements Discobox {
 
 /** The kinds and subjects of a plan, compactly, for assertions. */
 export const kinds = (actions: { kind: string }[]): string[] => actions.map((a) => a.kind)
+
+// ------------------------------------------------------------------ launches
+
+const SELF = 'sbx_testmanager000'
+
+export function detail(over: Partial<IssueDetail> = {}): IssueDetail {
+  return {
+    repo: APP,
+    number: 5,
+    title: 'an issue',
+    state: 'OPEN',
+    author: 'the-owner',
+    body: '## Done when\nIt works.',
+    labels: ['status/ready'],
+    milestone: '',
+    createdAt: '2026-11-20T00:00:00Z',
+    comments: [],
+    refs: [],
+    ...over,
+  }
+}
+
+const ROLES: Record<string, string> = {
+  'deliver-issue': 'github-deliver',
+  'triage-issue': 'github-triage',
+  'propose-adr': 'github-deliver',
+  'fix-ci': 'github-deliver',
+  'rebase-pr': 'github-deliver',
+  'pr-check': 'github-triage',
+  'validate-release': 'github-deliver',
+  'cut-release': 'none',
+  norm: 'none',
+  prototype: 'github-deliver',
+  'no-role': '',
+}
+
+export function facts(over: Partial<LaunchFacts> = {}, c: Config = config()): LaunchFacts {
+  return {
+    config: c,
+    boxes: [],
+    self: SELF,
+    host: { load1: 5, freeGiB: 200 },
+    nowSec: 1_000_000,
+    checkout: { clean: true, atOriginMain: true },
+    skillRole: (s) => ROLES[s],
+    roleExists: (r) => ['github-deliver', 'github-triage'].includes(r),
+    epics: new Map(),
+    ghSecret: 'github-bot',
+    skillsDir: '/m/worker-skills',
+    ...over,
+  }
+}

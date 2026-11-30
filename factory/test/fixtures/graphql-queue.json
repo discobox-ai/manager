@@ -1,0 +1,54 @@
+{
+  "data": {
+    "repository": {
+      "labels": {
+        "nodes": [
+          { "name": "status/triaged" },
+          { "name": "status/needs-decision" },
+          { "name": "status/needs-input" },
+          { "name": "status/ready" },
+          { "name": "status/in-progress" },
+          { "name": "status/in-review" },
+          { "name": "status/blocked" },
+          { "name": "status/waiting-external" },
+          { "name": "status/paused" },
+          { "name": "type/bug" },
+          { "name": "type/feature" },
+          { "name": "type/adr" },
+          { "name": "type/flake" },
+          { "name": "type/chore" },
+          { "name": "priority/high" }
+        ]
+      },
+      "issues": {
+        "pageInfo": { "hasNextPage": false, "endCursor": "c1" },
+        "nodes": [
+          {
+            "number": 7,
+            "title": "Flaky: TestPoolRestart",
+            "body": "Seen in CI.",
+            "createdAt": "2026-11-25T10:00:00Z",
+            "author": { "login": "the-bot" },
+            "milestone": null,
+            "labels": {
+              "nodes": [
+                { "name": "status/ready" },
+                { "name": "type/flake" },
+                { "name": "priority/high" }
+              ]
+            }
+          },
+          {
+            "number": 8,
+            "title": "A new request",
+            "body": "Please add it.",
+            "createdAt": "2026-11-28T10:00:00Z",
+            "author": { "login": "a-reporter" },
+            "milestone": { "title": "v1.0" },
+            "labels": { "nodes": [] }
+          }
+        ]
+      }
+    }
+  }
+}

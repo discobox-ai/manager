@@ -1,4 +1,4 @@
-# Editor swap files: an open editor must not block scripts/launch.
+# Editor swap files: an open editor must not block `scripts/factory launch` (a dirty checkout).
 *.swp
 *.swo
 *~

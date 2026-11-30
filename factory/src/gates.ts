@@ -16,6 +16,7 @@ export const GATES = {
   question: 'A worker stops on a question',
   sleepingEvent:
     "An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due)",
+  load: 'Disk below `disk.minFreeGiB`, or load above `disk.maxLoad`',
   // Not rows of the table: the rules these follow live elsewhere.
   waitingExternal: 'docs/labels.md, status/waiting-external',
   longLived: 'workers, long-lived.md (start §3c)',

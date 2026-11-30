@@ -1,0 +1,417 @@
+// factory launch: start one worker box (src/launch.ts computes it), and
+// factory launch next: pick the next issue and its skill (src/next.ts), then
+// launch that. A dry run unless --apply.
+import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs'
+import { loadavg } from 'node:os'
+import { dirname, join } from 'node:path'
+import { accessEnv, delegatedGitHubSecret } from '../access.ts'
+import type { Config } from '../config.ts'
+import { repoRoot } from '../config.ts'
+import type { BoxLauncher, Discobox } from '../discobox.ts'
+import { runOk } from '../exec.ts'
+import type { GitHub, IssueDetail, IssueReader, Queue } from '../github.ts'
+import type { LaunchArgs, LaunchPlan } from '../launch.ts'
+import { describePlan, inProgressComment, LaunchUsageError, planLaunch } from '../launch.ts'
+import type { Candidate } from '../next.ts'
+import { blocked, missingLabels, rank, route } from '../next.ts'
+import { stateDir } from '../state.ts'
+import { capacity } from '../world.ts'
+
+export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--job JOB] [-p PROMPT]
+                [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
+                [-i OWNER/REPO[@REF]]... [--no-source] [--no-label] [--pool POOL] [--local]
+                [--ignore-load] [--ignore-pause] [--apply]
+factory launch next [--apply]`
+
+/** The host and this checkout: what a launch reads beyond GitHub and `discobox ls`. */
+export interface System {
+  self: string
+  nowSec(): number
+  host(): { load1: number; freeGiB: number }
+  checkout(): Promise<{ clean: boolean; atOriginMain: boolean }>
+  ghSecret(): Promise<string>
+  /** The environment `discobox run` gets: discobox-access's exports and the git helper. */
+  runEnv(): Promise<NodeJS.ProcessEnv>
+  lastLocalLaunch(): number | undefined
+  recordLocalLaunch(sec: number): void
+  skillRole(skill: string): string | undefined
+  roleExists(role: string): boolean
+  skillsDir: string
+}
+
+export type LaunchDeps = {
+  config: Config
+  dbx: Discobox & BoxLauncher
+  gh: GitHub & IssueReader
+  sys: System
+  print: (line: string) => void
+  printErr: (line: string) => void
+}
+
+const LAST_LOCAL = () => join(stateDir(), 'last-local-launch')
+
+/** The role a worker skill's frontmatter names (`discobox.role:`), '' for none. */
+export function frontmatterRole(skillMd: string): string {
+  const fm = /^---\n([\s\S]*?)\n---/.exec(skillMd)?.[1] ?? ''
+  return /^\s*discobox\.role:\s*(\S+)/m.exec(fm)?.[1] ?? ''
+}
+
+export function realSystem(self: string): System {
+  const git = (...args: string[]) => runOk(['git', ...args], { cwd: repoRoot, timeoutMs: 60_000 })
+  return {
+    self,
+    nowSec: () => Math.floor(Date.now() / 1000),
+    host: () => {
+      const fs = statfsSync('/')
+      return {
+        load1: loadavg()[0] ?? 0,
+        freeGiB: Math.floor((fs.bavail * fs.bsize) / 2 ** 30),
+      }
+    },
+    async checkout() {
+      const clean = (await git('status', '--porcelain')).trim() === ''
+      await git('fetch', '-q', 'origin', 'main')
+      const [head, main] = await Promise.all([
+        git('rev-parse', 'HEAD'),
+        git('rev-parse', 'origin/main'),
+      ])
+      return { clean, atOriginMain: head.trim() === main.trim() }
+    },
+    async ghSecret() {
+      return delegatedGitHubSecret(
+        await runOk(['discobox-access', 'list', '-json'], { timeoutMs: 60_000 }),
+      )
+    },
+    async runEnv() {
+      // `discobox run` reads the repository and --skills with this box's git,
+      // which has no login. The box's own DISCOBOX_* environment already
+      // reaches the right server; leave it alone.
+      const helper = '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
+      return {
+        ...process.env,
+        ...(await accessEnv()),
+        GIT_CONFIG_COUNT: '2',
+        GIT_CONFIG_KEY_0: 'credential.helper',
+        GIT_CONFIG_VALUE_0: '',
+        GIT_CONFIG_KEY_1: 'credential.helper',
+        GIT_CONFIG_VALUE_1: helper,
+      }
+    },
+    lastLocalLaunch() {
+      try {
+        const n = Number(readFileSync(LAST_LOCAL(), 'utf8').trim())
+        return Number.isFinite(n) ? n : undefined
+      } catch {
+        return undefined
+      }
+    },
+    recordLocalLaunch(sec) {
+      mkdirSync(dirname(LAST_LOCAL()), { recursive: true })
+      writeFileSync(LAST_LOCAL(), `${sec}\n`)
+    },
+    skillRole(skill) {
+      const p = join(repoRoot, 'worker-skills', skill, 'SKILL.md')
+      if (!/^[\w.-]+$/.test(skill) || !existsSync(p)) return undefined
+      return frontmatterRole(readFileSync(p, 'utf8'))
+    },
+    roleExists: (role) =>
+      /^[\w.-]+$/.test(role) && existsSync(join(repoRoot, 'roles', `${role}.json`)),
+    skillsDir: join(repoRoot, 'worker-skills'),
+  }
+}
+
+/** `factory launch` argv (after `launch`): the old scripts/launch flags. */
+export function parseLaunchArgv(argv: string[]): {
+  args?: LaunchArgs
+  next: boolean
+  apply: boolean
+} {
+  const rest = [...argv]
+  let apply = false
+  let dryRun = false
+  const flags: string[] = []
+  const positional: string[] = []
+  const a: Partial<LaunchArgs> & { includes: string[]; binds: string[] } = {
+    includes: [],
+    binds: [],
+  }
+  const value = (flag: string): string => {
+    const v = rest.shift()
+    if (v === undefined) throw new LaunchUsageError(`${flag} needs a value`)
+    return v
+  }
+  while (rest.length > 0) {
+    const f = rest.shift()!
+    switch (f) {
+      case '--repo':
+        a.repo = value(f)
+        break
+      case '--issue': {
+        const v = value(f)
+        if (!/^\d+$/.test(v)) throw new LaunchUsageError(`--issue takes a number, not ${v}`)
+        a.issue = Number(v)
+        break
+      }
+      case '--job':
+        a.job = value(f)
+        break
+      case '-p':
+      case '--prompt':
+        a.prompt = value(f)
+        break
+      case '--role':
+        a.role = value(f)
+        break
+      case '--base':
+        a.base = value(f)
+        break
+      case '--harness':
+        a.harness = value(f)
+        break
+      case '-i':
+      case '--include':
+        a.includes.push(value(f))
+        break
+      case '--bind':
+        a.binds.push(value(f))
+        break
+      case '--pool':
+        a.pool = value(f)
+        break
+      case '--no-source':
+      case '--no-label':
+      case '--local':
+      case '--ignore-load':
+      case '--ignore-pause':
+        flags.push(f)
+        break
+      case '--apply':
+        apply = true
+        break
+      case '--dry-run':
+        // The default, and it wins over --apply: a line that says dry run never launches.
+        dryRun = true
+        break
+      default:
+        if (f.startsWith('-')) throw new LaunchUsageError(`unknown argument: ${f}`)
+        positional.push(f)
+    }
+  }
+  if (positional[0] === 'next') {
+    if (positional.length > 1 || a.repo || a.issue !== undefined)
+      throw new LaunchUsageError('launch next takes only --apply')
+    return { next: true, apply: apply && !dryRun }
+  }
+  if (positional.length !== 1) throw new LaunchUsageError(`usage: ${LAUNCH_USAGE}`)
+  return {
+    next: false,
+    apply: apply && !dryRun,
+    args: {
+      skill: positional[0]!,
+      repo: a.repo ?? '',
+      issue: a.issue,
+      job: a.job,
+      prompt: a.prompt,
+      role: a.role,
+      base: a.base,
+      harness: a.harness,
+      includes: a.includes,
+      binds: a.binds,
+      pool: a.pool,
+      noSource: flags.includes('--no-source'),
+      noLabel: flags.includes('--no-label'),
+      local: flags.includes('--local'),
+      ignoreLoad: flags.includes('--ignore-load'),
+      ignorePause: flags.includes('--ignore-pause'),
+    },
+  }
+}
+
+/** Reads every fact, plans, prints; with apply and no refusal, launches. Returns the exit code. */
+export async function launch(
+  args: LaunchArgs,
+  deps: LaunchDeps,
+  opts: { apply: boolean; issue?: IssueDetail },
+): Promise<number> {
+  const { config, sys } = deps
+  const issue =
+    opts.issue ??
+    (args.issue !== undefined && args.repo
+      ? await deps.gh.readIssue(args.repo, args.issue)
+      : undefined)
+  const epics = new Map<number, string>()
+  if (args.issue !== undefined && !args.base) {
+    for (const t of config.tracks.filter((t) => t.repo === args.repo)) {
+      epics.set(t.epic, (await deps.gh.readIssue(t.repo, t.epic)).body)
+    }
+  }
+  const [boxes, checkout, ghSecret] = await Promise.all([
+    deps.dbx.list(),
+    sys.checkout(),
+    sys.ghSecret(),
+  ])
+  const { plan, refusals } = planLaunch(args, {
+    config,
+    boxes,
+    self: sys.self,
+    host: sys.host(),
+    nowSec: sys.nowSec(),
+    lastLocalLaunch: sys.lastLocalLaunch(),
+    checkout,
+    skillRole: (s) => sys.skillRole(s),
+    roleExists: (r) => sys.roleExists(r),
+    issue,
+    epics,
+    ghSecret,
+    skillsDir: sys.skillsDir,
+  })
+  for (const l of describePlan(plan)) deps.print(l)
+  for (const r of refusals) deps.printErr(`refused: ${r.message}  (${r.cites})`)
+  if (refusals.length > 0) return 1
+  if (!opts.apply) {
+    deps.printErr('(dry run: --apply launches it)')
+    return 0
+  }
+  return (await executeLaunch(plan, deps)) ? 0 : 1
+}
+
+/** Runs the box, then tags it and moves its issue. Returns the box id, or '' on failure. */
+export async function executeLaunch(p: LaunchPlan, deps: LaunchDeps): Promise<string> {
+  const { sys } = deps
+  const out = await deps.dbx.run(p.runArgs, await sys.runEnv())
+  const text = `${out.stdout}${out.stderr}`
+  for (const l of text.trimEnd().split('\n').slice(-3)) if (l) deps.printErr(l)
+  const id = /sbx_[a-z0-9]+/.exec(text)?.[0] ?? ''
+  if (id && !p.pool) sys.recordLocalLaunch(sys.nowSec())
+  if (!id) {
+    deps.printErr(
+      "launch: no box ID in the output. A launch that errors can still make a box: look in 'discobox ls' before launching again",
+    )
+    return ''
+  }
+  let ok = true
+  try {
+    await deps.dbx.tag(id, p.tags, p.description || undefined)
+  } catch (e) {
+    ok = false
+    deps.printErr(`FAILED tag ${id}: ${(e as Error).message}`)
+  }
+  const a = p.args
+  if (p.relabel && a.issue !== undefined) {
+    // In progress always names its box (owner, 2026-11-16): the label is set
+    // only here, after the box exists, and the issue says which box it is.
+    try {
+      for (const l of p.relabel.remove) await deps.gh.removeLabel(a.repo, a.issue, l)
+      await deps.gh.addLabels(a.repo, a.issue, ['status/in-progress'])
+      await deps.gh.comment(a.repo, a.issue, inProgressComment(p.job, id))
+    } catch (e) {
+      ok = false
+      deps.printErr(`FAILED to label ${a.repo}#${a.issue} in progress: ${(e as Error).message}`)
+    }
+  }
+  deps.print(id)
+  return ok ? id : ''
+}
+
+/** At most this many issues are read whole looking for one that can start. */
+const MAX_READS = 20
+
+export type Pick = {
+  cand: Candidate
+  detail: IssueDetail
+  skill: string
+  prompt?: string
+  why: string
+}
+
+/**
+ * The next issue that can start, and its skill, printing why; undefined
+ * when none can. Untriaged issues in a repository that isn't migrated are
+ * left to a migrate-labels worker (gates.md).
+ */
+export async function pickNext(deps: LaunchDeps): Promise<Pick | undefined> {
+  const { config } = deps
+  const queues: Queue[] = []
+  const failed: string[] = []
+  await Promise.all(
+    config.repos.map(async (r) => {
+      try {
+        queues.push(await deps.gh.readQueue(r.name))
+      } catch (e) {
+        failed.push(`${r.name}: not read: ${(e as Error).message}`)
+      }
+    }),
+  )
+  for (const f of failed) deps.printErr(f)
+  for (const q of queues) {
+    const missing = missingLabels(q)
+    const untriaged = q.issues.filter((i) => !i.labels.some((l) => l.startsWith('status/')))
+    if (missing.length > 0 && untriaged.length > 0)
+      deps.printErr(
+        `${q.repo} is not migrated (no ${missing.join(', ')}): ${untriaged.length} untriaged issues wait for a migrate-labels worker`,
+      )
+  }
+  const boxes = await deps.dbx.list()
+  const n = capacity(boxes, config, deps.sys.self)
+  const triageFull = n.triage >= config.workers.triageMax
+  const skipped = new Map<string, number>()
+  let reads = 0
+  let pick: Pick | undefined
+  for (const cand of rank(queues, config)) {
+    const why = blocked(cand, { config, boxes, triageFull })
+    if (why) {
+      const k = why.startsWith('held by') ? 'held by a live box' : why
+      skipped.set(k, (skipped.get(k) ?? 0) + 1)
+      continue
+    }
+    if (reads >= MAX_READS) break
+    reads++
+    const i = cand.issue
+    let detail: IssueDetail
+    try {
+      detail = await deps.gh.readIssue(i.repo, i.number)
+    } catch (e) {
+      deps.printErr(`skip ${i.repo}#${i.number}: not read: ${(e as Error).message}`)
+      continue
+    }
+    const r = route(cand, detail)
+    if ('skip' in r) {
+      deps.printErr(`skip ${i.repo}#${i.number}: ${r.skip}`)
+      continue
+    }
+    pick = { cand, detail, skill: r.skill, prompt: r.prompt, why: `${cand.why}; ${r.why}` }
+    break
+  }
+  if (skipped.size > 0)
+    deps.printErr(
+      `skipped: ${[...skipped].map(([k, v]) => `${v} ${k}`).join(', ')} (${n.workers}/${config.workers.max} workers, ${n.triage}/${config.workers.triageMax} triage)`,
+    )
+  if (pick) {
+    const i = pick.cand.issue
+    deps.print(`next: ${i.repo}#${i.number} (${i.title}) gets ${pick.skill}: ${pick.why}`)
+  }
+  return pick
+}
+
+export async function launchNext(deps: LaunchDeps, apply: boolean): Promise<number> {
+  const pick = await pickNext(deps)
+  if (!pick) return 0
+  const i = pick.cand.issue
+  return launch(
+    {
+      skill: pick.skill,
+      repo: i.repo,
+      issue: i.number,
+      prompt: pick.prompt,
+      includes: [],
+      binds: [],
+      noSource: false,
+      noLabel: false,
+      local: false,
+      ignoreLoad: false,
+      ignorePause: false,
+    },
+    deps,
+    { apply, issue: pick.detail },
+  )
+}

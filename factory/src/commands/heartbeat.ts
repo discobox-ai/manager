@@ -10,7 +10,8 @@ import { RULES } from '../rules/index.ts'
 import type { Rule } from '../rules/index.ts'
 import type { WakeLog } from '../state.ts'
 import type { World } from '../world.ts'
-import { WORKER_JOBS, isUp, readWorld } from '../world.ts'
+import { selfId } from '../discobox.ts'
+import { capacity, readWorld } from '../world.ts'
 
 export type Outcome = {
   actions: Action[]
@@ -31,20 +32,22 @@ export function selectRules(only: string[] | undefined): readonly Rule[] {
 }
 
 /** Running worker boxes, as workers.max counts them (workers, Power). */
-export function runningCounts(w: World): { runningWorkers: number; runningTriage: number } {
-  const up = w.boxes.filter(
-    (b) => isUp(b) && (WORKER_JOBS as readonly string[]).includes(b.tags.job ?? ''),
-  )
-  return {
-    runningWorkers: up.length,
-    runningTriage: up.filter((b) => b.tags.job === 'triage').length,
-  }
+export function runningCounts(
+  w: World,
+  self = '',
+): { runningWorkers: number; runningTriage: number } {
+  const c = capacity(w.boxes, w.config, self)
+  return { runningWorkers: c.workers, runningTriage: c.triage }
 }
 
 /** The plan for a world: every rule, one wake per box, then the gates guard. */
-export function plan(w: World, rules: readonly Rule[]): { actions: Action[]; refused: Refusal[] } {
+export function plan(
+  w: World,
+  rules: readonly Rule[],
+  self = '',
+): { actions: Action[]; refused: Refusal[] } {
   const all = dedupe(rules.flatMap((r) => r.run(w)))
-  const { kept, refused } = enforceGates(all, { config: w.config, ...runningCounts(w) })
+  const { kept, refused } = enforceGates(all, { config: w.config, ...runningCounts(w, self) })
   return { actions: kept, refused }
 }
 
@@ -71,7 +74,7 @@ export async function heartbeat(opts: {
   })
   const errors = [...w.unread].map(([repo, err]) => `${repo}: not read: ${err}`)
   for (const r of w.repos.values()) for (const t of r.truncated) errors.push(`${r.name}: ${t}`)
-  const { actions, refused } = plan(w, rules)
+  const { actions, refused } = plan(w, rules, selfId())
   for (const a of actions) print(describe(a))
   for (const r of refused) print(`refused ${describe(r.action)}: ${r.reason}`)
   const failures = opts.apply

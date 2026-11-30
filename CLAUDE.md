@@ -154,9 +154,10 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
 - `worker-skills/`: what a worker gets, installed with
   `--skills "$PWD/worker-skills"` from this checkout, never as a repository
   URL (that left a box waiting for its source forever, 2026-11-05;
-  `scripts/launch`).
+  `scripts/factory launch`).
 - `factory/` (`scripts/factory`): the gates and rules that are mechanical,
-  as code: `heartbeat`, `status` and `start-boxes` (`factory/README.md`).
+  as code: `heartbeat`, `status`, `start-boxes` and `launch`
+  (`factory/README.md`).
   TypeScript run by node with no build; `pnpm run ci` checks and tests it.
 - `docs/gates.md`: what you do alone and what goes to the owner.
 - `docs/labels.md`: the label scheme and who sets each label.

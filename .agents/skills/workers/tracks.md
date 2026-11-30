@@ -8,7 +8,7 @@ A feature track is long-running work on its own integration branch, listed
 under `tracks` in `manager.yaml`: its repository, `branch`, `epic` (the issue
 whose checklist names its issues) and who merges into the branch (`merge`).
 
-- **Launching.** `scripts/launch` finds the track itself: an issue the epic
+- **Launching.** `scripts/factory launch` finds the track itself: an issue the epic
   lists starts from the track's branch, and its PR targets it (`base` tag).
   Never start track work from the default branch. ADRs merged into the
   track's branch are accepted for the track (`deliver-issue` §0); with
@@ -37,7 +37,7 @@ whose checklist names its issues) and who merges into the branch (`merge`).
   nothing between them. Then type `Merge PR #<P> at <sha>` into the track's
   **merge box**, which fast-forwards the branch to the PR's head. That box
   (`merge-track` skill, role `none`, started once per track with
-  `scripts/launch merge-track --repo <repo> --no-source -p '/merge-track <repo> <branch>'`,
+  `scripts/factory launch merge-track --repo <repo> --no-source -p '/merge-track <repo> <branch>' --apply`,
   tagged `job=merge`) alone holds a credential that reaches only that
   branch's ref, which the owner approves (owner, 2026-11-07). It re-checks
   the PR and moves nothing that isn't a green fast-forward; GitHub marks the

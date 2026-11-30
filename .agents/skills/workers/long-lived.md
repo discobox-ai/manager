@@ -5,11 +5,11 @@ retired:
 
 | Box | Launch | Tag | Credential |
 |---|---|---|---|
-| Merge gate (Auto-merge) | `scripts/launch merge-gate --repo discobox-ai/discobox --no-source -p '/merge-gate'` | `job=merge-gate` | asks the owner for theirs |
-| Merge bot | `scripts/launch merge-queue --repo discobox-ai/discobox --no-source -p '/merge-queue'` | `job=merge-queue` | asks the owner for theirs |
-| pr-check, one each for discobox and vm | `scripts/launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check'` | `job=pr-check` | `github-triage`, bound at launch |
-| merge-score, one each for discobox and vm; name it `Merge score: <repo>` | `scripts/launch merge-score --repo discobox-ai/<repo> --job merge-score --no-source -p '/merge-score'` | `job=merge-score` | `github-triage`, bound at launch |
-| Norm; name it `Norm: hourly update` | `scripts/launch norm --repo discobox-ai/discobox --no-source -p '/norm'` | `job=norm` | none, ever |
+| Merge gate (Auto-merge) | `scripts/factory launch merge-gate --repo discobox-ai/discobox --no-source -p '/merge-gate' --apply` | `job=merge-gate` | asks the owner for theirs |
+| Merge bot | `scripts/factory launch merge-queue --repo discobox-ai/discobox --no-source -p '/merge-queue' --apply` | `job=merge-queue` | asks the owner for theirs |
+| pr-check, one each for discobox and vm | `scripts/factory launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check' --apply` | `job=pr-check` | `github-triage`, bound at launch |
+| merge-score, one each for discobox and vm; name it `Merge score: <repo>` | `scripts/factory launch merge-score --repo discobox-ai/<repo> --job merge-score --no-source -p '/merge-score' --apply` | `job=merge-score` | `github-triage`, bound at launch |
+| Norm; name it `Norm: hourly update` | `scripts/factory launch norm --repo discobox-ai/discobox --no-source -p '/norm' --apply` | `job=norm` | none, ever |
 
 A feature track's merge box (`tracks.md`) follows the same rules while its
 track is open.
