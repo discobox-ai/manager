@@ -23,6 +23,11 @@ On the box, in `~/.local/state/discobox-manager/`:
 - `paused-boxes.json` lists the boxes a pause stopped, to start again
   when the owner says (`start` §3d). Not a cache either.
 
+- `factory-wakes.json` (`scripts/factory heartbeat`) records the one-shot
+  wakes the heartbeat has sent (a red head, a conflict, a design approval),
+  so a worker isn't woken for the same event every heartbeat. A cache:
+  losing it costs at most one repeated wake.
+
 Nothing that matters lives in a session: the owner can delete them all and
 start again with `/start`. Anything else on the box (a local list of watched
 PRs, a "last seen" file) is a cache: losing it costs only a rebuild.

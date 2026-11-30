@@ -12,6 +12,8 @@ workers, and brings the owner only what needs them.
 - `worker-skills/`: the skills each worker gets.
 - `manager.yaml`: what it watches and its limits.
 - `roles/`: the GitHub credential policies the manager and its workers are bound.
+- `factory/`: the `factory` CLI (`scripts/factory`), the manager's mechanical
+  rules as tested TypeScript (`factory/README.md`).
 - `docs/`: gates, labels, state, and the handoff it started from.
 
 ## Running the manager

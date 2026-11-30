@@ -1,0 +1,24 @@
+// The docs/gates.md rows the factory's actions cite, by their Event column.
+// A test checks every one is still a row there, so a renamed row fails CI
+// instead of leaving a stale citation.
+export const GATES = {
+  adrPrGreen: "An ADR PR is green (a conflict doesn't matter)",
+  implPrGreen: 'An implementation PR is green, with no conflict',
+  fastTrackGreen: 'A fast-track PR (it closes an `adr-fast-track` issue) is green',
+  designApproved: 'The owner adds `design-approved` to a fast-track PR',
+  conflict: 'A PR conflicts with its base',
+  ciFailed: "A PR's CI fails and its worker is stopped",
+  prMerges: 'A PR merges',
+  finished: 'A finished worker',
+  inProgressNoBox: 'An issue is `status/in-progress` but no box of yours holds it',
+  newIssue: 'New issue, no `status/*` label, in a migrated repository',
+  readySlot: '`status/ready` and a free slot',
+  question: 'A worker stops on a question',
+  sleepingEvent:
+    "An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due)",
+  // Not rows of the table: the rules these follow live elsewhere.
+  waitingExternal: 'docs/labels.md, status/waiting-external',
+  longLived: 'workers, long-lived.md (start §3c)',
+} as const
+
+export type Gate = (typeof GATES)[keyof typeof GATES]

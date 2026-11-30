@@ -1,6 +1,7 @@
 # The manager's configuration: the only per-deployment settings. Everything
-# else is in CLAUDE.md and the skills. Scripts read some keys line by line
-# (scripts/launch, scripts/recover): keep one key per line, as it is.
+# else is in CLAUDE.md and the skills. scripts/launch reads some keys line
+# by line: keep one key per line, as it is. scripts/factory parses it all
+# (factory/src/config.ts) and fails on a missing or mistyped key.
 
 # The owner: Darren Shepherd, GitHub @ibuildthecloud. This repository is
 # public: no email addresses or other personal data here.

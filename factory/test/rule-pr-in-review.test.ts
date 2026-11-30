@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { prInReview, wantInReview } from '../src/rules/pr-in-review.ts'
+import { BOT, pr, processCheck, world } from './helpers.ts'
+
+const changes = (prs: ReturnType<typeof pr>[]) =>
+  prInReview.run(world({ repo: { prs } })).map((a) => {
+    assert.equal(a.kind, 'label')
+    if (a.kind !== 'label') return ''
+    return `#${a.target.number} ${[...a.add.map((l) => `+${l}`), ...a.remove.map((l) => `-${l}`)].join(' ')}`
+  })
+
+test('green, no conflict, Process check for its head: in review', () => {
+  const p = pr({ number: 1 })
+  p.comments = [processCheck(p)]
+  assert.deepEqual(changes([p]), ['#1 +status/in-review'])
+})
+
+test('a Process check for an older head does not count', () => {
+  const p = pr({ number: 1, labels: ['status/in-review'] })
+  p.comments = [processCheck(pr({ headOid: 'fedcba9' }))]
+  assert.deepEqual(changes([p]), ['#1 -status/in-review'])
+})
+
+test('only the bot can post a Process check (anyone can type one)', () => {
+  const p = pr({ number: 1 })
+  p.comments = [processCheck(p, 'a-stranger')]
+  assert.deepEqual(changes([p]), [])
+})
+
+test("a community-review box's Merge it at the head stands in for a Process check", () => {
+  const p = pr({ number: 1, author: 'a-contributor' })
+  p.comments = [
+    {
+      author: BOT,
+      at: '',
+      body: `**Community review: recommendation** at \`${p.headOid.slice(0, 7)}\`: **Merge it**`,
+    },
+  ]
+  assert.deepEqual(changes([p]), ['#1 +status/in-review'])
+})
+
+test('a draft, a failed check or a conflict takes the label off', () => {
+  const base = (n: number, o: Parameters<typeof pr>[0]) => {
+    const p = pr({ number: n, labels: ['status/in-review'], ...o })
+    p.comments = [processCheck(p)]
+    return p
+  }
+  assert.deepEqual(
+    changes([
+      base(1, { isDraft: true }),
+      base(2, { ci: 'FAILURE' }),
+      base(3, { mergeable: 'CONFLICTING' }),
+    ]),
+    ['#1 -status/in-review', '#2 -status/in-review', '#3 -status/in-review'],
+  )
+})
+
+test('pending checks or unknown mergeability leave the label as it is (a label change re-runs CI)', () => {
+  assert.deepEqual(
+    changes([
+      pr({ number: 1, ci: 'PENDING', labels: ['status/in-review'] }),
+      pr({ number: 2, mergeable: 'UNKNOWN', labels: ['status/in-review'] }),
+      pr({ number: 3, ci: 'EXPECTED' }),
+    ]),
+    [],
+  )
+})
+
+test('an ADR PR is in review with no Process check, even with a conflict (owner, 2026-11-20)', () => {
+  const adr = pr({
+    number: 1,
+    mergeable: 'CONFLICTING',
+    files: ['docs/adr/0009-x.md', 'docs/adr/README.md'],
+  })
+  assert.deepEqual(changes([adr]), ['#1 +status/in-review'])
+  assert.equal(wantInReview(adr, BOT).gate, "An ADR PR is green (a conflict doesn't matter)")
+})
+
+test('an ADR PR still needs green checks and to be out of draft', () => {
+  const files = ['docs/adr/0009-x.md']
+  assert.deepEqual(changes([pr({ number: 1, files, changedFiles: 1, ci: 'FAILURE' })]), [])
+  assert.deepEqual(changes([pr({ number: 2, files, changedFiles: 1, isDraft: true })]), [])
+})
+
+test('a PR closing an adr-fast-track issue is a code PR, even if only its ADR is in yet', () => {
+  const ft = pr({
+    number: 1,
+    files: ['docs/adr/0010-y.md'],
+    changedFiles: 1,
+    closes: [{ number: 5, state: 'OPEN', labels: ['adr-fast-track'] }],
+  })
+  assert.deepEqual(changes([ft]), [], 'no Process check: not in review')
+  ft.comments = [processCheck(ft)]
+  assert.deepEqual(changes([ft]), ['#1 +status/in-review'])
+  ft.mergeable = 'CONFLICTING'
+  ft.labels = ['status/in-review']
+  assert.deepEqual(changes([ft]), ['#1 -status/in-review'], 'a conflict counts, unlike an ADR PR')
+})
+
+test('an ADR PR with over 30 files is not read as an ADR PR (only 30 files are read)', () => {
+  const files = Array.from({ length: 30 }, (_, i) => `docs/adr/${i}.md`)
+  assert.deepEqual(changes([pr({ number: 1, files, changedFiles: 31 })]), [])
+})
+
+test('only open PRs are labelled: every label targets an OPEN PR', () => {
+  const p = pr({ number: 1 })
+  p.comments = [processCheck(p)]
+  for (const a of prInReview.run(world({ repo: { prs: [p] } }))) {
+    assert.ok(a.kind === 'label' && a.target.type === 'pr' && a.target.state === 'OPEN')
+  }
+})

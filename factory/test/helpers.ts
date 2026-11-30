@@ -1,0 +1,193 @@
+// Builders and fakes for the tests: a world from the fixtures, or one built
+// up a piece at a time, and a GitHub and a discobox that record calls.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Config } from '../src/config.ts'
+import { parseConfig } from '../src/config.ts'
+import type { Box, Discobox } from '../src/discobox.ts'
+import { parseBoxes } from '../src/discobox.ts'
+import type { GitHub, OpenIssue, OpenPr, RepoState, WaitingIssue } from '../src/github.ts'
+import { parseRepo } from '../src/github.ts'
+import { MemoryWakeLog } from '../src/state.ts'
+import type { World } from '../src/world.ts'
+
+export const fixtures = join(import.meta.dirname, 'fixtures')
+export const readFixture = (name: string): string => readFileSync(join(fixtures, name), 'utf8')
+
+export const config = (over: (c: Config) => void = () => {}): Config => {
+  const c = parseConfig(readFixture('manager.yaml'))
+  over(c)
+  return c
+}
+
+export const fixtureBoxes = (): Box[] => parseBoxes(readFixture('ls.json'))
+
+export const fixtureRepo = (name: string, file: string): RepoState =>
+  parseRepo(name, (JSON.parse(readFixture(file)) as { data: Record<string, unknown> }).data)
+
+export const APP = 'example-org/app'
+export const BOT = 'the-bot'
+export const OWNER = 'the-owner'
+export const NOW = new Date('2026-11-29T12:00:00Z')
+
+let seq = 0
+
+export function box(tags: Record<string, string>, over: Partial<Box> = {}): Box {
+  seq++
+  return {
+    id: `sbx_test${String(seq).padStart(8, '0')}`,
+    name: '',
+    state: 'stopped',
+    display: 'stopped',
+    agent: 'done',
+    tags: { repo: APP, ...tags },
+    createdBy: 'sbx_testmanager000',
+    createdAt: '2026-11-28T00:00:00Z',
+    ...over,
+  }
+}
+
+export function pr(over: Partial<OpenPr> = {}): OpenPr {
+  return {
+    state: 'OPEN',
+    repo: APP,
+    number: 100,
+    title: 'a PR',
+    author: BOT,
+    body: '',
+    isDraft: false,
+    headOid: '1234567890abcdef1234567890abcdef12345678',
+    headCommittedAt: '2026-11-29T08:00:00Z',
+    baseRef: 'main',
+    mergeable: 'MERGEABLE',
+    changedFiles: 2,
+    files: ['src/a.go', 'src/a_test.go'],
+    labels: [],
+    comments: [],
+    ci: 'SUCCESS',
+    updatedAt: '2026-11-29T08:00:00Z',
+    closes: [],
+    labelEvents: [],
+    reviews: {},
+    ...over,
+  }
+}
+
+export const processCheck = (p: OpenPr, author = BOT) => ({
+  author,
+  at: '2026-11-29T08:30:00Z',
+  body: `**Process check** at \`${p.headOid.slice(0, 7)}\`: everything holds.`,
+})
+
+export function issue(over: Partial<OpenIssue> = {}): OpenIssue {
+  return {
+    repo: APP,
+    number: 1,
+    title: 'an issue',
+    author: OWNER,
+    labels: [],
+    comments: [],
+    ...over,
+  }
+}
+
+export function repoState(over: Partial<RepoState> = {}): RepoState {
+  return {
+    name: APP,
+    noCI: false,
+    baseHead: 'base000',
+    prs: [],
+    issues: [],
+    lookups: new Map(),
+    waiting: [],
+    truncated: [],
+    ...over,
+  }
+}
+
+export function waiting(over: Partial<WaitingIssue> = {}): WaitingIssue {
+  return { repo: APP, number: 40, author: 'a-reporter', labelEvents: [], comments: [], ...over }
+}
+
+export function world(over: Partial<World> & { repo?: Partial<RepoState> } = {}): World {
+  const { repo, ...rest } = over
+  return {
+    config: config(),
+    now: NOW,
+    boxes: [],
+    repos: new Map([[APP, repoState(repo)]]),
+    unread: new Map(),
+    wakes: new MemoryWakeLog(),
+    parked: new Set(),
+    ...rest,
+  }
+}
+
+export type Call = [string, ...unknown[]]
+
+export class FakeGitHub implements GitHub {
+  readonly calls: Call[] = []
+  private readonly repos: Map<string, RepoState>
+  private readonly failOn: string[]
+  constructor(repos: Map<string, RepoState> = new Map(), failOn: string[] = []) {
+    this.repos = repos
+    this.failOn = failOn
+  }
+  private rec(...c: Call): Promise<void> {
+    this.calls.push(c)
+    return this.failOn.includes(c[0])
+      ? Promise.reject(new Error(`${c[0]} refused (403)`))
+      : Promise.resolve()
+  }
+  readRepo(repo: string): Promise<RepoState> {
+    const r = this.repos.get(repo)
+    return r ? Promise.resolve(r) : Promise.reject(new Error(`${repo}: 502`))
+  }
+  addLabels(repo: string, n: number, labels: string[]) {
+    return this.rec('addLabels', repo, n, labels)
+  }
+  removeLabel(repo: string, n: number, label: string) {
+    return this.rec('removeLabel', repo, n, label)
+  }
+  comment(repo: string, n: number, body: string) {
+    return this.rec('comment', repo, n, body)
+  }
+  closeIssue(repo: string, n: number, reason: string) {
+    return this.rec('closeIssue', repo, n, reason)
+  }
+}
+
+export class FakeDiscobox implements Discobox {
+  readonly calls: Call[] = []
+  private readonly boxes: Box[]
+  screenText: string
+  constructor(boxes: Box[] = [], screenText = '❯ ') {
+    this.boxes = boxes
+    this.screenText = screenText
+  }
+  list() {
+    return Promise.resolve(this.boxes)
+  }
+  start(id: string) {
+    this.calls.push(['start', id])
+    return Promise.resolve()
+  }
+  rm(id: string) {
+    this.calls.push(['rm', id])
+    return Promise.resolve()
+  }
+  send(id: string, text: string) {
+    this.calls.push(['send', id, text])
+    return Promise.resolve()
+  }
+  sendKey(id: string, key: string) {
+    this.calls.push(['sendKey', id, key])
+    return Promise.resolve()
+  }
+  screen() {
+    return Promise.resolve(this.screenText)
+  }
+}
+
+/** The kinds and subjects of a plan, compactly, for assertions. */
+export const kinds = (actions: { kind: string }[]): string[] => actions.map((a) => a.kind)

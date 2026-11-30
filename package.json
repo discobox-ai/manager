@@ -1,0 +1,33 @@
+{
+  "name": "discobox-manager",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "25.9.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "test": "node --test 'factory/test/*.test.ts'",
+    "check": "pnpm run check:lint && pnpm run check:types",
+    "check:lint": "oxlint . --max-warnings=0 && oxfmt --check factory oxfmt.config.ts",
+    "check:types": "tsc --noEmit",
+    "fmt": "oxfmt --write factory oxfmt.config.ts",
+    "generate": "echo 'nothing to generate'",
+    "verify": "pnpm run fmt && pnpm run generate && git diff --exit-code",
+    "ci": "pnpm run verify && pnpm run check && pnpm run test"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.9",
+    "oxfmt": "0.78.0",
+    "oxlint": "1.93.0",
+    "oxlint-tsgolint": "7.0.2007",
+    "typescript": "7.0.2"
+  }
+}

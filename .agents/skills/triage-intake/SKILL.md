@@ -32,8 +32,9 @@ description: How the manager handles incoming work — a new issue, an issue the
      or `status/blocked`. The issue must carry a comment that **@-mentions
      that party and asks them directly** ("@login, could you send …"); "the
      reporter needs to send …" isn't one (owner, 2026-11-24). If the verdict
-     didn't post one, post it before labelling. `scripts/waiting-external`
-     lists a labelled issue without one as `unasked`, takes the label off
+     didn't post one, post it before labelling. The heartbeat's
+     `waiting-external` rule lists a labelled issue without one as
+     `unasked`, takes the label off
      when they reply, and closes the issue after 30 days without.
    - **"Duplicate of #M"** (owner, 2026-11-24): keep the one the verdict
      names, copy anything only the other has into a comment on the kept one

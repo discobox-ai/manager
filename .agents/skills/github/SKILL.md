@@ -65,7 +65,7 @@ site, vm, hooks, tour or manager text that means a discobox issue is wrong.
   - `status/in-review`: **review it now.** Out of draft, every check green,
     discobox-review signed off, verify done or its gap stated, and a Process
     check posted for this head (an ADR PR needs none). It's "Review and
-    merge" for the owner. `scripts/pr-review-labels --apply` keeps it
+    merge" for the owner. The heartbeat's `pr-in-review` rule keeps it
     (`docs/labels.md`).
   - `status/in-progress`: a worker is still on it (a draft, checks running,
     review not finished, a rebase or fix owed), or it's a PR being taken over
@@ -103,7 +103,8 @@ no conflict, and posts the Process check for its head, or a `**Process
 check: missing**` comment for the worker. Your part:
 
 - on its Process check (a `pr.comment` by the bot starting `**Process
-  check** at`): run `scripts/pr-review-labels --apply`, which sets
+  check** at`): run `scripts/factory heartbeat --apply --only
+  pr-in-review`, which sets
   `status/in-review`; it's now "Review and merge" for the owner (tell
   `manager-chat`);
 - on its `**Process check: missing**`: wake the PR's worker and type
@@ -165,7 +166,7 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
   - **Waiting on the contributor:** `status/waiting-external`, as for any
     outside party; their push or reply wakes the box.
   - **Recommendation "merge it":** that comment at the PR's head stands in
-    for its Process check (`scripts/pr-review-labels` reads it), so the PR
+    for its Process check (the heartbeat's `pr-in-review` rule reads it), so the PR
     goes to `status/in-review` once green, gets its merge score, and the
     owner merges it.
   - **"Take it over":** launch a delivery for its issue; the worker builds

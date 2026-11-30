@@ -100,12 +100,13 @@ the owner they're down.
 
 ### 3a. Look
 
-`scripts/recover` prints:
+`scripts/factory status` prints (it changes nothing):
 - the host: load, disk, and the stop and pause flags;
 - whether `manager-loop` and `manager-chat` are up;
-- the long-lived boxes that are down;
+- the long-lived boxes, and which are down or held;
 - workers that were mid-job and are stopped;
-- boxes parked on purpose;
+- boxes parked on purpose, and any of them running;
+- boxes of yours with no tags;
 - the open to-do count, and the credentials.
 
 Read it before starting anything.
@@ -134,13 +135,14 @@ leftover `.git/index.lock` if no `git` is running. If the owner said
 
 ### 3c. The long-lived boxes, one at a time
 
-`scripts/recover --start` starts the long-lived boxes that are down
-(`workers`, `long-lived.md`), five seconds apart. It leaves alone a box
-tagged `held` (off on purpose, until the owner says), and Norm while it
-sleeps (01:00–16:00 UTC).
+`scripts/factory start-boxes` lists the long-lived boxes that are down
+(`workers`, `long-lived.md`); `scripts/factory start-boxes --apply` starts
+them one at a time. It leaves alone a box tagged `held` (off on purpose,
+until the owner says), and Norm while it sleeps (01:00–16:00 UTC).
 
 Every start loses a box's watches, monitors and background processes, so
-type this into **each** one once it's up:
+`start-boxes --apply` waits for each box's prompt and types it this line
+(Norm gets nothing: only snapshots are typed into it):
 
 > The factory restarted. Your monitors, watches and background processes
 > are gone: re-arm everything your skill says (§ Watch / § Watching),
@@ -150,6 +152,9 @@ Rules for this step:
 - **Check that it's working, not just started.** `discobox capture` should
   show a tool call or thinking after your line.
 - **Credentials:** re-ask none unless one lapsed (`discobox-access list`).
+- **A `FAILED` line** (no prompt within 3 minutes, so nothing was typed):
+  read its screen (`discobox capture`), answer what's there, and type the
+  line yourself (`workers`, Type into a worker).
 - **"Login expired":** answer `continue`.
 - **"Remote Control failed":** concerns only the claude.ai link. Ignore it.
 
@@ -163,7 +168,7 @@ Past `workers.max`, leave the rest; the loop starts them as slots free.
 - **Boxes a pause stopped:** the ids in
   `~/.local/state/discobox-manager/paused-boxes.json`. Start each, then empty
   the file.
-- **Workers that were mid-job:** `scripts/recover` lists stopped or
+- **Workers that were mid-job:** `scripts/factory status` lists stopped or
   suspended workers with no `ready`, `needs-input` or `blocked` tag. Start
   them newest PR first, and type: `The factory restarted mid-job; read your
   PR/issue state and carry on.`
@@ -174,7 +179,7 @@ Leave these alone:
 - Boxes stopped before `/stop`: they have no tag, so they stay as they were.
 
 **Boxes with no tags:** a `scripts/launch` killed half way leaves a started
-box with no job or issue tag, which `scripts/recover` lists. Tag each from
+box with no job or issue tag, which `scripts/factory status` lists. Tag each from
 its screen, or archive it if it did nothing.
 
 ## 4. The loop

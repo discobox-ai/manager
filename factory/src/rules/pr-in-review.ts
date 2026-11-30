@@ -1,0 +1,113 @@
+// pr-in-review: status/in-review is true on every open PR in the watched
+// repositories (docs/labels.md; github skill, Filing and editing).
+//
+// gates.md rows:
+//   "An implementation PR is green, with no conflict": in review once out of
+//     draft, every check green, no conflict, and a Process check for its head.
+//   "An ADR PR is green (a conflict doesn't matter)": in review with no
+//     Process check, even with a conflict; it isn't rebased until approved.
+//   "A fast-track PR ... is green": a PR closing an adr-fast-track issue is a
+//     code PR, checked like any implementation PR, whatever its files.
+//
+// Label changes re-run CI (the workflows trigger on labeled/unlabeled), so a
+// PR whose checks are pending, or whose mergeability GitHub is still
+// computing, is left alone: only a draft, a failed check, a conflict or a
+// head without a Process check takes the label off. Only open PRs are read,
+// so a merged PR is never touched (github skill, Closing).
+import { GATES } from '../gates.ts'
+import type { OpenPr } from '../github.ts'
+import type { Action } from '../plan.ts'
+import { prTarget } from '../plan.ts'
+import type { World } from '../world.ts'
+import type { Rule } from './rule.ts'
+
+const LABEL = 'status/in-review'
+const FAST_TRACK = 'adr-fast-track'
+
+export const isFastTrack = (pr: OpenPr): boolean =>
+  pr.closes.some((i) => i.labels.includes(FAST_TRACK))
+
+/** Every file under an adr/ directory, and not a fast-track PR. */
+export function isAdrPr(pr: OpenPr): boolean {
+  if (isFastTrack(pr)) return false
+  return (
+    pr.changedFiles > 0 && pr.changedFiles <= 30 && pr.files.every((f) => /(^|\/)adr\//.test(f))
+  )
+}
+
+/**
+ * The bot's Process check for this head, or, on a community PR, the
+ * community-review box's "Merge it" recommendation at this head (owner,
+ * 2026-11-25). Only the bot's comments count: anyone can type one.
+ */
+export function hasProcessCheck(pr: OpenPr, bot: string): boolean {
+  const short = pr.headOid.slice(0, 7)
+  return pr.comments.some(
+    (c) =>
+      c.author === bot &&
+      (c.body.startsWith(`**Process check** at \`${short}`) ||
+        (c.body.startsWith(`**Community review: recommendation** at \`${short}`) &&
+          c.body.includes('**Merge it**'))),
+  )
+}
+
+export type Want = { want: boolean | 'skip'; why: string; gate: (typeof GATES)[keyof typeof GATES] }
+
+export function wantInReview(pr: OpenPr, bot: string): Want {
+  const adr = isAdrPr(pr)
+  const gate = adr ? GATES.adrPrGreen : isFastTrack(pr) ? GATES.fastTrackGreen : GATES.implPrGreen
+  if (pr.isDraft) return { want: false, why: 'a draft', gate }
+  if (pr.ci === 'PENDING' || pr.ci === 'EXPECTED' || pr.mergeable === 'UNKNOWN') {
+    return { want: 'skip', why: 'checks or mergeability pending', gate }
+  }
+  if (pr.ci !== 'SUCCESS') return { want: false, why: `checks ${pr.ci.toLowerCase()}`, gate }
+  if (adr)
+    return { want: true, why: 'a green ADR PR (no Process check needed, a conflict allowed)', gate }
+  if (pr.mergeable === 'CONFLICTING') return { want: false, why: 'a merge conflict', gate }
+  if (hasProcessCheck(pr, bot)) {
+    return {
+      want: true,
+      why: `green, no conflict, Process check at ${pr.headOid.slice(0, 7)}`,
+      gate,
+    }
+  }
+  return { want: false, why: `no Process check for head ${pr.headOid.slice(0, 7)}`, gate }
+}
+
+function run(w: World): Action[] {
+  const out: Action[] = []
+  for (const repo of w.repos.values()) {
+    for (const pr of repo.prs) {
+      const { want, why, gate } = wantInReview(pr, w.config.github.forkOwner)
+      const has = pr.labels.includes(LABEL)
+      if (want === true && !has) {
+        out.push({
+          kind: 'label',
+          rule: 'pr-in-review',
+          target: prTarget(pr),
+          add: [LABEL],
+          remove: [],
+          why,
+          gate,
+        })
+      } else if (want === false && has) {
+        out.push({
+          kind: 'label',
+          rule: 'pr-in-review',
+          target: prTarget(pr),
+          add: [],
+          remove: [LABEL],
+          why,
+          gate,
+        })
+      }
+    }
+  }
+  return out
+}
+
+export const prInReview: Rule = {
+  name: 'pr-in-review',
+  gates: [GATES.implPrGreen, GATES.adrPrGreen, GATES.fastTrackGreen],
+  run,
+}

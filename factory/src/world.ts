@@ -1,0 +1,144 @@
+// One read of everything the rules decide from: every box (one `discobox
+// ls`), each watched repository's GitHub state (one GraphQL query each), and
+// the local files the owner's switches leave.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Config } from './config.ts'
+import type { Box, Discobox } from './discobox.ts'
+import type { GitHub, OpenIssue, OpenPr, RepoState } from './github.ts'
+import { lookupsFor } from './github.ts'
+import type { WakeLog } from './state.ts'
+import { stateDir } from './state.ts'
+
+export type World = {
+  config: Config
+  now: Date
+  boxes: Box[]
+  repos: Map<string, RepoState>
+  /** Repositories whose read failed: rules skip them, the run exits non-zero. */
+  unread: Map<string, string>
+  wakes: WakeLog
+  /** Boxes a pause stopped (paused-boxes.json): started again only by /start. */
+  parked: Set<string>
+}
+
+/** The long-lived boxes (workers, long-lived.md), by job tag. */
+export const LONG_LIVED_JOBS = ['merge-gate', 'merge-queue', 'pr-check', 'merge-score'] as const
+export const NORM_JOB = 'norm'
+/** The owner's own boxes: touched only to tell the owner (start §3). */
+export const OWNER_JOBS = ['adhoc', 'prototype'] as const
+/** Jobs that are a worker's one job, counted against workers.max. */
+export const WORKER_JOBS = [
+  'deliver',
+  'triage',
+  'adr',
+  'fix-ci',
+  'rebase',
+  'prototype',
+  'community',
+] as const
+
+const has = (list: readonly string[], v: string | undefined): boolean =>
+  v !== undefined && list.includes(v)
+
+export const isLongLived = (b: Box): boolean =>
+  has(LONG_LIVED_JOBS, b.tags.job) || b.tags.job === NORM_JOB
+
+export const isLive = (b: Box): boolean => b.state !== '' && b.state !== 'archived'
+
+export const isUp = (b: Box): boolean => b.state === 'running' || b.state === 'starting'
+
+/** The box's waiting tag, if it has one. */
+export const heldBy = (b: Box): string | undefined =>
+  ['needs-input', 'blocked'].find((t) => t in b.tags)
+
+/**
+ * A box a line can be typed into after a start: asleep (stopped, suspended),
+ * or up with its agent at rest. Never one whose agent shows a dialog
+ * (`blocked`): typing would answer it (workers, Type into a worker).
+ */
+export function wakeable(b: Box): boolean {
+  if (b.display === 'error') return false
+  if (b.state === 'stopped' || b.state === 'suspended') return true
+  return b.state === 'running' && ['idle', 'done', 'none'].includes(b.agent)
+}
+
+/** The live box that holds a PR: tagged repo and pr. */
+export const boxForPr = (w: World, pr: OpenPr): Box | undefined =>
+  w.boxes.find((b) => isLive(b) && b.tags.repo === pr.repo && b.tags.pr === String(pr.number))
+
+export const boxesForIssue = (w: World, repo: string, n: number): Box[] =>
+  w.boxes.filter((b) => b.tags.repo === repo && b.tags.issue === String(n))
+
+export const statusOf = (labels: string[]): string[] =>
+  labels.filter((l) => l.startsWith('status/'))
+
+export const isBot = (w: World, login: string): boolean => login === w.config.github.forkOwner
+
+export function issueOf(w: World, repo: string, n: number): OpenIssue | undefined {
+  return w.repos.get(repo)?.issues.find((i) => i.number === n)
+}
+
+export function readParked(path = join(stateDir(), 'paused-boxes.json')): Set<string> {
+  let data: unknown
+  try {
+    data = JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return new Set()
+  }
+  // Either a list of ids or {id} objects, or {boxes: [...]} (the pause skill's form).
+  const list = Array.isArray(data) ? data : ((data as { boxes?: unknown[] })?.boxes ?? [])
+  return new Set(
+    list
+      .map((x) => (typeof x === 'string' ? x : (x as { id?: string })?.id))
+      .filter((x): x is string => typeof x === 'string'),
+  )
+}
+
+export async function readWorld(opts: {
+  config: Config
+  gh: GitHub
+  dbx: Discobox
+  wakes: WakeLog
+  now?: Date
+  parked?: Set<string>
+  /** Read GitHub at all (status and start-boxes don't need it). */
+  github?: boolean
+}): Promise<World> {
+  const boxes = await opts.dbx.list()
+  const repos = new Map<string, RepoState>()
+  const unread = new Map<string, string>()
+  if (opts.github !== false) {
+    await Promise.all(
+      opts.config.repos.map(async (r) => {
+        try {
+          repos.set(r.name, await opts.gh.readRepo(r.name, lookupsFor(r.name, boxes)))
+        } catch (e) {
+          unread.set(r.name, (e as Error).message)
+        }
+      }),
+    )
+  }
+  return {
+    config: opts.config,
+    now: opts.now ?? new Date(),
+    boxes,
+    repos,
+    unread,
+    wakes: opts.wakes,
+    parked: opts.parked ?? readParked(),
+  }
+}
+
+/**
+ * Whether the owner's switches let a worker box be started: never while
+ * workers.stopped; while workers.paused, only for a pausedExcept issue (the
+ * pause skill; `start` §3d starts the rest); never the owner's own boxes
+ * (adhoc, prototype), which wait on the owner by design (workers, Power).
+ * The gates guard in plan.ts refuses the same, as a backstop.
+ */
+export function mayWake(w: World, b: Box): boolean {
+  const { stopped, paused, pausedExcept } = w.config.workers
+  if (stopped || (OWNER_JOBS as readonly string[]).includes(b.tags.job ?? '')) return false
+  return !paused || pausedExcept.includes(Number(b.tags.issue))
+}

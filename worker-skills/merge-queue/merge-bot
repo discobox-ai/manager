@@ -108,7 +108,7 @@ for repo in $REPOS; do
     checks=$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" --jq '[.check_runs[] | .conclusion // "pending"]')
     statuses=$(gh api "repos/$repo/commits/$head/status" --jq '[.statuses[].state]')
     # A repository whose default branch has no checks at all (hooks) has no
-    # CI: its PRs count as green, as in pr-review-labels.
+    # CI: its PRs count as green, as in the manager's pr-in-review rule.
     noci=$(gh api "repos/$repo/commits/$base/check-runs?per_page=1" --jq '.total_count == 0' 2>/dev/null || echo false)
     green=$(jq -n --argjson c "$checks" --argjson s "$statuses" --argjson noci "$noci" '(($c|length) > 0 or $noci) and all($c[]; . == "success" or . == "skipped" or . == "neutral") and all($s[]; . == "success")')
     [ "$green" = true ] || { why "checks not all green"; continue; }

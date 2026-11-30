@@ -425,8 +425,11 @@ skill, Power). You do the parts they can't:
   CI-done nudge: "Manager here: every check on PR <P> has finished. Finish
   your skill: evidence in the PR body, mark it ready, tag ready." Don't wait
   for the worker's own `--wake-in` (a server restart once lost it: four
-  green drafts sat 90 minutes, 2026-11-15). `scripts/stuck-drafts --wake`
-  sweeps for the same on every heartbeat (`watch`).
+  green drafts sat 90 minutes, 2026-11-15). The heartbeat's `stuck-drafts`
+  rule (`scripts/factory heartbeat --apply`) sweeps for the same (`watch`),
+  and its `ci-failed`, `conflict` and `design-approved` rules wake a
+  sleeping worker for a red head, a conflict or the owner's design
+  approval.
 - **Wake a sleeping worker when its work needs it**: a review or comment on
   its PR, a failing check on its head, Evidence missing (`github`, The
   process comment), a rebase it's due (Rebases). **Never for a merge or
@@ -490,7 +493,8 @@ rebase reruns CI, and the next merge makes most of them conflict again.
 - **An ADR PR isn't rebased until the owner approves it** (owner,
   2026-11-20). Every ADR merge conflicts the others on `docs/adr/README.md`'s
   index rows. A green ADR PR is `status/in-review` even with a conflict
-  (`scripts/pr-review-labels` does it), and its `pr.conflict` wakes nothing.
+  (the heartbeat's `pr-in-review` rule does it), and its `pr.conflict` wakes
+  nothing (the `conflict` rule skips it until the owner approves).
   Once the owner approves it on GitHub (their latest review is APPROVED), or
   says to merge it, rebase it then, so the merge bot can merge it. If a
   conflict touches more than the index rows, tell `manager-chat` in one
@@ -514,10 +518,13 @@ waking it:
    for the retention period (`discobox admin box unarchive <id>` brings it
    back); then it's purged. A 404 means it's already gone.
 
-`scripts/finished-boxes --retire` sweeps any you missed, on every heartbeat
-(`watch`). It decides from the box's `pr` tag alone, so when a worker moves
-on to a second PR for the same issue, retag it at once (`discobox tag <id>
-pr=<new>`): a stale tag once archived a worker mid-rebase (2026-11-18).
+The heartbeat's `finished` rule (`scripts/factory heartbeat --apply`)
+sweeps any you missed, and closes an issue whose PR merged without closing
+it (`watch`). It goes by the box's `pr` tag, so when a worker moves on to a
+second PR for the same issue, retag it at once (`discobox tag <id>
+pr=<new>`): a stale tag once archived a worker mid-rebase (2026-11-18). The
+rule doesn't retire a box whose issue is still open with another PR of ours
+on it, or after a `Part of` PR: it lists it for you instead.
 
 - **`/tmp` isn't durable:** a stop clears it. Copy files into a box under
   `/workspace/` (`mkdir -p` first; `discobox cp` won't create the
@@ -559,7 +566,7 @@ pool.
   aren't mid-push (stop, never archive) and tag each `held`. Start them
   again oldest first, one at a time, when fewer than `localMax` run here and
   load is under `disk.maxLoad`, removing `held` as you start each.
-  `scripts/reconcile` doesn't report a `held` box as asleep. Long-lived
+  The heartbeat doesn't report a `held` box as asleep. Long-lived
   boxes are never stopped for load.
 - **Space launches out** (`workers.localGapSeconds`): a box adds its load a
   minute or two after it starts, so check the load again before the next.
@@ -582,8 +589,8 @@ data-disk mount, a provision that never finished):
   exec into it.
 - Retag it so it no longer stands for the job: `discobox tag <id>
   failed-launch=<repo>#<N> --rm job --rm issue`, which keeps it out of
-  `finished-boxes` and `reconcile`. A box the server won't retag
-  (409) stays as it is. Note the box and its error in one line on the issue,
+  the heartbeat's `finished` and `stale-in-progress` rules. A box the
+  server won't retag (409) stays as it is. Note the box and its error in one line on the issue,
   and add `failed-launch <id> <error's first line>` to `scripts/queue` for
   the owner to diagnose. The owner decides when they're removed.
 - **Launch a new box for the job straight away**, to archil again. If that
@@ -594,21 +601,22 @@ data-disk mount, a provision that never finished):
 
 ## Reconcile (owner, 2026-11-23)
 
-`scripts/reconcile` reads every watched repository's open issues and PRs
-(GraphQL) and `discobox ls`, and lists what doesn't line up. Run it on every
-heartbeat (`watch`) and whenever the owner asks where work stands. It only
-reads; act on each line, within `workers.max` and `workers.triageMax`:
+The heartbeat's `stale-in-progress` rule reads every watched repository's
+open issues (GraphQL) and `discobox ls`, and lists what doesn't line up as
+`check` lines. It runs on every heartbeat (`watch`); run `scripts/factory
+heartbeat --only stale-in-progress` whenever the owner asks where work
+stands. It acts on none of them; act on each, within `workers.max` and
+`workers.triageMax`:
 
 | Line | Means | Do |
 |---|---|---|
-| `closed-box` | a box not archived whose issue is closed | retire it (check `/tmp` first) |
-| `orphan` | `status/in-progress`, no box at all | relaunch its job, or put it back to `status/ready` and say why on the issue |
-| `asleep` | a worker box stopped or suspended mid-job: no open PR, not tagged `ready`, `blocked` or `needs-input` | start it and wake it on where it was |
-| `ready-idle` | `status/ready`, no live box | start its worker (tracking issues with owner steps aren't box jobs: leave them) |
+| `in progress with … no box` | `status/in-progress`, no live box | relaunch its job, or put it back to `status/ready` and say why on the issue |
+| `asleep mid-job` | a worker box stopped or suspended mid-job: no open PR, not tagged `ready`, `blocked` or `needs-input` | start it and wake it on where it was |
+| `ready, no box` | `status/ready`, no live box | start its worker (tracking issues with owner steps aren't box jobs: leave them) |
 | `unanswered` | the newest comment on an open issue isn't the bot's: the owner or a reporter said something and nothing answered (owner, 2026-11-25) | read it and act: apply an owner's decision (labels, a worker started or told); a reporter's reply re-triages it or goes to its box. Then comment, so the issue shows it was seen |
-| `untriaged` | no `status/*` label, no live box | start triage |
+| `untriaged, no box` | no `status/*` label, no live box | start triage |
 
-`--summary` gives the counts, `--json` one object per line.
+A box whose issue closed is the `finished` rule's: it retires it.
 
 ## Disk
 

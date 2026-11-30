@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# factory: the manager's rules as code (factory/README.md). Runs the
+# TypeScript directly: Node 25 strips types natively, so there is no build.
+set -euo pipefail
+src=$(readlink -f "${BASH_SOURCE[0]}")
+root=$(cd "$(dirname "$src")/../.." && pwd)
+if [ ! -d "$root/node_modules" ]; then
+  # Once per checkout: the pinned dependencies (yaml) from the lockfile.
+  (cd "$root" && pnpm install --frozen-lockfile --silent) >&2
+fi
+exec node "$root/factory/src/cli.ts" "$@"

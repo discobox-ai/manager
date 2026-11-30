@@ -1,0 +1,147 @@
+// manager.yaml, parsed with `yaml` and checked against a typed schema. A
+// missing or mistyped key fails loudly, naming the key.
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parse } from 'yaml'
+
+export type Repo = { name: string; defaultBranch: string }
+
+export type Config = {
+  owner: string
+  repos: Repo[]
+  release: { repo: string; milestone: string; alsoIn: string[]; next: string }
+  focus: string[]
+  workers: {
+    harness: string
+    bugHarness: string
+    overflowPool: string
+    localMax: number
+    localPool: string
+    localGapSeconds: number
+    overflowFirst: boolean
+    paused: boolean
+    pausedExcept: number[]
+    stopped: boolean
+    max: number
+    pauseAfter: string
+    triageMax: number
+  }
+  autoMerge: { enabled: boolean; author: string; repos: string[]; method: string; label: string }
+  disk: { minFreeGiB: number; maxLoad: number }
+  github: { forkOwner: string }
+}
+
+/** The repository root: two levels above factory/src. */
+export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+export class ConfigError extends Error {}
+
+type Obj = Record<string, unknown>
+
+function obj(v: unknown, path: string): Obj {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) {
+    throw new ConfigError(`manager.yaml: ${path} must be a mapping`)
+  }
+  return v as Obj
+}
+
+function str(o: Obj, key: string, path: string): string {
+  const v = o[key]
+  if (typeof v !== 'string') throw new ConfigError(`manager.yaml: ${path}.${key} must be a string`)
+  return v
+}
+
+function num(o: Obj, key: string, path: string): number {
+  const v = o[key]
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    throw new ConfigError(`manager.yaml: ${path}.${key} must be a number`)
+  }
+  return v
+}
+
+function bool(o: Obj, key: string, path: string): boolean {
+  const v = o[key]
+  if (typeof v !== 'boolean')
+    throw new ConfigError(`manager.yaml: ${path}.${key} must be true or false`)
+  return v
+}
+
+function list(o: Obj, key: string, path: string): unknown[] {
+  const v = o[key]
+  if (!Array.isArray(v)) throw new ConfigError(`manager.yaml: ${path}.${key} must be a list`)
+  return v
+}
+
+function strList(o: Obj, key: string, path: string): string[] {
+  return list(o, key, path).map((x, i) => {
+    if (typeof x !== 'string')
+      throw new ConfigError(`manager.yaml: ${path}.${key}[${i}] must be a string`)
+    return x
+  })
+}
+
+export function parseConfig(text: string): Config {
+  const root = obj(parse(text), '(top level)')
+  const w = obj(root.workers, 'workers')
+  const rel = obj(root.release, 'release')
+  const am = obj(root.autoMerge, 'autoMerge')
+  const disk = obj(root.disk, 'disk')
+  const gh = obj(root.github, 'github')
+  const repos = list(root, 'repos', '').map((r, i) => {
+    const o = obj(r, `repos[${i}]`)
+    const name = str(o, 'name', `repos[${i}]`)
+    if (!/^[\w.-]+\/[\w.-]+$/.test(name))
+      throw new ConfigError(`manager.yaml: repos[${i}].name ${name} is not owner/name`)
+    return { name, defaultBranch: str(o, 'defaultBranch', `repos[${i}]`) }
+  })
+  if (repos.length === 0) throw new ConfigError('manager.yaml: repos is empty')
+  const pausedExcept = list(w, 'pausedExcept', 'workers').map((x, i) => {
+    if (typeof x !== 'number' || !Number.isInteger(x)) {
+      throw new ConfigError(`manager.yaml: workers.pausedExcept[${i}] must be an issue number`)
+    }
+    return x
+  })
+  return {
+    owner: str(root, 'owner', ''),
+    repos,
+    release: {
+      repo: str(rel, 'repo', 'release'),
+      milestone: str(rel, 'milestone', 'release'),
+      alsoIn: strList(rel, 'alsoIn', 'release'),
+      next: str(rel, 'next', 'release'),
+    },
+    focus: strList(root, 'focus', ''),
+    workers: {
+      harness: str(w, 'harness', 'workers'),
+      bugHarness: str(w, 'bugHarness', 'workers'),
+      overflowPool: str(w, 'overflowPool', 'workers'),
+      localMax: num(w, 'localMax', 'workers'),
+      localPool: str(w, 'localPool', 'workers'),
+      localGapSeconds: num(w, 'localGapSeconds', 'workers'),
+      overflowFirst: bool(w, 'overflowFirst', 'workers'),
+      paused: bool(w, 'paused', 'workers'),
+      pausedExcept,
+      stopped: bool(w, 'stopped', 'workers'),
+      max: num(w, 'max', 'workers'),
+      pauseAfter: str(w, 'pauseAfter', 'workers'),
+      triageMax: num(w, 'triageMax', 'workers'),
+    },
+    autoMerge: {
+      enabled: bool(am, 'enabled', 'autoMerge'),
+      author: str(am, 'author', 'autoMerge'),
+      repos: strList(am, 'repos', 'autoMerge'),
+      method: str(am, 'method', 'autoMerge'),
+      label: str(am, 'label', 'autoMerge'),
+    },
+    disk: { minFreeGiB: num(disk, 'minFreeGiB', 'disk'), maxLoad: num(disk, 'maxLoad', 'disk') },
+    github: { forkOwner: str(gh, 'forkOwner', 'github') },
+  }
+}
+
+export function loadConfig(path = join(repoRoot, 'manager.yaml')): Config {
+  return parseConfig(readFileSync(path, 'utf8'))
+}
+
+/** The bot account the manager and its workers act as. */
+export const botLogin = (c: Config): string => c.github.forkOwner

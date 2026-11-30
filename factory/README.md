@@ -1,0 +1,100 @@
+# factory
+
+The manager's mechanical rules as code: what `docs/gates.md` says the
+manager does alone, computed from one read of the boxes and GitHub, and
+printed before anything is done. Run it as `scripts/factory`.
+
+TypeScript run directly by node 25 (type stripping), with no build step.
+`factory/bin/factory` installs the pinned dependencies (`pnpm install
+--frozen-lockfile`) the first time `node_modules` is missing.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `factory heartbeat` | Every rule below over one read; prints one line per action. A dry run. |
+| `factory heartbeat --apply` | The same, then acts. The `watch` skill's heartbeat. |
+| `factory heartbeat --only <rule>[,<rule>]` | Only the rules named. |
+| `factory status` | The host, the two sessions, the long-lived boxes, workers stopped mid-job, parked and untagged boxes, credentials (`start` §3a). Read-only. |
+| `factory start-boxes [--apply]` | Starts the long-lived boxes that are down, one at a time, and types each the re-arm line; skips `held` boxes, and Norm 01:00–16:00 UTC (`start` §3c). |
+
+Nothing to do prints nothing and exits 0. A repository that can't be read,
+or an action that fails, is reported at the end, the rest carry on, and the
+exit is 1. GitHub comes from `GH_TOKEN`, or `discobox-access env` when
+it's unset.
+
+## Rules
+
+| Rule | Does | `docs/gates.md` row |
+|---|---|---|
+| `finished` | Archives a worker whose PR merged or closed, or whose issue closed with no open PR. Closes an issue its PR merged without closing, naming the PR. An issue still open with another PR of ours on it, or after a `Part of` PR, is a `check`, not a retire. | A PR merges; A finished worker |
+| `stuck-drafts` | Wakes the box of a draft whose checks all finished (asleep, or idle at its prompt) with the CI-done nudge. A `blocked`/`needs-input` draft still for 2 hours is a `check`. | An event for a sleeping worker's PR or ADR |
+| `conflict` | Wakes the worker of a green, out-of-draft PR that conflicts, to rebase; never an ADR PR the owner hasn't approved. Once per head and base. | A PR conflicts with its base; An ADR PR is green |
+| `design-approved` | Wakes the worker of a fast-track PR that got `design-approved` after its head commit, to mark the ADR Accepted. | The owner adds `design-approved` to a fast-track PR; A fast-track PR ... is green |
+| `ci-failed` | Wakes the worker of an out-of-draft PR of ours whose checks failed, on fix-ci. Once per head. | A PR's CI fails and its worker is stopped |
+| `longlived` | Starts each long-lived box that is down and types it the re-arm line. Not Norm, not `held`. | (`workers`, long-lived.md; `start` §3c) |
+| `pr-in-review` | Keeps `status/in-review` on open PRs: green, out of draft, no conflict, a Process check for the head. An ADR PR needs no Process check and may conflict; a PR closing an `adr-fast-track` issue is a code PR. Pending checks leave it alone. | An implementation PR is green, with no conflict; An ADR PR is green; A fast-track PR ... is green |
+| `needs-input` | Labels `status/needs-input` on the issue of a box tagged `needs-input`. The other way round (a label with no tag), a `check`: a tag write starts a sleeping box. | A worker stops on a question |
+| `waiting-external` | A reply from the outside party takes the label off; 30 days with none closes the issue as not planned; nobody @-mentioned is a `check`. | (`docs/labels.md`, status/waiting-external) |
+| `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box, unanswered comments, workers asleep mid-job. | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
+
+Left to the loop's judgement (printed as `check`, never acted on): anything
+that needs a screen read, a comment's wording, a launch, or a choice
+between two readings of the state.
+
+**Already woken.** `conflict`, `ci-failed` and `design-approved` wake once
+per event. `design-approved` first asks GitHub: a head commit newer than the
+label means the worker has acted. Each also records its wake in
+`~/.local/state/discobox-manager/factory-wakes.json` (a cache, kept 30
+days), keyed by the PR and its head, base or label time.
+
+## The Action model
+
+Every command computes a list of typed actions first (`src/plan.ts`):
+`label`, `comment`, `closeIssue`, `retireBox`, `wakeBox`, `startBox`,
+`launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
+`manager-chat` to relay). Each prints one line: what, why, and the gates.md
+row. `--apply` executes them in order.
+
+The owner's gates are types and a guard:
+
+- There is no merge, push or credential action. A PR label can only target
+  an `OpenPr`, so a merged PR is never labelled.
+- `enforceGates` refuses, whatever a rule computed: any start while
+  `workers.stopped`; a worker wake or launch outside `pausedExcept` while
+  `workers.paused`; a launch past `workers.max` or `workers.triageMax`;
+  waking or retiring the owner's own boxes; retiring a long-lived box.
+  Refused actions print as `refused`.
+- One wake per box per run (the first rule's), and none for a box being
+  retired.
+
+## Adding a rule
+
+1. `src/rules/<name>.ts` exporting a `Rule`: `{name, gates, run(world)}`.
+   `run` reads the `World` (`src/world.ts`) and returns actions; it never
+   calls GitHub or discobox. Cite the gates.md row in a comment and in each
+   action's `gate` (add it to `src/gates.ts`; a test checks the row exists).
+2. Add it to `RULES` in `src/rules/index.ts`, in the order it should run.
+3. `test/rule-<name>.test.ts`: given this world, these actions. Cover the
+   incidents the rule exists for. Make sure `test/gates.test.ts`'s busy
+   world can't make it emit a forbidden action.
+4. Add its row above, and its line to the `watch` skill's heartbeat.
+
+New GitHub fields go in the one per-repository query (`src/github.ts`), and
+in `test/fixtures/` in the shape GitHub answers.
+
+## Develop
+
+```sh
+pnpm install
+pnpm run test     # node --test factory/test/*.test.ts
+pnpm run check    # oxlint, oxfmt --check, tsc (TypeScript 7)
+pnpm run fmt      # oxfmt
+pnpm run ci       # verify, check, test
+```
+
+Lint and format follow discobox-ai/repostd's node standard (ADR 0002):
+`oxlint.repostd.json` and `oxfmt.config.ts` are its managed configs.
+`.github/workflows/ci.yml` runs `pnpm run ci` on pushes and PRs, advisory
+only. The `.discobox/hooks` format TypeScript on edit and run the checks
+and tests at review.

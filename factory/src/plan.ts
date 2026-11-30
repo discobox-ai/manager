@@ -1,0 +1,268 @@
+// The Action model. Every command computes a list of typed actions first,
+// prints one line per action (what, why, and the docs/gates.md row it
+// follows), and executes them only with --apply.
+//
+// Owner gates are types: there is no merge action, no credential approval,
+// no push, and a PR label can only be built from an OpenPr. Anything
+// gates.md sends to the owner is a `tellOwner` action, printed for
+// manager-chat to relay, never an act. Judgement the loop keeps is a `flag`.
+import type { Config } from './config.ts'
+import type { Box, Discobox, WakeTiming } from './discobox.ts'
+import { wake } from './discobox.ts'
+import { sleep } from './exec.ts'
+import type { Gate } from './gates.ts'
+import type { GitHub, OpenPr } from './github.ts'
+import type { WakeLog } from './state.ts'
+import { LONG_LIVED_JOBS, NORM_JOB, OWNER_JOBS } from './world.ts'
+
+export type BoxRef = { id: string; job: string; repo: string; issue: string; pr: string }
+
+export const boxRef = (b: Box): BoxRef => ({
+  id: b.id,
+  job: b.tags.job ?? '',
+  repo: b.tags.repo ?? '',
+  issue: b.tags.issue ?? '',
+  pr: b.tags.pr ?? '',
+})
+
+/** What a label goes on: an issue, or a PR known to be open. */
+export type LabelTarget =
+  | { type: 'issue'; repo: string; number: number }
+  | { type: 'pr'; repo: string; number: number; state: 'OPEN' }
+
+export const prTarget = (pr: OpenPr): LabelTarget => ({
+  type: 'pr',
+  repo: pr.repo,
+  number: pr.number,
+  state: pr.state,
+})
+
+type Base = { rule: string; why: string; gate: Gate }
+
+export type Action = Base &
+  (
+    | { kind: 'label'; target: LabelTarget; add: string[]; remove: string[] }
+    | { kind: 'comment'; repo: string; number: number; body: string }
+    | {
+        kind: 'closeIssue'
+        repo: string
+        number: number
+        reason: 'completed' | 'not_planned'
+        comment: string
+      }
+    | { kind: 'retireBox'; box: BoxRef }
+    /** Start the box if it sleeps, wait for its prompt, type one line. */
+    | { kind: 'wakeBox'; box: BoxRef; line: string; once?: string; longLived?: boolean }
+    /** Start a box and type nothing (Norm: only snapshots are ever typed into it). */
+    | { kind: 'startBox'; box: BoxRef; longLived: true }
+    /** A worker launch. No rule emits one yet; the gates guard covers it already. */
+    | { kind: 'launch'; job: string; repo: string; issue: number }
+    /** For the loop to judge: printed, never executed. */
+    | { kind: 'flag'; subject: string; what: string }
+    /** For the owner, through manager-chat: printed, never executed. */
+    | { kind: 'tellOwner'; subject: string; what: string }
+  )
+
+export type Kind = Action['kind']
+
+/** `discobox#12` for an issue or PR, the form the owner reads (CLAUDE.md). */
+export const ref = (repo: string, n: number | string): string => `${repo.split('/').pop()}#${n}`
+export const boxName = (b: BoxRef): string => `discobox:///${b.id}`
+
+export function describe(a: Action): string {
+  let what: string
+  switch (a.kind) {
+    case 'label': {
+      const ch = [...a.add.map((l) => `+${l}`), ...a.remove.map((l) => `-${l}`)].join(' ')
+      what = `label ${a.target.type === 'pr' ? 'PR ' : ''}${ref(a.target.repo, a.target.number)} ${ch}`
+      break
+    }
+    case 'comment':
+      what = `comment on ${ref(a.repo, a.number)}: ${JSON.stringify(a.body)}`
+      break
+    case 'closeIssue':
+      what = `close ${ref(a.repo, a.number)} as ${a.reason}, commenting ${JSON.stringify(a.comment)}`
+      break
+    case 'retireBox':
+      what = `retire ${boxName(a.box)} (${a.box.job} ${ref(a.box.repo, a.box.issue)})`
+      break
+    case 'wakeBox':
+      what = `wake ${boxName(a.box)} (${a.box.job} ${ref(a.box.repo, a.box.issue || '-')}): ${JSON.stringify(a.line)}`
+      break
+    case 'startBox':
+      what = `start ${boxName(a.box)} (${a.box.job})`
+      break
+    case 'launch':
+      what = `launch ${a.job} for ${ref(a.repo, a.issue)}`
+      break
+    case 'flag':
+      what = `check ${a.subject}: ${a.what}`
+      break
+    case 'tellOwner':
+      what = `tell the owner ${a.subject}: ${a.what}`
+      break
+  }
+  return `${a.rule}: ${what}  (${a.why}; gates: ${a.gate})`
+}
+
+// ---------------------------------------------------------------- gates guard
+
+export type GuardContext = {
+  config: Config
+  /** Worker boxes running or starting now (workers, Power: Capacity). */
+  runningWorkers: number
+  runningTriage: number
+}
+
+export type Refusal = { action: Action; reason: string }
+
+const OWNER: readonly string[] = OWNER_JOBS
+const LONG_LIVED: readonly string[] = [...LONG_LIVED_JOBS, NORM_JOB]
+
+const startsBoxes = (a: Action): boolean =>
+  a.kind === 'wakeBox' || a.kind === 'startBox' || a.kind === 'launch'
+
+/**
+ * The backstop under every rule: refuses what the owner's switches and the
+ * capacity limits forbid, whatever a rule computed.
+ */
+export function enforceGates(
+  actions: Action[],
+  ctx: GuardContext,
+): { kept: Action[]; refused: Refusal[] } {
+  const w = ctx.config.workers
+  const kept: Action[] = []
+  const refused: Refusal[] = []
+  let running = ctx.runningWorkers
+  let triage = ctx.runningTriage
+  for (const a of actions) {
+    const no = (reason: string) => refused.push({ action: a, reason })
+    if (w.stopped && startsBoxes(a)) {
+      no('workers.stopped: the factory is stopped; only /start starts boxes')
+      continue
+    }
+    if ((a.kind === 'wakeBox' || a.kind === 'retireBox') && OWNER.includes(a.box.job)) {
+      no(`${a.box.job} is the owner's own box: only the owner starts or retires it`)
+      continue
+    }
+    if (a.kind === 'retireBox' && LONG_LIVED.includes(a.box.job)) {
+      no('a long-lived box is never retired (workers, long-lived.md)')
+      continue
+    }
+    if (a.kind === 'label' && a.target.type === 'pr' && a.target.state !== 'OPEN') {
+      no('never label a merged or closed PR (github skill, Closing)')
+      continue
+    }
+    if (w.paused) {
+      const issue =
+        a.kind === 'launch'
+          ? a.issue
+          : a.kind === 'wakeBox' && !a.longLived
+            ? Number(a.box.issue)
+            : NaN
+      if (
+        (a.kind === 'launch' || (a.kind === 'wakeBox' && !a.longLived)) &&
+        !w.pausedExcept.includes(issue)
+      ) {
+        no('workers.paused: only pausedExcept issues are worked')
+        continue
+      }
+    }
+    if (a.kind === 'launch') {
+      if (running >= w.max) {
+        no(`workers.max (${w.max}) running`)
+        continue
+      }
+      if (a.job === 'triage' || a.job === 'triage-issue') {
+        if (triage >= w.triageMax) {
+          no(`workers.triageMax (${w.triageMax}) running`)
+          continue
+        }
+        triage++
+      }
+      running++
+    }
+    kept.push(a)
+  }
+  return { kept, refused }
+}
+
+/**
+ * One wake per box per run, the first rule's line; and no wake or start for
+ * a box being retired in the same run.
+ */
+export function dedupe(actions: Action[]): Action[] {
+  const retired = new Set(actions.flatMap((a) => (a.kind === 'retireBox' ? [a.box.id] : [])))
+  const woken = new Set<string>()
+  const seen = new Set<string>()
+  return actions.filter((a) => {
+    if (a.kind !== 'wakeBox' && a.kind !== 'startBox') {
+      // The same act twice (two boxes on one issue): once.
+      const key = describe({ ...a, why: '', rule: '' })
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    }
+    if (retired.has(a.box.id) || woken.has(a.box.id)) return false
+    woken.add(a.box.id)
+    return true
+  })
+}
+
+// ------------------------------------------------------------------ execute
+
+export type Deps = {
+  gh: GitHub
+  dbx: Discobox
+  wakes: WakeLog
+  gapMs?: number
+  wakeTiming?: WakeTiming
+}
+
+export type Failure = { action: Action; error: string }
+
+export async function execute(a: Action, deps: Deps): Promise<void> {
+  switch (a.kind) {
+    case 'label':
+      if (a.add.length > 0) await deps.gh.addLabels(a.target.repo, a.target.number, a.add)
+      for (const l of a.remove) await deps.gh.removeLabel(a.target.repo, a.target.number, l)
+      return
+    case 'comment':
+      return deps.gh.comment(a.repo, a.number, a.body)
+    case 'closeIssue':
+      // Comment first, then close (github skill, Closing).
+      await deps.gh.comment(a.repo, a.number, a.comment)
+      return deps.gh.closeIssue(a.repo, a.number, a.reason)
+    case 'retireBox':
+      return deps.dbx.rm(a.box.id)
+    case 'wakeBox':
+      await wake(deps.dbx, a.box.id, a.line, deps.wakeTiming)
+      if (a.once) deps.wakes.record(a.once)
+      return
+    case 'startBox':
+      return deps.dbx.start(a.box.id)
+    case 'launch':
+      throw new Error('launch is not a factory action yet: use scripts/launch')
+    case 'flag':
+    case 'tellOwner':
+      return
+  }
+}
+
+/** Runs each action in order; a failure is recorded and the rest carry on. */
+export async function executeAll(actions: Action[], deps: Deps): Promise<Failure[]> {
+  const failures: Failure[] = []
+  let started = false
+  for (const a of actions) {
+    if (a.kind === 'flag' || a.kind === 'tellOwner') continue
+    // Boxes start one at a time, a few seconds apart (start §3c).
+    if ((a.kind === 'startBox' || a.kind === 'wakeBox') && started) await sleep(deps.gapMs ?? 5_000)
+    try {
+      await execute(a, deps)
+      if (a.kind === 'startBox' || a.kind === 'wakeBox') started = true
+    } catch (e) {
+      failures.push({ action: a, error: (e as Error).message })
+    }
+  }
+  return failures
+}

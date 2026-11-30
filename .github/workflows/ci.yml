@@ -1,0 +1,33 @@
+# Advisory checks for the factory CLI (owner, 2026-11-30): formatting, lint,
+# the typecheck and the tests, as `pnpm run ci` runs them in a terminal.
+# Nothing requires it: no branch protection, and a push to main is never
+# blocked by it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pnpm and node from package.json's pins (packageManager,
+      # devEngines.runtime), then the lockfile's dependencies.
+      - uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+        with:
+          cache: true
+      - run: pnpm run ci

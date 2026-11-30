@@ -1,0 +1,41 @@
+# A sample manager.yaml for the tests: the shape of the real one.
+owner: the-owner
+repos:
+  - name: example-org/app
+    defaultBranch: main
+  - name: example-org/tools
+    defaultBranch: main
+release:
+  repo: example-org/app
+  milestone: ''
+  alsoIn: []
+  next: ''
+focus: []
+workers:
+  harness: claude-code
+  bugHarness: claude-code
+  overflowPool: overflow
+  localMax: 12
+  localPool: Default
+  localGapSeconds: 180
+  overflowFirst: false
+  paused: false
+  pausedExcept: []
+  stopped: false
+  max: 10
+  pauseAfter: 5m
+  triageMax: 3
+  skills: example-org/manager//worker-skills
+autoMerge:
+  enabled: true
+  author: the-bot
+  repos:
+    - example-org/app
+  method: rebase
+  label: auto-merged
+tracks: []
+disk:
+  minFreeGiB: 60
+  maxLoad: 100
+github:
+  forkOwner: the-bot

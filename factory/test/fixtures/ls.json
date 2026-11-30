@@ -1,0 +1,88 @@
+{
+  "sandboxes": [
+    {
+      "id": "sbx_testmanager000",
+      "createdBySandboxId": "",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "meta": { "name": "Discobox manager", "tags": { "manager": "" } },
+      "runtime": { "runtimeState": "running", "displayState": "running" }
+    },
+    {
+      "id": "sbx_testdraft0001",
+      "createdBySandboxId": "sbx_testmanager000",
+      "createdAt": "2026-11-28T10:00:00Z",
+      "meta": {
+        "name": "app#10 → PR 20",
+        "tags": {
+          "repo": "example-org/app",
+          "issue": "10",
+          "pr": "20",
+          "job": "deliver",
+          "base": "main",
+          "fork": "the-bot"
+        }
+      },
+      "runtime": {
+        "runtimeState": "stopped",
+        "displayState": "stopped",
+        "agentStatus": {
+          "sessions": [
+            { "primary": true, "programStatus": { "app": "claude-code", "state": "done" } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sbx_testmerged001",
+      "createdBySandboxId": "sbx_testmanager000",
+      "createdAt": "2026-11-27T10:00:00Z",
+      "meta": {
+        "name": "app#11",
+        "tags": {
+          "repo": "example-org/app",
+          "issue": "11",
+          "pr": "21",
+          "job": "deliver",
+          "ready": ""
+        }
+      },
+      "runtime": { "runtimeState": "suspended", "displayState": "suspended" }
+    },
+    {
+      "id": "sbx_testprcheck01",
+      "createdBySandboxId": "sbx_testmanager000",
+      "createdAt": "2026-11-20T10:00:00Z",
+      "meta": {
+        "name": "pr-check",
+        "tags": { "repo": "example-org/app", "job": "pr-check", "base": "main" }
+      },
+      "runtime": { "runtimeState": "stopped", "displayState": "stopped" }
+    },
+    {
+      "id": "sbx_testnotags001",
+      "createdBySandboxId": "sbx_testmanager000",
+      "createdAt": "2026-11-29T10:00:00Z",
+      "meta": { "name": "half a launch", "tags": {} },
+      "runtime": { "runtimeState": "stopped", "displayState": "stopped" }
+    },
+    {
+      "id": "sbx_testworking01",
+      "createdBySandboxId": "sbx_testmanager000",
+      "createdAt": "2026-11-29T11:00:00Z",
+      "meta": {
+        "name": "app#12",
+        "tags": { "repo": "example-org/app", "issue": "12", "job": "deliver" }
+      },
+      "runtime": {
+        "runtimeState": "running",
+        "displayState": "running",
+        "agentStatus": {
+          "sessions": [
+            { "primary": false, "programStatus": { "state": "idle" } },
+            { "primary": true, "programStatus": { "state": "working" } }
+          ]
+        }
+      }
+    }
+  ]
+}

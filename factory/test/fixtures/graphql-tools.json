@@ -1,0 +1,12 @@
+{
+  "data": {
+    "repository": {
+      "defaultBranchRef": {
+        "target": { "oid": "toolshead000000000000000000000000000000000", "statusCheckRollup": null }
+      },
+      "pullRequests": { "pageInfo": { "hasNextPage": false }, "nodes": [] },
+      "issues": { "pageInfo": { "hasNextPage": false, "endCursor": null }, "nodes": [] }
+    },
+    "waiting": { "nodes": [] }
+  }
+}

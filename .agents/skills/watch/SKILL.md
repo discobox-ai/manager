@@ -44,8 +44,13 @@ discobox-monitor enable discobox-box --name workers -o created-by=me
 discobox-monitor enable command --name disk -o cmd='df -BG --output=avail / | tail -1' -o every=5m
 ```
 
-A `pr-labels` command monitor also runs `scripts/pr-review-labels --apply`
-every 5 minutes.
+A `pr-labels` command monitor also keeps `status/in-review` every 5
+minutes, between heartbeats:
+
+```sh
+discobox-monitor enable command --name pr-labels --update \
+  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review' -o every=5m
+```
 
 A worker's PR shows up in both `gh-<repo>` and `gh-<repo>-work`; act on an
 event once (same `url` and `kind`). Add or drop a pair when `manager.yaml`'s
@@ -71,8 +76,8 @@ Monitor(
   `**Issue to file**` is a worker handing you an issue: file it (`github`,
   Filing and editing issues).
 - A comment on an issue carrying `status/waiting-external`: run
-  `scripts/waiting-external --apply` then, not at the heartbeat, and
-  re-triage the issue or wake its box.
+  `scripts/factory heartbeat --apply --only waiting-external` then, not at
+  the heartbeat, and re-triage the issue or wake its box.
 - Only one pop at a time: never run a bare `discobox-monitor pop` while the
   stream is up, or it takes events away from the stream.
 - While a box waiting on the owner is due to be paused (`workers`, Power),
@@ -89,37 +94,55 @@ is when a lapse goes unnoticed. Create it at start (`start-loop` §5).
 
 ## The heartbeat
 
-Each Monitor expiry, and each cron "watch:" turn, is the heartbeat. Run
-these; each is a rule you run, not a judgement you make. Say nothing unless
-something changed.
+Each Monitor expiry, and each cron "watch:" turn, is the heartbeat. Say
+nothing unless something changed.
 
 1. `CronList`: the safety net still exists.
 2. Disk (`workers`, Disk).
-3. `scripts/stuck-drafts --wake` (also after every merge event):
-   starts the box of each open draft PR of ours whose checks have all
-   completed and whose box isn't running, and types the CI-done nudge
-   (`workers`, Power). A sleep timer can be lost across a server restart
-   (2026-11-15: four green drafts sat 90 minutes). It also lists, without
-   waking, drafts whose box is tagged `blocked` or `needs-input` with checks
-   done and no movement for 2 hours (`held:`). For each, read the box's
-   screen: if what it waited on has happened (the owner tagged, merged or
-   answered; a run published), remove the tag and wake it with what changed.
-   Otherwise leave it tagged; `manager-chat` names it, with what it waits
-   on, when the owner asks. And whenever you see
-   a blocker clear yourself, un-tag and wake that box then, not at the next
-   sweep (2026-11-18: a PR sat 10 hours `blocked` after what it waited on
-   had published).
-4. `scripts/finished-boxes --retire`: archives every worker box whose PR
-   merged or closed, or whose issue closed with no PR (owner, 2026-11-15).
-5. `scripts/stale-in-progress` (`docs/labels.md`, In progress means a box).
-6. `scripts/reconcile`: act on every line (`workers`, Reconcile).
-7. `scripts/waiting-external --apply` (owner, 2026-11-24): an issue waiting
-   on an outside party loses the label when they answer, and closes after
-   30 days with no reply.
-8. `scripts/longlived-check`: every long-lived box is running (`workers`,
-   `long-lived.md`). Norm is left out: it sleeps 01:00–16:00 UTC by itself.
-   Each box it lists gets started, one at a time, and a line to re-arm its
-   watch (2026-11-24: all of them sat
-   stopped after a restart, and nothing reached in-review).
-9. `scripts/pr-review-labels --apply`, and fix each issue it lists.
-10. `scripts/queue list (`start-loop`, The to-do list).
+3. `scripts/factory heartbeat --apply` (also after every merge event). One
+   read of every box and each repository's GitHub state, then every rule
+   (`factory/README.md` maps each to its `docs/gates.md` row). It acts on
+   what is mechanical and prints one line per action:
+   - `finished`: archives a worker whose PR merged or closed, or whose
+     issue closed (owner, 2026-11-15), and closes an issue its PR merged
+     without closing.
+   - `stuck-drafts`: wakes the box of a draft PR of ours whose checks have
+     all finished, with the CI-done nudge (`workers`, Power; 2026-11-15:
+     four green drafts sat 90 minutes after a lost sleep timer).
+   - `conflict`, `ci-failed`, `design-approved`: wake a sleeping worker
+     whose green PR conflicts, whose checks failed, or whose fast-track PR
+     the owner just design-approved. Once per head (or per label), kept in
+     `~/.local/state/discobox-manager/factory-wakes.json`.
+   - `longlived`: starts each long-lived box that is down, one at a time,
+     and types it the re-arm line (2026-11-24: all of them sat stopped
+     after a restart, and nothing reached in-review). Norm is left out: it
+     sleeps 01:00–16:00 UTC by itself.
+   - `pr-in-review`: keeps `status/in-review` on every open PR.
+   - `needs-input`: labels the issue of a box tagged `needs-input`.
+   - `waiting-external` (owner, 2026-11-24): takes the label off when the
+     outside party answers, and closes the issue after 30 days with none.
+
+   While `workers.paused`, it wakes only `pausedExcept` issues' boxes;
+   while `workers.stopped`, it starts nothing. A `refused` line is
+   something the gates guard stopped; a `FAILED` line (and a non-zero exit)
+   is a call that failed: read why.
+4. **Act on every `check` line** the heartbeat printed: those are yours to
+   judge.
+   - `stale-in-progress` lines (`workers`, Reconcile): orphans, `ready`
+     or untriaged issues with no box, unanswered comments, workers asleep
+     mid-job.
+   - `stuck-drafts` `held:` lines: a draft whose box is tagged `blocked` or
+     `needs-input`, with no movement for 2 hours. Read the box's screen: if
+     what it waited on has happened (the owner tagged, merged or answered;
+     a run published), remove the tag and wake it with what changed.
+     Otherwise leave it tagged; `manager-chat` names it, with what it waits
+     on, when the owner asks. Whenever you see a blocker clear yourself,
+     un-tag and wake that box then, not at the next sweep (2026-11-18: a PR
+     sat 10 hours `blocked` after what it waited on had published).
+   - `needs-input` lines: a topic comment to write, or a box and its issue
+     that disagree.
+   - `waiting-external` "unasked": post the comment that asks them.
+   - `finished` lines about two PRs or a partial delivery.
+   - "no box holds it" lines: launch the worker it names, within capacity.
+   - `tell the owner` lines go to `manager-chat`.
+5. `scripts/queue list` (`start-loop`, The to-do list).

@@ -1,0 +1,30 @@
+import { ciFailed } from './ci-failed.ts'
+import { conflict } from './conflict.ts'
+import { designApproved } from './design-approved.ts'
+import { finished } from './finished.ts'
+import { longlived } from './longlived.ts'
+import { needsInput } from './needs-input.ts'
+import { prInReview } from './pr-in-review.ts'
+import type { Rule } from './rule.ts'
+import { staleInProgress } from './stale-in-progress.ts'
+import { stuckDrafts } from './stuck-drafts.ts'
+import { waitingExternal } from './waiting-external.ts'
+
+/**
+ * The heartbeat's rules, in the order they run. A box gets at most one wake
+ * per run, the first rule's, and none if a rule retires it.
+ */
+export const RULES: readonly Rule[] = [
+  finished,
+  stuckDrafts,
+  conflict,
+  designApproved,
+  ciFailed,
+  longlived,
+  prInReview,
+  needsInput,
+  waitingExternal,
+  staleInProgress,
+]
+
+export type { Rule } from './rule.ts'
