@@ -231,7 +231,9 @@ what), the tweet's id and `https://x.com/ibuildthebot/status/<id>`, the text.
 Never post the same text twice. An error (401, 403, 429, a duplicate): say
 what X answered on the screen and in `posted.md`, and don't retry in a loop.
 A 429 waits for the reset X names. A 401 that persists means the login
-stopped renewing: tag `blocked` and say so.
+stopped renewing: tag `blocked` and say so. The owner logs the account in
+again with `x-oauth-login` in this skill's folder (theirs to run, on their
+own machine; never yours).
 
 ## Replies
 

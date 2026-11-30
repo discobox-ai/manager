@@ -155,7 +155,9 @@ hourly post on X. Bound nothing: it gets no X or GitHub credential from you.
   a fixed list it never replies to). The owner stops it by typing `stop
   posting` or `stop replying` into its box. You never type those or anything
   else into Norm's box except snapshots, and never approve its `x-norm`
-  request (an `oauth` secret the owner created with `scripts/x-oauth-login`).
+  request (an `oauth` secret the owner created with
+  `worker-skills/norm/x-oauth-login`, and runs again if Norm's login stops
+  renewing).
 
 ## Keeping skills current (2026-11-25)
 

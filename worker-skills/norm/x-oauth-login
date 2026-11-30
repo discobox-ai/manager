@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Log Norm's X account in once and store the grant as a discobox `oauth`
-# secret, which the discobox server refreshes by itself (ADR 0011 in
-# discobox-ai/discobox). Run it on the owner's own machine, where a browser can
-# reach 127.0.0.1, with the discobox CLI logged in to the server. The tokens
-# never print and never pass through any agent.
+# The owner's tool, not Norm's: Norm never runs it. Log Norm's X account in
+# and store the grant as a discobox `oauth` secret, which the discobox server
+# refreshes by itself (ADR 0011 in discobox-ai/discobox). Run it once, and
+# again only when the login stops renewing (Norm tags `blocked` on a 401
+# that persists: X revoked the grant, or the refresh token lapsed) or Norm
+# moves to another X account or app. Run it on the owner's own machine,
+# where a browser can reach 127.0.0.1, with the discobox CLI logged in to
+# the server. The tokens never print and never pass through any agent.
 #
-#   scripts/x-oauth-login CLIENT_ID [SECRET_NAME]     # SECRET_NAME: x-norm
+#   worker-skills/norm/x-oauth-login CLIENT_ID [SECRET_NAME]   # SECRET_NAME: x-norm
 #
 # The X app (developer.x.com) must be OAuth 2.0, type "Native App" (a public
 # client: no client secret, so the server can refresh with the client id
@@ -14,7 +17,8 @@
 #
 # Scopes: tweet.read tweet.write users.read offline.access (offline.access is
 # what gives a refresh token). The secret may be sent only to the X API routes
-# Norm uses: post a tweet, read its own user and its mentions.
+# Norm uses: post a tweet, read its own user and its mentions, and its
+# activity stream (the same routes its skill requests, Posting).
 set -euo pipefail
 CLIENT_ID=${1:?usage: x-oauth-login CLIENT_ID [SECRET_NAME]}
 NAME=${2:-x-norm}
@@ -86,6 +90,9 @@ ROUTES=(
   --route 'GET api.x.com/2/users/me'
   --route 'GET api.x.com/2/users/*/mentions'
   --route 'GET api.x.com/2/tweets/**'
+  --route 'GET,POST api.x.com/2/activity/subscriptions'
+  --route 'DELETE api.x.com/2/activity/subscriptions/*'
+  --route 'GET api.x.com/2/activity/stream'
 )
 if discobox secret get "$NAME" >/dev/null 2>&1; then
   discobox secret update "$NAME" --token "$ACCESS" --refresh-token "$REFRESH" \
