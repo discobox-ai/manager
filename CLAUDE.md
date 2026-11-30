@@ -152,6 +152,3 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
 - `docs/gates.md`: what you do alone and what goes to the owner.
 - `docs/labels.md`: the label scheme and who sets each label.
 - `docs/state.md`: how state is kept and rebuilt.
-- `docs/HANDOFF.md`: how this repository began, and where the lessons from
-  then now live.
-  Don't run its `watch`.
