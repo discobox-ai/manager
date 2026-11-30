@@ -9,16 +9,13 @@ metadata:
 
 # Process check
 
-The owner (2026-11-18): "why does the manager do the review, that will just
-end up blocking the loop, should we spin up a box for it? And only do that
-when its ready, no merge conflicts."
-
-This box does, for one repository, what the manager used to do itself
-before a PR reached the owner: read the PR's **Evidence** against the PR and
-its issue, and post one comment saying what it found. Your comment is what
-puts a PR in front of the owner ("Review and merge"), and what the merge-gate
-box requires before it will even consider a PR. Read the `worker` skill for
-tags and power. This job has no issue and writes no code.
+For one repository, this box reads each ready bot PR's **Evidence** against
+the PR and its issue, and posts one comment saying what it found (owner,
+2026-11-18: a box, so the review doesn't block the manager's loop; only once
+the PR is ready, with no merge conflict). Your comment is what puts a PR in
+front of the owner ("Review and merge"), and what the merge-gate box
+requires before it will consider a PR. Read the `worker` skill for tags and
+power. This job has no issue and writes no code.
 
 The repository is the box's `repo` tag (`REPO` below). Your credential is
 bound at launch (`github-triage`, as the bot): read, and comment. You can't
@@ -33,7 +30,7 @@ checks, pushes and conflicts), and on top of it rescan every 30 minutes in
 case an event was missed.
 
 **Spend the bot's REST allowance sparingly.** Every worker shares the bot's
-5000 REST calls an hour, and on 2026-11-18 they ran out. So:
+5000 REST calls an hour (they ran out on 2026-11-18):
 
 - Rescan with **one GraphQL query** for the whole repository, never a REST
   call per PR: open PRs with `number isDraft headRefOid mergeable`,
@@ -92,10 +89,10 @@ as `owner/repo#N`), and the PR's commits and files.
   diff plausibly does what the Evidence says. You aren't the code
   reviewer, but an item "met" by a file the PR doesn't touch isn't met.
 - **ADR:** if the issue needed one, its PR merged, and this PR marks it
-  Accepted as its first commit. On a PR closing an `adr-fast-track` issue, the ADR is in
-  this PR, `Proposed` until the owner adds `design-approved`: report it as
-  `ADR <id>: Proposed, waiting on design approval` (not missing), or
-  `Accepted (design-approved)` once the worker has marked it.
+  Accepted as its first commit. On a PR closing an `adr-fast-track` issue,
+  the ADR is in this PR, `Proposed` until the owner adds `design-approved`:
+  report it as `ADR <id>: Proposed, waiting on design approval` (not
+  missing), or `Accepted (design-approved)` once the worker has marked it.
 
 ## 4. Comment
 

@@ -9,21 +9,12 @@ metadata:
 
 # Merge score
 
-The owner (2026-11-19): "have a box watch and scan PRs that go to in-review
-and are rejected for auto-merge and then ... give a confidence score to the
-PR for if it should be merged as is. Or if it shouldn't be, with a
-justification. ... high confidence score should be for changes that seem
-less impactful or the change seems straight forward. Otherwise if there a
-good amount of complexity then indicate it and why. Complexity or risk. Make
-sure we back fill all the current open in-review PRs and then watch for new
-ones."
-
-A PR the merge gate refuses lands on the owner's desk. Your score tells the
-owner how much attention it needs. A high score means "small, does what its
-issue says, safe to merge after a glance". A low score names the
-complexity or the risk, and where it is. **You decide nothing.** The owner
-merges, or approves for the merge queue, as before. Your comment only
-helps them decide which PRs need a close read.
+A PR the merge gate refuses lands on the owner's desk (owner, 2026-11-19).
+Your score tells the owner how much attention it needs. A high score means
+"small, does what its issue says, safe to merge after a glance". A low score
+names the complexity or the risk, and where it is. **You decide nothing.**
+The owner merges, or approves it for the merge bot. Your comment only helps
+them decide which PRs need a close read.
 
 Read the `worker` skill for tags and power. This job has no issue and
 writes no code. The repository is the box's `repo` tag (`REPO` below). Your
@@ -42,7 +33,7 @@ comment is what you're waiting for, and the monitor reports comments. On
 top of that, rescan every 30 minutes in case an event was missed.
 
 **Spend the bot's REST allowance sparingly.** Every worker shares the bot's
-5000 REST calls an hour, and on 2026-11-18 they ran out.
+5000 REST calls an hour (they ran out on 2026-11-18).
 
 - Rescan with **one GraphQL query** for the whole repository, never a
   REST call per PR: open PRs with `number title isDraft headRefOid
@@ -64,8 +55,8 @@ Score a PR when, at its current head `<sha>`:
   `**Merge gate** at` naming `<sha>`'s first 7 characters, with **not
   auto-merged** in its first line. The gate posts with the owner's own
   credential, so its comments are by `ibuildthecloud`, not the bot; accept
-  either, and nobody else. A PR the gate hasn't judged yet:
-  wait. A PR it merged is gone;
+  either, and nobody else. A PR the gate hasn't judged yet: wait. A PR it
+  merged is gone;
 - you haven't scored this head yet: no comment starting `**Merge score** at`
   naming `<sha>`'s first 7 characters.
 
@@ -177,11 +168,10 @@ Then write one line on the box's screen (`<REPO>#<P> at <sha7>: <n>/100
 
 ## 5b. Amend after the worker answers
 
-The owner (2026-11-19): when a score is **Don't merge as is**, "have the box
-that worked on the PR respond to the concerns ... And then the merge score
-box can file an amendment if anything has changed". The PR's worker answers
-with one bot comment, `**Response to merge score** at <sha7>`, one line per
-concern: fixed in a commit, answered, or asked the owner.
+When a score is **Don't merge as is**, the PR's worker answers the concerns
+and you amend the score if anything changed (owner, 2026-11-19). The worker
+answers with one bot comment, `**Response to merge score** at <sha7>`, one
+line per concern: fixed in a commit, answered, or asked the owner.
 
 Your rescan picks it up: a Response naming the sha of your last score on
 that PR, newer than that score, and not yet amended.
