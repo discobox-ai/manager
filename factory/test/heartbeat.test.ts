@@ -58,6 +58,7 @@ test('the fixture world: each rule finds its case', async () => {
     'longlived wakeBox', // the pr-check box is down
     'pr-in-review label', // PR 30: green, the bot's Process check
     'pr-in-review label', // PR 31: an ADR PR, conflict allowed
+    'pr-milestone setMilestone', // PR 20: its issue moved to v1.1
     'waiting-external closeIssue', // app#40: 50 days with no reply
     'stale-in-progress flag', // app#13: in progress, no box
     'stale-in-progress flag', // app#43: untriaged again, no box
@@ -105,6 +106,7 @@ test('--apply acts, in order', async () => {
       'addLabels 42',
       'addLabels 30',
       'addLabels 31',
+      'setMilestone 20',
       'comment 40',
       'closeIssue 40',
     ],
@@ -161,4 +163,29 @@ test('nothing to do prints nothing', async () => {
     print: (l) => lines.push(l),
   })
   assert.deepEqual(lines, [])
+})
+
+test('the skills are read only when the skills rule runs, and copied only when not blocked', async () => {
+  let reads = 0
+  const read = () => {
+    reads++
+    return Promise.resolve({ local: new Map(), boxes: new Map(), unread: new Map() })
+  }
+  const run = (only?: string[]) =>
+    heartbeat({
+      config: config(),
+      gh: new FakeGitHub(repos()),
+      dbx: new FakeDiscobox(fixtureBoxes()),
+      wakes: new MemoryWakeLog(),
+      apply: false,
+      only,
+      now: NOW,
+      print: () => {},
+      skills: { read, dir: '/nowhere' },
+    })
+  await run(['pr-in-review'])
+  assert.equal(reads, 0)
+  await run(['skills'])
+  await run()
+  assert.equal(reads, 2)
 })

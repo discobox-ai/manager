@@ -21,6 +21,8 @@ export const GATES = {
   // Not rows of the table: the rules these follow live elsewhere.
   waitingExternal: 'docs/labels.md, status/waiting-external',
   longLived: 'workers, long-lived.md (start §3c)',
+  skills: 'workers, long-lived.md, Keeping skills current',
+  prMilestone: "github, A PR carries its issue's milestone",
 } as const
 
 export type Gate = (typeof GATES)[keyof typeof GATES]

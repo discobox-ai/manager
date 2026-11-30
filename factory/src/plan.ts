@@ -12,6 +12,7 @@ import { wake } from './discobox.ts'
 import { sleep } from './exec.ts'
 import type { Gate } from './gates.ts'
 import type { GitHub, OpenPr } from './github.ts'
+import { copySkills } from './skills.ts'
 import type { WakeLog } from './state.ts'
 import { LONG_LIVED_JOBS, NORM_JOB, OWNER_JOBS } from './world.ts'
 
@@ -60,7 +61,19 @@ export type Action = Base &
         longLived?: boolean
         /** Running already: the wake starts nothing, so a pause doesn't hold it. */
         running?: boolean
+        /**
+         * A long-lived box being started: copy worker-skills/ in before the
+         * line, so it re-arms from the skills on main (start §3c).
+         */
+        refreshSkills?: boolean
       }
+    /**
+     * Copy worker-skills/ into a running long-lived box and type it `line`.
+     * Norm gets no line: only snapshots are ever typed into it.
+     */
+    | { kind: 'refreshSkills'; box: BoxRef; behind: number; line?: string }
+    /** Give an open PR its issue's milestone (github skill, A PR carries its issue's milestone). */
+    | { kind: 'setMilestone'; target: LabelTarget; milestone: { number: number; title: string } }
     /** Start a box and type nothing (Norm: only snapshots are ever typed into it). */
     | { kind: 'startBox'; box: BoxRef; longLived: true }
     /**
@@ -118,6 +131,12 @@ export function describe(a: Action): string {
     case 'startBox':
       what = `start ${boxName(a.box)} (${a.box.job})`
       break
+    case 'refreshSkills':
+      what = `copy worker-skills/ into ${boxName(a.box)} (${a.box.job}, ${a.behind} skills behind)${a.line ? `: ${JSON.stringify(a.line)}` : ', typing nothing'}`
+      break
+    case 'setMilestone':
+      what = `milestone PR ${ref(a.target.repo, a.target.number)} ${JSON.stringify(a.milestone.title)}`
+      break
     case 'sendSnapshot':
       what = `send ${boxName(a.box)} (${a.box.job}) ${a.local} and type ${JSON.stringify(snapshotLine(a.word, a.stamp))}`
       break
@@ -148,8 +167,14 @@ export type Refusal = { action: Action; reason: string }
 const OWNER: readonly string[] = OWNER_JOBS
 const LONG_LIVED: readonly string[] = [...LONG_LIVED_JOBS, NORM_JOB]
 
+// A refresh only reaches a running box, but `discobox exec` and `cp` start
+// a stopped one: held with the rest.
 const startsBoxes = (a: Action): boolean =>
-  a.kind === 'wakeBox' || a.kind === 'startBox' || a.kind === 'launch' || a.kind === 'sendSnapshot'
+  a.kind === 'wakeBox' ||
+  a.kind === 'startBox' ||
+  a.kind === 'launch' ||
+  a.kind === 'sendSnapshot' ||
+  a.kind === 'refreshSkills'
 
 /**
  * The backstop under every rule: refuses what the owner's switches and the
@@ -184,11 +209,25 @@ export function enforceGates(
       no('a snapshot goes only to the Norm box (job=norm)')
       continue
     }
+    if (a.kind === 'refreshSkills' && !LONG_LIVED.includes(a.box.job)) {
+      no(
+        'the heartbeat refreshes only long-lived boxes (`factory refresh-skills <box>` for others)',
+      )
+      continue
+    }
+    if (a.kind === 'refreshSkills' && a.box.job === NORM_JOB && a.line !== undefined) {
+      no("only snapshots are typed into Norm's box: its skills are copied, nothing typed")
+      continue
+    }
     if (a.kind === 'retireBox' && LONG_LIVED.includes(a.box.job)) {
       no('a long-lived box is never retired (workers, long-lived.md)')
       continue
     }
-    if (a.kind === 'label' && a.target.type === 'pr' && a.target.state !== 'OPEN') {
+    if (
+      (a.kind === 'label' || a.kind === 'setMilestone') &&
+      a.target.type === 'pr' &&
+      a.target.state !== 'OPEN'
+    ) {
       no('never label a merged or closed PR (github skill, Closing)')
       continue
     }
@@ -256,6 +295,11 @@ export type Deps = {
   wakes: WakeLog
   gapMs?: number
   wakeTiming?: WakeTiming
+  /**
+   * worker-skills/, when it may be copied (it's what origin/main has).
+   * Unset: a refresh fails, and a long-lived start re-arms without one.
+   */
+  skillsDir?: string
 }
 
 export type Failure = { action: Action; error: string }
@@ -274,10 +318,25 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
       return deps.gh.closeIssue(a.repo, a.number, a.reason)
     case 'retireBox':
       return deps.dbx.rm(a.box.id)
-    case 'wakeBox':
-      await wake(deps.dbx, a.box.id, a.line, deps.wakeTiming)
+    case 'wakeBox': {
+      const dir = a.refreshSkills ? deps.skillsDir : undefined
+      await wake(
+        deps.dbx,
+        a.box.id,
+        a.line,
+        deps.wakeTiming,
+        dir ? () => copySkills(deps.dbx, a.box.id, dir) : undefined,
+      )
       if (a.once) deps.wakes.record(a.once)
       return
+    }
+    case 'refreshSkills':
+      if (!deps.skillsDir) throw new Error('worker-skills/ is not what origin/main has: push first')
+      await copySkills(deps.dbx, a.box.id, deps.skillsDir)
+      if (a.line) await wake(deps.dbx, a.box.id, a.line, deps.wakeTiming)
+      return
+    case 'setMilestone':
+      return deps.gh.setMilestone(a.target.repo, a.target.number, a.milestone.number)
     case 'startBox':
       return deps.dbx.start(a.box.id)
     case 'sendSnapshot':
@@ -300,10 +359,11 @@ export async function executeAll(actions: Action[], deps: Deps): Promise<Failure
   for (const a of actions) {
     if (a.kind === 'flag' || a.kind === 'tellOwner') continue
     // Boxes start one at a time, a few seconds apart (start §3c).
-    if ((a.kind === 'startBox' || a.kind === 'wakeBox') && started) await sleep(deps.gapMs ?? 5_000)
+    const boxy = a.kind === 'startBox' || a.kind === 'wakeBox' || a.kind === 'refreshSkills'
+    if (boxy && started) await sleep(deps.gapMs ?? 5_000)
     try {
       await execute(a, deps)
-      if (a.kind === 'startBox' || a.kind === 'wakeBox') started = true
+      if (boxy) started = true
     } catch (e) {
       failures.push({ action: a, error: (e as Error).message })
     }

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { repoRoot } from '../src/config.ts'
 import { GATES } from '../src/gates.ts'
 import type { Action, BoxRef } from '../src/plan.ts'
 import { dedupe, describe, executeAll } from '../src/plan.ts'
@@ -143,4 +145,80 @@ test('the heartbeat never executes a launch: it fails loudly, pointing at factor
     { gh: new FakeGitHub(), dbx: new FakeDiscobox(), wakes: new MemoryWakeLog() },
   )
   assert.match(failures[0]?.error ?? '', /factory launch/)
+})
+
+test('refreshSkills copies worker-skills/ into both skill folders, then types its line', async () => {
+  const dbx = new FakeDiscobox()
+  const acts: Action[] = [
+    {
+      kind: 'refreshSkills',
+      rule: 'skills',
+      box: { ...ref('sbx_g'), job: 'merge-gate' },
+      behind: 2,
+      line: 're-read',
+      why: '',
+      gate: GATES.skills,
+    },
+    {
+      kind: 'refreshSkills',
+      rule: 'skills',
+      box: { ...ref('sbx_n'), job: 'norm' },
+      behind: 1,
+      why: '',
+      gate: GATES.skills,
+    },
+  ]
+  const deps = {
+    gh: new FakeGitHub(),
+    dbx,
+    wakes: new MemoryWakeLog(),
+    gapMs: 0,
+    wakeTiming: { pollMs: 1, tries: 2 },
+  }
+  const dir = join(repoRoot, 'worker-skills')
+  assert.deepEqual(await executeAll(acts, { ...deps, skillsDir: dir }), [])
+  assert.deepEqual(
+    dbx.calls.map((c) => (c[0] === 'cp' ? `cp ${String(c[2])}` : `${c[0]} ${String(c[1])}`)),
+    [
+      'cp sbx_g:.claude/skills/',
+      'cp sbx_g:.agents/skills/',
+      'start sbx_g',
+      'send sbx_g',
+      'sendKey sbx_g',
+      // Norm: copied, nothing typed.
+      'cp sbx_n:.claude/skills/',
+      'cp sbx_n:.agents/skills/',
+    ],
+  )
+  // Without a worker-skills/ that is origin/main's, nothing is copied: a failure.
+  const f = await executeAll(acts.slice(0, 1), { ...deps, dbx: new FakeDiscobox() })
+  assert.match(f[0]?.error ?? '', /push first/)
+})
+
+test('a long-lived start copies the skills in after the prompt, before the re-arm line', async () => {
+  const a: Action = {
+    kind: 'wakeBox',
+    rule: 'longlived',
+    box: { ...ref('sbx_g'), job: 'merge-gate' },
+    line: 'rearm',
+    longLived: true,
+    refreshSkills: true,
+    why: '',
+    gate: GATES.longLived,
+  }
+  const run = async (skillsDir?: string) => {
+    const dbx = new FakeDiscobox()
+    const deps = { gh: new FakeGitHub(), dbx, wakes: new MemoryWakeLog(), gapMs: 0 }
+    await executeAll([a], { ...deps, wakeTiming: { pollMs: 1, tries: 2 }, skillsDir })
+    return dbx.calls.map((c) => c[0])
+  }
+  assert.deepEqual(await run(join(repoRoot, 'worker-skills')), [
+    'start',
+    'cp',
+    'cp',
+    'send',
+    'sendKey',
+  ])
+  // Not origin/main's: it still re-arms, with the skills it has.
+  assert.deepEqual(await run(), ['start', 'send', 'sendKey'])
 })

@@ -141,12 +141,18 @@ them one at a time. It leaves alone a box tagged `held` (off on purpose,
 until the owner says), and Norm while it sleeps (01:00–16:00 UTC).
 
 Every start loses a box's watches, monitors and background processes, so
-`start-boxes --apply` waits for each box's prompt and types it this line
-(Norm gets nothing: only snapshots are typed into it):
+`start-boxes --apply` waits for each box's prompt, copies the skills on
+`main` into it (`long-lived.md`, Keeping skills current), and types it this
+line (Norm gets nothing: only snapshots are typed into it):
 
 > The factory restarted. Your monitors, watches and background processes
-> are gone: re-arm everything your skill says (§ Watch / § Watching),
-> rescan, and carry on. Don't redo anything already done.
+> are gone. Your skills may have changed on main, and the current ones are
+> in ~/.claude/skills: re-read your skill and the worker skill, re-arm
+> everything they say (§ Watch / § Watching), rescan, and carry on. Don't
+> redo anything already done.
+
+Long-lived boxes already running get the same skills from the loop's first
+heartbeat (the `skills` rule).
 
 Rules for this step:
 - **Check that it's working, not just started.** `discobox capture` should

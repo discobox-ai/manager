@@ -19,7 +19,7 @@ test('every gates.md row an action cites is still a row of the table', () => {
   const md = readFileSync(join(repoRoot, 'docs', 'gates.md'), 'utf8')
   const rows = md.split('\n').filter((l) => l.startsWith('| '))
   for (const g of Object.values(GATES)) {
-    if (g.startsWith('docs/') || g.startsWith('workers,')) continue
+    if (g.startsWith('docs/') || g.startsWith('workers,') || g.startsWith('github,')) continue
     assert.ok(
       rows.some((r) => r.startsWith(`| ${g} |`)),
       `docs/gates.md has no row "${g}"`,
@@ -37,6 +37,11 @@ function busyWorld(c: Config): World {
   green.comments = [processCheck(green)]
   return world({
     config: c,
+    skills: {
+      local: new Map([['merge-gate/SKILL.md', 'new']]),
+      boxes: new Map([['sbx_testgate0000', new Map([['merge-gate/SKILL.md', 'old']])]]),
+      unread: new Map(),
+    },
     boxes: [
       box({ issue: '10', pr: '20', job: 'deliver' }),
       box({ issue: '11', pr: '21', job: 'deliver' }),
@@ -44,6 +49,7 @@ function busyWorld(c: Config): World {
       box({ issue: '13', pr: '23', job: 'deliver' }),
       box({ issue: '14', job: 'deliver', 'needs-input': '' }),
       box({ job: 'pr-check' }),
+      box({ job: 'merge-gate' }, { id: 'sbx_testgate0000', state: 'running' }),
       box({ job: 'norm' }),
       box({ issue: '15', pr: '25', job: 'adhoc' }),
       box({ issue: '32', job: 'triage', ready: '' }, { createdAt: '2026-11-29T09:00:00Z' }),
@@ -57,7 +63,14 @@ function busyWorld(c: Config): World {
         pr({
           number: 23,
           labels: ['design-approved'],
-          closes: [{ number: 13, state: 'OPEN', labels: ['adr-fast-track'] }],
+          closes: [
+            {
+              number: 13,
+              state: 'OPEN',
+              labels: ['adr-fast-track'],
+              milestone: { number: 2, title: 'v1.0' },
+            },
+          ],
           labelEvents: [{ label: 'design-approved', at: '2026-11-29T10:00:00Z' }],
         }),
         pr({ number: 25, isDraft: true }),
@@ -83,7 +96,7 @@ function busyWorld(c: Config): World {
 
 const all = (w: World): Action[] => RULES.flatMap((r) => r.run(w))
 
-const STARTS: Kind[] = ['wakeBox', 'startBox', 'launch']
+const STARTS: Kind[] = ['wakeBox', 'startBox', 'launch', 'refreshSkills']
 
 test('the action set has no merge, no push and no credential approval', () => {
   const kinds: Kind[] = [
@@ -97,6 +110,8 @@ test('the action set has no merge, no push and no credential approval', () => {
     'flag',
     'tellOwner',
     'sendSnapshot',
+    'refreshSkills',
+    'setMilestone',
   ]
   for (const a of all(busyWorld(config()))) assert.ok(kinds.includes(a.kind), a.kind)
   // Compile-time: a 'merge' kind is not an Action.
@@ -112,6 +127,14 @@ test('the busy world exercises the wake rules (so the gates tests below mean som
     assert.ok(rules.has(r), `${r} woke nothing`)
   }
   // The triage verdict's: labels, the owner told (a decision, a critical), its box retired.
+  assert.ok(
+    acts.some((a) => a.kind === 'refreshSkills'),
+    'skills refreshed nothing',
+  )
+  assert.ok(
+    acts.some((a) => a.kind === 'setMilestone'),
+    'pr-milestone set nothing',
+  )
   const tv = acts.filter((a) => a.rule === 'triage-verdict').map((a) => a.kind)
   assert.deepEqual(tv, ['label', 'tellOwner', 'tellOwner', 'retireBox'])
 })
@@ -320,4 +343,48 @@ test('while paused, a running worker may still be typed into; a sleeping one is 
   const { kept, refused } = enforceGates([wake(true), wake(false)], ctx(c))
   assert.equal(kept.length, 1)
   assert.equal(refused.length, 1)
+})
+
+const refresh = (job: string, line?: string): Action => ({
+  kind: 'refreshSkills',
+  rule: 't',
+  box: { id: 'sbx_x', job, repo: '', issue: '', pr: '' },
+  behind: 1,
+  ...(line === undefined ? {} : { line }),
+  why: '',
+  gate: GATES.skills,
+})
+
+test('the guard refreshes only long-lived boxes, and types nothing into Norm', () => {
+  const { kept, refused } = enforceGates(
+    [
+      refresh('merge-gate', 're-read'),
+      refresh('norm'),
+      refresh('deliver', 'x'),
+      refresh('norm', 'x'),
+    ],
+    ctx(config()),
+  )
+  assert.deepEqual(
+    kept.map((a) => (a.kind === 'refreshSkills' ? a.box.job : '')),
+    ['merge-gate', 'norm'],
+  )
+  assert.match(refused[0]?.reason ?? '', /only long-lived/)
+  assert.match(refused[1]?.reason ?? '', /only snapshots/)
+})
+
+test('the guard refuses a refresh while stopped, and a milestone on a PR not open', () => {
+  const c = config((x) => {
+    x.workers.stopped = true
+  })
+  assert.equal(enforceGates([refresh('merge-gate', 'x')], ctx(c)).kept.length, 0)
+  const ms = {
+    kind: 'setMilestone',
+    rule: 't',
+    target: { type: 'pr', repo: 'example-org/app', number: 1, state: 'MERGED' },
+    milestone: { number: 1, title: 'v1' },
+    why: '',
+    gate: GATES.prMilestone,
+  } as unknown as Action
+  assert.match(enforceGates([ms], ctx(config())).refused[0]?.reason ?? '', /merged or closed/)
 })

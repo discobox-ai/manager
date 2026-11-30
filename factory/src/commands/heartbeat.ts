@@ -2,12 +2,13 @@
 // state, every rule over it, the gates guard, then print (and with --apply,
 // act). The watch skill runs it on every heartbeat.
 import type { Config } from '../config.ts'
-import type { Discobox } from '../discobox.ts'
+import type { Box, Discobox } from '../discobox.ts'
 import type { GitHub } from '../github.ts'
 import type { Action, Deps, Failure, Refusal } from '../plan.ts'
 import { dedupe, describe, enforceGates, executeAll } from '../plan.ts'
 import { RULES } from '../rules/index.ts'
 import type { Rule } from '../rules/index.ts'
+import type { SkillsView } from '../skills.ts'
 import type { WakeLog } from '../state.ts'
 import type { World } from '../world.ts'
 import { selfId } from '../discobox.ts'
@@ -62,6 +63,11 @@ export async function heartbeat(opts: {
   print?: (line: string) => void
   /** Test hooks: the gap between box starts and the prompt wait. */
   timing?: Pick<Deps, 'gapMs' | 'wakeTiming'>
+  /**
+   * The long-lived boxes' skills, read only when the `skills` rule runs,
+   * and worker-skills/ to copy from (only when the view isn't blocked).
+   */
+  skills?: { read: (boxes: Box[]) => Promise<SkillsView>; dir: string }
 }): Promise<Outcome> {
   const print = opts.print ?? ((l: string) => console.log(l))
   const rules = selectRules(opts.only)
@@ -71,14 +77,23 @@ export async function heartbeat(opts: {
     dbx: opts.dbx,
     wakes: opts.wakes,
     now: opts.now,
+    skills: rules.some((r) => r.name === 'skills') ? opts.skills?.read : undefined,
   })
+  // Copy only what origin/main has; a long-lived start re-arms without it otherwise.
+  const skillsDir = opts.skills && !w.skills?.blocked ? opts.skills.dir : undefined
   const errors = [...w.unread].map(([repo, err]) => `${repo}: not read: ${err}`)
   for (const r of w.repos.values()) for (const t of r.truncated) errors.push(`${r.name}: ${t}`)
   const { actions, refused } = plan(w, rules, selfId())
   for (const a of actions) print(describe(a))
   for (const r of refused) print(`refused ${describe(r.action)}: ${r.reason}`)
   const failures = opts.apply
-    ? await executeAll(actions, { gh: opts.gh, dbx: opts.dbx, wakes: opts.wakes, ...opts.timing })
+    ? await executeAll(actions, {
+        gh: opts.gh,
+        dbx: opts.dbx,
+        wakes: opts.wakes,
+        skillsDir,
+        ...opts.timing,
+      })
     : []
   for (const f of failures) errors.push(`FAILED ${describe(f.action)}: ${f.error}`)
   return { actions, refused, failures, errors }

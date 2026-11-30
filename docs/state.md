@@ -28,6 +28,14 @@ On the box, in `~/.local/state/discobox-manager/`:
   so a worker isn't woken for the same event every heartbeat. A cache:
   losing it costs at most one repeated wake.
 
+**Converge, don't remember.** Anything that has to follow a change (a
+label after a check, a milestone after the issue's, skills after a push)
+is a heartbeat rule that compares what is with what should be, and acts
+on the difference (`factory/README.md`). Never a step to remember after
+an event: a missed event then drifts unseen (2026-11-30: the long-lived
+boxes were 20 skills behind). `/start` is safe to run at any time for the
+same reason.
+
 Nothing that matters lives in a session: the owner can delete them all and
 start again with `/start`. Anything else on the box (a local list of watched
 PRs, a "last seen" file) is a cache: losing it costs only a rebuild.

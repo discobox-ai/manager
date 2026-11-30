@@ -159,12 +159,20 @@ hourly post on X. Bound nothing: it gets no X or GitHub credential from you.
 
 ## Keeping skills current (2026-11-25)
 
-A box installs its skills once, at launch, so a long-lived box follows the
-skills it started with (the merge bot once ran a four-day-old skill).
-**Whenever a push changes `worker-skills/`**, run `scripts/factory refresh-skills --apply`
-(it copies the current skills into every running long-lived box) and type
-each box it reports `updated` one line: "Your skills were updated: re-read
-~/.claude/skills/<its skill>/SKILL.md and the worker skill, and follow them
-from now on." A worker on a short job keeps what it launched with, unless
-the change is about its job: then refresh that box too
-(`scripts/factory refresh-skills --apply <id>`) and tell it.
+A box installs its skills once, at launch, so a long-lived box would
+follow the skills it started with (the merge bot once ran a four-day-old
+skill; on 2026-11-30 every one was 20 skills behind, because copying them
+in was a step to remember after each push). Nobody has to remember it now:
+
+- **Every heartbeat**, the `skills` rule compares each running long-lived
+  box's skills with `worker-skills/` and, for a box that differs, copies
+  them in and types it one line to re-read its skill and the worker skill.
+  Norm's are copied with nothing typed; it follows them from its next start.
+- **Every start of a long-lived box** (`start-boxes`, the `longlived`
+  rule) copies them in before the re-arm line, which says to re-read them.
+- Both copy only when this checkout's `worker-skills/` is exactly
+  `origin/main`'s; otherwise the heartbeat prints a `check` saying why.
+
+A worker on a short job keeps what it launched with, unless the change is
+about its job: then `scripts/factory refresh-skills --apply <id>` and tell
+it.

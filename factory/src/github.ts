@@ -29,11 +29,21 @@ export type OpenPr = {
   comments: Comment[]
   ci: CheckState
   updatedAt: string
-  closes: { number: number; state: string; labels: string[] }[]
+  closes: {
+    number: number
+    state: string
+    labels: string[]
+    /** Its repository, when GitHub said: a PR can close an issue elsewhere. */
+    repo?: string
+    milestone?: Milestone | null
+  }[]
   labelEvents: LabelEvent[]
   /** Login → state of each reviewer's latest opinionated review. */
   reviews: Record<string, string>
+  milestone: Milestone | null
 }
+
+export type Milestone = { number: number; title: string }
 
 export type OpenIssue = {
   repo: string
@@ -45,6 +55,7 @@ export type OpenIssue = {
   comments: { author: string; at: string }[]
   /** The last twenty labels put on it, oldest first. */
   labelEvents: LabelEvent[]
+  milestone?: Milestone | null
   /**
    * The last triage verdict (`**Triage` comment), read only for the issues
    * readRepo's VerdictScope picks: undefined otherwise, or when it has none.
@@ -97,6 +108,8 @@ export interface GitHub {
   removeLabel(repo: string, number: number, label: string): Promise<void>
   comment(repo: string, number: number, body: string): Promise<void>
   closeIssue(repo: string, number: number, reason: 'completed' | 'not_planned'): Promise<void>
+  /** Sets an issue's or PR's milestone, by the milestone's number. */
+  setMilestone(repo: string, number: number, milestone: number): Promise<void>
 }
 
 /** For commands that read no GitHub: every call fails, naming why. */
@@ -106,6 +119,7 @@ export const noGitHub: GitHub = {
   removeLabel: () => Promise.reject(new Error('no GitHub here')),
   comment: () => Promise.reject(new Error('no GitHub here')),
   closeIssue: () => Promise.reject(new Error('no GitHub here')),
+  setMilestone: () => Promise.reject(new Error('no GitHub here')),
 }
 
 /** A PR that mentions an issue (its timeline's cross-references). */
@@ -176,17 +190,18 @@ const API = 'https://api.github.com'
 
 const PR_FIELDS = `
   number title body author{login} isDraft headRefOid baseRefName mergeable changedFiles updatedAt
+  milestone{number title}
   labels(first:30){nodes{name}}
   files(first:30){nodes{path}}
   comments(last:30){nodes{body createdAt author{login}}}
   commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}}
-  closingIssuesReferences(first:10){nodes{number state labels(first:30){nodes{name}}}}
+  closingIssuesReferences(first:10){nodes{number state repository{nameWithOwner} milestone{number title} labels(first:30){nodes{name}}}}
   timelineItems(last:30,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}
   latestOpinionatedReviews(first:20){nodes{state author{login}}}`
 
 const ISSUES = (after: boolean) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
-    nodes{number title author{login} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
+    nodes{number title author{login} milestone{number title} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
       timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}}}`
 
 export function repoQuery(lookups: number[]): string {
@@ -246,6 +261,8 @@ export const QUEUE_QUERY = `query($owner:String!,$name:String!,$after:String){re
 const login = (a: J | null | undefined): string => (a && typeof a.login === 'string' ? a.login : '')
 const names = (c: J | null | undefined): string[] =>
   (c?.nodes ?? []).map((n: J) => n.name as string)
+const milestoneOf = (m: J | null | undefined): Milestone | null =>
+  m && typeof m.number === 'number' ? { number: m.number, title: String(m.title ?? '') } : null
 const events = (c: J | null | undefined): LabelEvent[] =>
   (c?.nodes ?? [])
     .filter((n: J) => n?.label?.name)
@@ -282,9 +299,12 @@ export function parsePr(repo: string, noCI: boolean, n: J): OpenPr {
       number: i.number,
       state: i.state,
       labels: names(i.labels),
+      ...(i.repository?.nameWithOwner ? { repo: i.repository.nameWithOwner as string } : {}),
+      milestone: milestoneOf(i.milestone),
     })),
     labelEvents: events(n.timelineItems),
     reviews,
+    milestone: milestoneOf(n.milestone),
   }
 }
 
@@ -296,6 +316,7 @@ const parseIssue = (repo: string, n: J): OpenIssue => ({
   labels: names(n.labels),
   comments: (n.comments?.nodes ?? []).map((c: J) => ({ author: login(c.author), at: c.createdAt })),
   labelEvents: events(n.timelineItems),
+  milestone: milestoneOf(n.milestone),
 })
 
 /** The latest time a status/* label went on, or '' when none did (in the events read). */
@@ -600,6 +621,10 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
 
   async comment(repo: string, number: number, body: string): Promise<void> {
     await this.request('POST', `/repos/${repo}/issues/${number}/comments`, { body })
+  }
+
+  async setMilestone(repo: string, number: number, milestone: number): Promise<void> {
+    await this.request('PATCH', `/repos/${repo}/issues/${number}`, { milestone })
   }
 
   async closeIssue(

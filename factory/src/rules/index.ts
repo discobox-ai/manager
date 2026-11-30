@@ -5,7 +5,9 @@ import { finished } from './finished.ts'
 import { longlived } from './longlived.ts'
 import { needsInput } from './needs-input.ts'
 import { prInReview } from './pr-in-review.ts'
+import { prMilestone } from './pr-milestone.ts'
 import type { Rule } from './rule.ts'
+import { skills } from './skills.ts'
 import { staleInProgress } from './stale-in-progress.ts'
 import { stuckDrafts } from './stuck-drafts.ts'
 import { triageVerdict } from './triage-verdict.ts'
@@ -23,7 +25,9 @@ export const RULES: readonly Rule[] = [
   designApproved,
   ciFailed,
   longlived,
+  skills,
   prInReview,
+  prMilestone,
   needsInput,
   waitingExternal,
   staleInProgress,

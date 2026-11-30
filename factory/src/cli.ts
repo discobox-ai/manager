@@ -21,6 +21,7 @@ import { labelRepos, syncLabels } from './commands/labels.ts'
 import { QUEUE_USAGE, QueueFile, queueCommand } from './queue.ts'
 import { wakeCommand } from './commands/wake.ts'
 import { refreshSkills } from './commands/refresh-skills.ts'
+import { checkoutBlocks, readSkills } from './skills.ts'
 import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
@@ -34,8 +35,9 @@ const USAGE = `usage: factory <command> [--apply]
       the host, sessions, long-lived boxes, mid-job workers, parked and
       untagged boxes, and credentials (start §3a). Read-only.
   start-boxes [--apply]
-      start the long-lived boxes that are down, one at a time, and re-arm
-      them; skips held boxes, and Norm while it sleeps (start §3c).
+      start the long-lived boxes that are down, one at a time, copy the
+      skills on main in, and re-arm them; skips held boxes, and Norm while
+      it sleeps (start §3c).
   triage apply <repo> <n> [--apply]
       apply one issue's last triage verdict by hand (the heartbeat's
       triage-verdict rule does it on its own), and retire its triage box.
@@ -53,7 +55,8 @@ ${QUEUE_USAGE.replace(/^factory /gm, '        ')}
       start a box if it sleeps, wait for its prompt, type one line; refuses
       the owner's boxes, Norm, and a box with a dialog open.
   refresh-skills [--apply] [<box>...]
-      copy worker-skills/ into running long-lived boxes (or those named).
+      copy worker-skills/ into running long-lived boxes (or those named);
+      the heartbeat's skills rule does it for the long-lived ones.
   launch ... [--apply]
       start one worker box (workers, Launch); a dry run unless --apply:
 ${LAUNCH_USAGE.replace(/^/gm, '      ')}
@@ -139,6 +142,7 @@ async function main(argv: string[]): Promise<number> {
   const config = loadConfig()
   const dbx = new CliDiscobox()
   const wakes = new FileWakeLog()
+  const skillsDir = join(repoRoot, 'worker-skills')
 
   switch (cmd) {
     case 'heartbeat': {
@@ -153,6 +157,11 @@ async function main(argv: string[]): Promise<number> {
         wakes,
         only,
         apply: values.apply,
+        skills: {
+          dir: skillsDir,
+          read: async (boxes) =>
+            readSkills({ dbx, boxes, dir: skillsDir, checkout: () => checkoutBlocks(repoRoot) }),
+        },
       })
       for (const e of out.errors) console.error(e)
       if (!values.apply && out.actions.length > 0)
@@ -185,7 +194,16 @@ async function main(argv: string[]): Promise<number> {
         if (kept.length > 0) console.error('(dry run: --apply acts on the lines above)')
         return 0
       }
-      const failures = await executeAll(kept, { gh: noGitHub, dbx, wakes })
+      // Each start copies worker-skills/ in before the re-arm line, when
+      // it's what origin/main has (the heartbeat's skills rule says why not).
+      const blocked = await checkoutBlocks(repoRoot)
+      if (blocked) printErr(`skills not copied: ${blocked}`)
+      const failures = await executeAll(kept, {
+        gh: noGitHub,
+        dbx,
+        wakes,
+        skillsDir: blocked ? undefined : skillsDir,
+      })
       for (const f of failures) console.error(`FAILED ${describe(f.action)}: ${f.error}`)
       return failures.length > 0 ? 1 : 0
     }
@@ -246,7 +264,7 @@ async function main(argv: string[]): Promise<number> {
     case 'refresh-skills':
       return refreshSkills({
         dbx,
-        skillsDir: join(repoRoot, 'worker-skills'),
+        skillsDir,
         dirty: () =>
           runOk(['git', 'status', '--porcelain', 'worker-skills'], {
             cwd: repoRoot,

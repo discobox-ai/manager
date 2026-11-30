@@ -7,6 +7,7 @@ import type { Config } from './config.ts'
 import type { Box, Discobox } from './discobox.ts'
 import type { GitHub, OpenIssue, OpenPr, RepoState } from './github.ts'
 import { lookupsFor } from './github.ts'
+import type { SkillsView } from './skills.ts'
 import type { WakeLog } from './state.ts'
 import { stateDir } from './state.ts'
 
@@ -20,6 +21,8 @@ export type World = {
   wakes: WakeLog
   /** Boxes a pause stopped (paused-boxes.json): started again only by /start. */
   parked: Set<string>
+  /** The long-lived boxes' skills against worker-skills/: read only for the `skills` rule. */
+  skills?: SkillsView
 }
 
 /** The long-lived boxes (workers, long-lived.md), by job tag. */
@@ -151,8 +154,11 @@ export async function readWorld(opts: {
   parked?: Set<string>
   /** Read GitHub at all (status and start-boxes don't need it). */
   github?: boolean
+  /** Reads the long-lived boxes' skills (only when the `skills` rule runs). */
+  skills?: (boxes: Box[]) => Promise<SkillsView>
 }): Promise<World> {
   const boxes = await opts.dbx.list()
+  const skills = opts.skills ? await opts.skills(boxes) : undefined
   const repos = new Map<string, RepoState>()
   const unread = new Map<string, string>()
   if (opts.github !== false) {
@@ -180,6 +186,7 @@ export async function readWorld(opts: {
     unread,
     wakes: opts.wakes,
     parked: opts.parked ?? readParked(),
+    skills,
   }
 }
 

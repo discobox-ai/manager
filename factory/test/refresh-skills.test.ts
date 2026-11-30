@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +11,7 @@ import {
   staleCount,
   targets,
 } from '../src/commands/refresh-skills.ts'
+import { checkoutBlocks, readSkills } from '../src/skills.ts'
 import { FakeDiscobox, box } from './helpers.ts'
 
 function skills(): string {
@@ -85,4 +87,47 @@ test('uncommitted worker-skills: refused, nothing touched', async () => {
   const r = await refresh(true, ' M worker-skills/norm/SKILL.md')
   assert.equal(r.code, 1)
   assert.deepEqual(r.calls, [])
+})
+
+test('checkoutBlocks: only a worker-skills/ that is exactly origin/main copies', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'checkout-'))
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
+      cwd: root,
+    })
+  git('init', '-q', '-b', 'main')
+  mkdirSync(join(root, 'worker-skills', 'a'), { recursive: true })
+  writeFileSync(join(root, 'worker-skills', 'a', 'SKILL.md'), 'v1')
+  git('add', '.')
+  git('commit', '-qm', 'one')
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  assert.equal(await checkoutBlocks(root), undefined)
+  writeFileSync(join(root, 'worker-skills', 'a', 'SKILL.md'), 'v2')
+  assert.match((await checkoutBlocks(root)) ?? '', /uncommitted/)
+  git('commit', '-qam', 'two')
+  assert.match((await checkoutBlocks(root)) ?? '', /isn't origin\/main's/)
+})
+
+test('readSkills reads only running long-lived boxes; a failed read is kept, not thrown', async () => {
+  const gate = box({ job: 'merge-gate' }, { state: 'running' })
+  const down = box({ job: 'pr-check' }, { state: 'stopped' })
+  const w = box({ job: 'deliver' }, { state: 'running' })
+  const bad = box({ job: 'norm' }, { state: 'running' })
+  const dbx = new FakeDiscobox([gate, down, w, bad])
+  dbx.execOut[gate.id] = `${'a'.repeat(32)}  merge-gate/SKILL.md\n`
+  dbx.exec = (id: string, argv: string[]) => {
+    dbx.calls.push(['exec', id, ...argv])
+    return id === bad.id
+      ? Promise.reject(new Error('timed out'))
+      : Promise.resolve(dbx.execOut[id] ?? '')
+  }
+  const v = await readSkills({
+    dbx,
+    boxes: [gate, down, w, bad],
+    dir: skills(),
+    checkout: () => Promise.resolve(undefined),
+  })
+  assert.deepEqual([...v.boxes.keys()], [gate.id])
+  assert.equal(v.unread.get(bad.id), 'timed out')
+  assert.equal(v.local.size, 2)
 })

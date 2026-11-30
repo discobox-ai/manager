@@ -22,8 +22,16 @@ test('a repository read parses PRs, issues, lookups and the waiting search', () 
     ],
   )
   assert.deepEqual(r.prs[0]?.closes, [
-    { number: 10, state: 'OPEN', labels: ['status/in-progress'] },
+    {
+      number: 10,
+      state: 'OPEN',
+      labels: ['status/in-progress'],
+      repo: APP,
+      milestone: { number: 4, title: 'v1.1' },
+    },
   ])
+  assert.deepEqual(r.prs[0]?.milestone, { number: 3, title: 'v1.0' })
+  assert.equal(r.prs[1]?.milestone, null)
   assert.equal(r.issues.length, 9)
   assert.ok(r.labels.includes('status/ready'))
   assert.deepEqual(r.lookups.get(11), { kind: 'issue', number: 11, state: 'OPEN' })

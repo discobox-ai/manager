@@ -138,6 +138,13 @@
                         "name": "status/in-progress"
                       }
                     ]
+                  },
+                  "repository": {
+                    "nameWithOwner": "example-org/app"
+                  },
+                  "milestone": {
+                    "number": 4,
+                    "title": "v1.1"
                   }
                 }
               ]
@@ -147,6 +154,10 @@
             },
             "latestOpinionatedReviews": {
               "nodes": []
+            },
+            "milestone": {
+              "number": 3,
+              "title": "v1.0"
             }
           },
           {

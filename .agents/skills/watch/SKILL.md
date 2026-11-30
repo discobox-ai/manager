@@ -121,7 +121,10 @@ nothing unless something changed.
      and types it the re-arm line (2026-11-24: all of them sat stopped
      after a restart, and nothing reached in-review). Norm is left out: it
      sleeps 01:00–16:00 UTC by itself.
+   - `skills`: copies `worker-skills/` into any running long-lived box
+     whose skills differ and tells it to re-read them (Norm: copied only).
    - `pr-in-review`: keeps `status/in-review` on every open PR.
+   - `pr-milestone`: gives each of our PRs its issue's milestone.
    - `needs-input`: labels the issue of a box tagged `needs-input`.
    - `waiting-external` (owner, 2026-11-24): takes the label off when the
      outside party answers, and closes the issue after 30 days with none.

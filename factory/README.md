@@ -16,7 +16,7 @@ TypeScript run directly by node 25 (type stripping), with no build step.
 | `factory heartbeat --apply` | The same, then acts. The `watch` skill's heartbeat. |
 | `factory heartbeat --only <rule>[,<rule>]` | Only the rules named. |
 | `factory status` | The host, the two sessions, the long-lived boxes, workers stopped mid-job, parked and untagged boxes, credentials (`start` §3a). Read-only. |
-| `factory start-boxes [--apply]` | Starts the long-lived boxes that are down, one at a time, and types each the re-arm line; skips `held` boxes, and Norm 01:00–16:00 UTC (`start` §3c). |
+| `factory start-boxes [--apply]` | Starts the long-lived boxes that are down, one at a time, copies the skills on main in, and types each the re-arm line; skips `held` boxes, and Norm 01:00–16:00 UTC (`start` §3c). |
 | `factory launch <skill> --repo R [--issue N] [-p P] ... [--apply]` | Starts one worker box (`workers`, Launch): the old `scripts/launch`, with the same flags. A dry run unless `--apply`. |
 | `factory launch next [--apply]` | Picks the next issue to start and its skill, says why, and launches it. |
 | `factory triage apply <repo> <n> [--apply]` | One issue's last triage verdict, applied by hand whatever label came since, and its triage box retired (the `triage-verdict` rule does it on its own). |
@@ -25,7 +25,7 @@ TypeScript run directly by node 25 (type stripping), with no build step.
 | `factory labels [--apply] (--all \| <repo>...)` | Creates or updates the label set (`src/labels.ts`; `docs/labels.md`) as the owner (`GH_TOKEN=$(gh auth token)`): the bot can't. Never deletes. |
 | `factory queue add\|list\|done\|drop ...` | The loop's to-do list (`start-loop`), in `queue.jsonl` as before. |
 | `factory wake <box> <text> [--apply]` | Starts a box if it sleeps, waits for its prompt, types one line. Refuses the owner's boxes, Norm, and a box with a dialog open (the bottom 15 lines of its live screen). |
-| `factory refresh-skills [--apply] [<box>...]` | Copies `worker-skills/` into running long-lived boxes (or those named); a dry run says how many skills each is behind. Never a stopped box. |
+| `factory refresh-skills [--apply] [<box>...]` | Copies `worker-skills/` into running long-lived boxes (or those named); a dry run says how many skills each is behind. Never a stopped box. The `skills` rule does this for long-lived boxes; this is for a short-job worker. |
 
 Nothing to do prints nothing and exits 0. A repository that can't be read,
 or an action that fails, is reported at the end, the rest carry on, and the
@@ -42,8 +42,10 @@ it's unset.
 | `conflict` | Wakes the worker of a green, out-of-draft PR that conflicts, to rebase; never an ADR PR the owner hasn't approved. Once per head and base. | A PR conflicts with its base; An ADR PR is green |
 | `design-approved` | Wakes the worker of a fast-track PR that got `design-approved` after its head commit, to mark the ADR Accepted. | The owner adds `design-approved` to a fast-track PR; A fast-track PR ... is green |
 | `ci-failed` | Wakes the worker of an out-of-draft PR of ours whose checks failed, on fix-ci. Once per head. | A PR's CI fails and its worker is stopped |
-| `longlived` | Starts each long-lived box that is down and types it the re-arm line. Not Norm, not `held`. | (`workers`, long-lived.md; `start` §3c) |
+| `longlived` | Starts each long-lived box that is down, copies the skills on main in, and types it the re-arm line. Not Norm, not `held`. | (`workers`, long-lived.md; `start` §3c) |
+| `skills` | For each running long-lived box whose `SKILL.md` files differ from `worker-skills/`: copies them in and types it to re-read them (Norm: copied, nothing typed). Only when `worker-skills/` is exactly `origin/main`'s, else a `check`. Reads the boxes only when this rule runs. | (`workers`, long-lived.md, Keeping skills current) |
 | `pr-in-review` | Keeps `status/in-review` on open PRs: green, out of draft, no conflict, a Process check for the head. An ADR PR needs no Process check and may conflict; a PR closing an `adr-fast-track` issue is a code PR. Pending checks leave it alone. | An implementation PR is green, with no conflict; An ADR PR is green; A fast-track PR ... is green |
+| `pr-milestone` | Sets each of our open PRs' milestone to its issue's: the one it closes in its own repository, else its `Part of #N`. Never clears one; issues in different milestones are a `check`. | (`github` skill, A PR carries its issue's milestone) |
 | `needs-input` | Labels `status/needs-input` on the issue of a box tagged `needs-input`. The other way round (a label with no tag), a `check`: a tag write starts a sleeping box. | A worker stops on a question |
 | `waiting-external` | A reply from the outside party takes the label off; 30 days with none closes the issue as not planned; nobody @-mentioned is a `check`. | (`docs/labels.md`, status/waiting-external) |
 | `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box (start them with `factory launch next`), unanswered comments, workers asleep mid-job. | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
@@ -104,8 +106,9 @@ whose ADR PR is still open; otherwise `deliver-issue`.
 ## The Action model
 
 Every command computes a list of typed actions first (`src/plan.ts`):
-`label`, `comment`, `closeIssue`, `retireBox`, `wakeBox`, `startBox`,
-`sendSnapshot` (Norm's one line, built by the executor), `launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
+`label`, `comment`, `closeIssue`, `setMilestone`, `retireBox`, `wakeBox`,
+`startBox`, `refreshSkills`, `sendSnapshot` (Norm's one line, built by the
+executor), `launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
 `manager-chat` to relay). Each prints one line: what, why, and the gates.md
 row. `--apply` executes them in order.
 
@@ -117,7 +120,9 @@ The owner's gates are types and a guard:
   `workers.stopped`; a worker wake or launch outside `pausedExcept` while
   `workers.paused`; a launch past `workers.max` or `workers.triageMax`;
   waking or retiring the owner's own boxes; retiring a long-lived box;
-  waking Norm (only `sendSnapshot` reaches it, and goes nowhere else). A
+  waking Norm (only `sendSnapshot` reaches it, and goes nowhere else);
+  a `refreshSkills` of anything but a long-lived box, or one typing into
+  Norm; a milestone on a PR not open. A
   `wakeBox` of a box already running (`factory wake`) isn't held by a
   pause: it starts nothing.
   Refused actions print as `refused`.
@@ -125,6 +130,10 @@ The owner's gates are types and a guard:
   retired.
 
 ## Adding a rule
+
+A rule converges: it compares what is with what should be, every
+heartbeat. Anything that must follow a change belongs here, not in a skill
+as a step to remember after an event (`docs/state.md`).
 
 1. `src/rules/<name>.ts` exporting a `Rule`: `{name, gates, run(world)}`.
    `run` reads the `World` (`src/world.ts`) and returns actions; it never

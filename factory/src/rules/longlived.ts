@@ -2,7 +2,9 @@
 // box that is down is started, one at a time, and typed the re-arm line,
 // since a start loses its watches (start §3c; 2026-11-24: all of them sat
 // stopped after a restart, and nothing reached in-review). Found by job
-// tag, not by id, so a relaunched box is checked too.
+// tag, not by id, so a relaunched box is checked too. The start copies
+// worker-skills/ in before the line (when it's what origin/main has), so a
+// box re-arms from the skills on main.
 //
 // Never started: a box tagged `held` (off on purpose until the owner says;
 // 2026-11-26). Norm is left out of the heartbeat: it sleeps 01:00-16:00 UTC
@@ -22,7 +24,7 @@ import type { Rule } from './rule.ts'
 const RULE = 'longlived'
 
 export const REARM =
-  "The factory restarted. Your monitors, watches and background processes are gone: re-arm everything your skill says (§ Watch / § Watching), rescan, and carry on. Don't redo anything already done."
+  "The factory restarted. Your monitors, watches and background processes are gone. Your skills may have changed on main, and the current ones are in ~/.claude/skills: re-read your skill and the worker skill, re-arm everything they say (§ Watch / § Watching), rescan, and carry on. Don't redo anything already done."
 
 /** Norm sleeps 01:00-16:00 UTC by itself: never started then. */
 export const normAsleep = (now: Date): boolean => now.getUTCHours() >= 1 && now.getUTCHours() < 16
@@ -61,6 +63,7 @@ export function startActions(w: World, opts: { norm: boolean }): Action[] {
       box: boxRef(b),
       line: REARM,
       longLived: true,
+      refreshSkills: true,
       why,
       gate: GATES.longLived,
     })

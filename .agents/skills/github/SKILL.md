@@ -86,12 +86,11 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
   `gh api -X POST repos/<repo>/issues/<PR>/labels -f 'labels[]=status/…'` and
   `-X DELETE repos/<repo>/issues/<PR>/labels/<old>`. A merged or closed PR
   drops its status label.
-- **A PR carries its issue's milestone** (owner, 2026-11-07, PR 782). When
-  a worker's PR appears, set the PR's milestone to its issue's (`Closes` or
-  `Part of #N`) with
-  `gh api -X PATCH repos/<repo>/issues/<PR> -F milestone=<number>`, and
-  again whenever the issue's milestone changes. An issue with no milestone
-  leaves its PR with none.
+- **A PR carries its issue's milestone** (owner, 2026-11-07, PR 782): the
+  heartbeat's `pr-milestone` rule sets each of our PRs' milestone to its
+  issue's (the one it closes, else its `Part of #N`), every heartbeat, so
+  a milestone moved on the issue follows. It never clears one; issues in
+  different milestones are a `check`.
 - Labels follow `docs/labels.md`. Changing an issue's `status/*` means
   removing the old one in the same call:
   `--remove-label status/ready --add-label status/in-progress`.

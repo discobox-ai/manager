@@ -196,6 +196,8 @@ export async function wake(
   id: string,
   line: string,
   timing: WakeTiming = { pollMs: 10_000, tries: 18 },
+  /** Runs once the box is at its prompt, before the line is typed. */
+  beforeType?: () => Promise<void>,
 ): Promise<void> {
   try {
     await d.start(id)
@@ -216,6 +218,7 @@ export async function wake(
     throw new Error(
       `${id}: no harness prompt after ${(timing.pollMs * timing.tries) / 1000}s; nothing typed`,
     )
+  if (beforeType) await beforeType()
   await d.send(id, line)
   await d.sendKey(id, 'Enter')
 }
