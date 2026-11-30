@@ -133,8 +133,8 @@ Rename it when what the box is for changes: once your PR is open, add it
 (scope, a product default, a design with two defensible answers). Options
 first, your recommendation marked. **Tag `needs-input` first**, then ask;
 when the answer comes, drop it (`tag ""`) and go on. Don't decide it
-yourself, and don't stall on it without the tag: the tag is what puts "Answer
-in the box" on the owner's table. If the manager finds a question open on
+yourself, and don't stall on it without the tag: the tag is how the manager
+knows to tell the owner "Answer in the box". If the manager finds a question open on
 your screen without the tag, it sets the tag for you.
 
 ## GitHub

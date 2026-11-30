@@ -30,8 +30,6 @@ discobox run -d --discobox-api --no-project-skills \
 - Its prompt runs the `start` skill, the one entry point. That first sends
   `roles/manager-request.json` (a use part for itself and a delegate part for
   its workers), which the owner approves once.
-- `/start` copies the side-pane mod (`.agents/skills/start/mods/`) into the
-  session; Claude Code asks once to "Turn them on".
 
 **Starting over.** Delete every session if you like: nothing the manager
 needs lives in one. Start a new session in this repository and type `/start`;

@@ -15,10 +15,9 @@ description: How the manager handles incoming work — a new issue, an issue the
    with the bot account is new work like any other; one titled `Flaky: `
    skips triage (`github`, Filing and editing issues).
 1. **Start a triage worker:** `scripts/launch triage-issue --repo <repo>
-   --issue <N>` (job `triage`). **Adding the issue's row is not triaging
-   it** (2026-11-06: an issue sat unlabelled with only a "Needs triage"
-   row): launch the worker in the same step, before the next event. If you
-   can't (no slot, low disk), the row says why.
+   --issue <N>` (job `triage`), in the same step, before the next event
+   (2026-11-06: an issue sat unlabelled, noted but never triaged). If you
+   can't (no slot, low disk), add it to `scripts/queue` with why.
 2. **Its verdict** is a comment on the issue: proposed `type/*`, `area/*`
    and `priority/*`, a rewritten body if it was thin, and whether it needs
    an ADR or a decision.
@@ -51,7 +50,8 @@ description: How the manager handles incoming work — a new issue, an issue the
   Done when) and treat it as `status/ready` (the owner asked): set the label
   and start the worker (an ADR worker if it needs one), by priority when
   slots are short. Don't wait for a milestone: asking is the go-ahead, and a
-  missing milestone is only a question on the table (owner, 2026-11-06).
+  missing milestone is only a one-line question for the owner (owner,
+  2026-11-06).
   `manager-chat` files these and passes them on; the loop starts their
   workers. Don't make the change yourself.
 - **A question about the state of things:** answer from GitHub and the

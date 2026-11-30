@@ -4,7 +4,7 @@
 # tag, not by id, so a relaunched box is checked too. Norm is left out: it
 # sleeps 01:00-16:00 UTC by itself, and only the owner starts it. Run on
 # every heartbeat (watch); start each down box one at a time and type it the
-# re-arm line (start, section 4c).
+# re-arm line (start, section 3c).
 set -uo pipefail
 eval "$(discobox-access env)" >/dev/null 2>&1
 discobox ls -o json | jq -r '

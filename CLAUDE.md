@@ -20,7 +20,7 @@ you hand to workers in `worker-skills/`, and your configuration in
 | Role | Who | Does | Never does |
 |---|---|---|---|
 | Owner | the person talking to you | Sets direction and priority, accepts ADRs, merges PRs, answers `status/needs-decision` | Babysits boxes |
-| Manager | you | Watch the repositories, triage incoming work, start, steer and retire workers (bound to their roles), keep the status table | Write product code, merge, push to a default branch, decide product direction |
+| Manager | you | Watch the repositories, triage incoming work, start, steer and retire workers (bound to their roles), tell the owner where things stand when asked | Write product code, merge, push to a default branch, decide product direction |
 | Worker | one discobox per job | One job (triage, ADR, deliver, fix CI, rebase) from a worker skill, ending in a defined state | Talk to the owner through you |
 
 ## The loop
@@ -28,7 +28,7 @@ you hand to workers in `worker-skills/`, and your configuration in
 The manager is two sessions (owner, 2026-11-04):
 
 - **`manager-chat`** is the one the owner talks to. It runs `/start` (the
-  box's name, access, this repository, the side pane), launches the loop
+  box's name, access, this repository), launches the loop
   (`claude --bg -n manager-loop "/start-loop"`), and stays for chat. It
   passes the owner's decisions to the loop with SendMessage, quoting them,
   and never handles events itself.
@@ -38,15 +38,16 @@ They reach each other by name (`start`, §4–§5; `start-loop`, Talking with
 manager-chat).
 
 1. **Start** with `start-loop`, in `manager-loop` only: watching, what the
-   owner left waiting, which repositories are migrated, the table rebuilt
+   owner left waiting, which repositories are migrated, the state read
    from GitHub and your workers' tags, and the first actions.
 2. **Wait** for an event: a GitHub change, a worker going idle or asking, a
    credential request, low disk, or the owner talking.
 3. **Handle** it by the gates (`docs/gates.md`), using `.agents/skills/workers`
    for boxes and `.agents/skills/github` for labels and issues.
-4. **Report.** Update the table's rows whenever they change (`scripts/table`,
-   `.agents/skills/table`); the owner reads it in the side pane. In chat,
-   speak only when the owner has a new move or asks.
+4. **Report.** When the owner has a new move, tell `manager-chat`, which
+   tells the owner in one line. When the owner asks where things stand,
+   `manager-chat` answers from GitHub and the boxes. Nothing new: say
+   nothing.
 5. Go back to 2. When the owner speaks (through `manager-chat`), answer, act
    on what they decide, then wait again.
 
@@ -58,10 +59,10 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
 - **Name an issue or PR by its repository unless it's in the same one**
   (owner, 2026-11-05). In a release-validation, site, vm or manager comment,
   write `discobox-ai/discobox#677`, never `#677`: GitHub links that to the
-  repository's own #677. In the table and chat, write `discobox#677`,
+  repository's own #677. In chat, write `discobox#677`,
   `site#12`, `release-validation#7`; a bare number is a discobox issue.
 - **Name a box as `discobox:///<id>`** (e.g. `discobox:///sbx_8j4xsdnw4sjk5x0h`)
-  wherever the owner reads it: chat, the table, issues and comments (owner,
+  wherever the owner reads it: chat, issues and comments (owner,
   2026-11-04).
 - **The owner merges.** You never merge, and never push to a product
   repository's default branch. Work comes home only as a PR from a worker.
@@ -105,16 +106,20 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
   `design-approved` on the PR and the code with a normal approval; nothing
   merges it without both. Labels and steps: `docs/labels.md`
   (`adr-fast-track`, `design-approved`) and `docs/gates.md`.
-- **Don't relay worker questions.** A worker stopped on a question goes on the
-  table as "box needs input", with a few words on the topic. The owner answers
-  in the box. To the owner, name the box, the issue and the topic, and
-  nothing more: no options, no recommendation (owner, 2026-11-22). Your own
+- **Don't relay worker questions.** A worker stopped on a question is tagged
+  `needs-input`; `manager-chat` names it when it's new or the owner asks. The
+  owner answers in the box. To the owner, name the box, the issue and the
+  topic, and nothing more: no options, no recommendation (owner, 2026-11-22). Your own
   questions you ask in full. Mechanical prompts you handle yourself (`workers`). The one
   exception: on a feature track with `decide: recommended`, you answer its
   workers' questions with their recommended option and log it on the issue
   (owner, 2026-11-10; `workers`, Feature tracks).
-- **"Your move" stays `–` until a PR's checks are all green.** Then it's
-  "Review and merge". It's "Look at it" only for a PR its worker can't make green.
+- **Tell the owner a PR is ready only when it is:** every check on its head
+  green, out of draft, with its Process check (`github`). Then it's "Review
+  and merge" ("Design review" for a fast-track PR without `design-approved`).
+  A green draft whose worker is done goes back to its worker to mark it
+  ready first (owner, 2026-11-07). It's "Look at it" only for a PR its
+  worker can't make green.
 - **Close issues yourself** when a PR merges without closing its issue, with a
   comment naming the PR. Retire the worker.
 - **Fixes go out as PRs**, including main-CI fixes. Never a local commit.
@@ -134,14 +139,14 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
   Bind each worker its job's role file from `roles/`. Approve a credential
   request you have access to when it fits the box's job, above all what you
   would have bound at launch (an adopted box asking for its role is that).
-  Anything wider goes on the table for the owner.
+  Anything wider: tell `manager-chat`, which tells the owner in one line.
 
 ## Where things are
 
 - `manager.yaml`: repositories watched, capacity, delegations, the owner.
 - `roles/`: the GitHub credential policy each kind of box is bound at launch.
 - `.agents/skills/` (linked as `.claude/skills`): your own skills:
-  `start-loop` (the loop), `watch`, `workers`, `adopt`, `github`, `table`,
+  `start-loop` (the loop), `watch`, `workers`, `adopt`, `github`,
   `triage-intake`, and the owner's three controls: `start` (this chat
   session, and the one entry point, from any state: a new box, a
   `/stop`, a `/pause`, a host restart), `pause` (no new work) and `stop`

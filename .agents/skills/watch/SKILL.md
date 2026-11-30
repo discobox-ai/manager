@@ -95,7 +95,7 @@ something changed.
 
 1. `CronList`: the safety net still exists.
 2. Disk (`workers`, Disk).
-3. `scripts/stuck-drafts --wake` (also after every `scripts/table sync`):
+3. `scripts/stuck-drafts --wake` (also after every merge event):
    starts the box of each open draft PR of ours whose checks have all
    completed and whose box isn't running, and types the CI-done nudge
    (`workers`, Power). A sleep timer can be lost across a server restart
@@ -104,7 +104,8 @@ something changed.
    done and no movement for 2 hours (`held:`). For each, read the box's
    screen: if what it waited on has happened (the owner tagged, merged or
    answered; a run published), remove the tag and wake it with what changed.
-   Otherwise make sure the table says what it waits on. And whenever you see
+   Otherwise leave it tagged; `manager-chat` names it, with what it waits
+   on, when the owner asks. And whenever you see
    a blocker clear yourself, un-tag and wake that box then, not at the next
    sweep (2026-11-18: a PR sat 10 hours `blocked` after what it waited on
    had published).
@@ -121,5 +122,4 @@ something changed.
    watch (2026-11-24: all of them sat
    stopped after a restart, and nothing reached in-review).
 9. `scripts/pr-review-labels --apply`, and fix each issue it lists.
-10. `scripts/table sync` and `scripts/table slots` (`table`).
-11. `scripts/queue list` (`start-loop`, The to-do list).
+10. `scripts/queue list (`start-loop`, The to-do list).

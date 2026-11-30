@@ -73,8 +73,8 @@ discobox-access request -name github -env-var GH_TOKEN -ttl 1h \
 
 Exactly those three routes and nothing else: no `-hosts` flag, which asks
 for the whole host (any method, any path) on top of them. Tag the box
-`needs-input` while it waits (`worker`); the manager puts
-"Approve the tag credential" on the owner's table. Never ask for more routes,
+`needs-input` while it waits (`worker`); the manager tells
+the owner "Approve the tag credential". Never ask for more routes,
 never a git push route, and never use the credential for anything but §3.
 Denied: tag `blocked`, say so, stop.
 

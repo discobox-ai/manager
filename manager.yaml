@@ -59,11 +59,10 @@ release:
   next: ""
 
 # Focus (owner, 2026-11-12): the streams the owner is driving now, in order.
-# Their rows rank above everything else on the table (group 0, ahead of
-# blockers), and within a stream the owner's moves come first. Their workers
-# take free slots first. A row is in a stream when its issue or PR is listed
-# here, or when it carries `stream=<name>` (`scripts/table set KEY
-# stream=boxd`). Every issue filed for a stream is added here or tagged so.
+# Their issues rank above everything else (group 0, ahead of blockers), and
+# within a stream the owner's moves come first. Their workers take free slots
+# first. An issue or PR is in a stream when it is listed here. Every issue
+# filed for a stream is added here.
 # Only the owner adds or removes a stream. None now (owner, 2026-11-17).
 focus: []
 

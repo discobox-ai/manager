@@ -61,7 +61,7 @@ template has room (`Depends on #N`).
 
 ## Next up (owner, 2026-11-04)
 
-What starts next, and how the table ranks, in four groups, each by
+What starts next, in four groups, each by
 `priority/*` within it:
 
 1. **Blockers:** `type/flake`, release-validation findings, anything that

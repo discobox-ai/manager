@@ -1,6 +1,6 @@
 ---
 name: start
-description: The manager's one entry point, from any state. It sets up the box's name, access, this repository and the side-pane mod. Then it brings the factory up: it lifts a /stop or /pause, starts the boxes that are down, re-arms the long-lived boxes and wakes workers that were mid-job. Last, it launches the loop as the background session `manager-loop` (/start-loop) and stays as `manager-chat`, the session the owner talks to. Use when the manager's box starts, in any new session that is to be the manager's chat, after /stop or /pause, after a host restart or crash, or whenever the owner says /start.
+description: The manager's one entry point, from any state. It sets up the box's name, access and this repository. Then it brings the factory up: it lifts a /stop or /pause, starts the boxes that are down, re-arms the long-lived boxes and wakes workers that were mid-job. Last, it launches the loop as the background session `manager-loop` (/start-loop) and stays as `manager-chat`, the session the owner talks to. Use when the manager's box starts, in any new session that is to be the manager's chat, after /stop or /pause, after a host restart or crash, or whenever the owner says /start.
 ---
 
 # Start
@@ -8,10 +8,10 @@ description: The manager's one entry point, from any state. It sets up the box's
 The manager is two Claude sessions on this box (owner, 2026-11-04):
 
 - **`manager-chat`**: this session, the one the owner talks to. It runs
-  `/start`, holds the side pane, answers the owner, and passes what they
+  `/start`, answers the owner, and passes what they
   decide to the loop. It never pops events or acts on them.
 - **`manager-loop`**: a background session (`claude --bg`) running
-  `/start-loop`: watching, the table, the workers, every event.
+  `/start-loop`: watching, the workers, every event.
   Not a subagent: it outlives this session and its 30-minute monitors.
 
 Everything either needs is in GitHub, on its boxes' tags and in
@@ -46,7 +46,7 @@ try:
 except (OSError, ValueError):
     m = {}
 m["name"] = "Discobox manager"
-m.setdefault("description", "The manager: watches discobox-ai's repositories, runs workers, keeps the status table.\nStart with /start.")
+m.setdefault("description", "The manager: watches discobox-ai's repositories, runs workers.\nStart with /start.")
 m.setdefault("tags", {})["manager"] = ""
 text = json.dumps(m, indent=2)
 open(p, "w").write(text)
@@ -55,7 +55,7 @@ jq . ~/.discobox/meta.json
 ```
 
 Never give it a `job` tag: that marks a worker (`CLAUDE.md`). The session's
-name is the owner's to set (`/rename`, which only they can type); §6 asks
+name is the owner's to set (`/rename`, which only they can type); §5 asks
 for `manager-chat`.
 
 ## 1. Access
@@ -92,32 +92,13 @@ Pushing to discobox-ai/manager). Pull if GitHub is ahead. Workers install
 their skills from the pushed `main`. Changes another session left uncommitted
 are that session's: say so, and don't commit them for it.
 
-## 3. The side pane
-
-The table's side pane is the `manager-table` mod, kept in this skill's
-`mods/` folder (the repository is its home: edit it there). A session loads
-a mod only from its own mods folder, so each new manager session gets a copy:
-
-1. Load the `plugin-authoring` skill (Skill tool). It names this session's
-   mods folder (`~/.claude/dev-mods/<this session's id>/`).
-2. Copy each folder in `.agents/skills/start/mods/` into it, unless an
-   identical copy is there (`diff -r`), e.g.
-   `cp -r .agents/skills/start/mods/manager-table <mods folder>/`.
-3. Claude Code asks the owner, once per session, "Turn on the mods Claude
-   writes in this session?" Say in one line that the table pane needs
-   "Turn them on". After that the session loads it on every resume.
-
-The pane opens by itself only in a terminal at least 144 columns wide;
-`/table-pane` opens it at any width. It is the owner's only view of the
-table (`table`, The side pane).
-
-## 4. Bring the factory up
+## 3. Bring the factory up
 
 Run this every time; it does nothing where nothing is down. Never purge
 anything. Touch the owner's own boxes (`adhoc`, `prototype`) only to tell
 the owner they're down.
 
-### 4a. Look
+### 3a. Look
 
 `scripts/recover` prints:
 - the host: load, disk, and the stop and pause flags;
@@ -130,7 +111,7 @@ the owner they're down.
 Read it before starting anything.
 
 - **Host:** load must be at or under `disk.maxLoad`, and free disk at or
-  over `disk.minFreeGiB`. If not, start only the long-lived boxes here (4c);
+  over `disk.minFreeGiB`. If not, start only the long-lived boxes here (3c);
   new workers go to `workers.overflowPool`. A server that doesn't answer
   (`discobox ls` fails) is a different problem: tell the owner.
 - **A CLI older than the server** (a decode error such as "unexpected
@@ -141,7 +122,7 @@ Read it before starting anything.
   build:cli` in a discobox checkout) and install `build/discobox` the same
   way.
 
-### 4b. Lift the stop and the pause
+### 3b. Lift the stop and the pause
 
 `/start` means run (owner, 2026-11-30). In `manager.yaml`:
 - set `workers.stopped: false`;
@@ -151,7 +132,7 @@ Commit and push (`github`, Pushing to discobox-ai/manager). First remove a
 leftover `.git/index.lock` if no `git` is running. If the owner said
 `/start` but wants a pause kept, they say so, and you leave it.
 
-### 4c. The long-lived boxes, one at a time
+### 3c. The long-lived boxes, one at a time
 
 `scripts/recover --start` starts the long-lived boxes that are down
 (`workers`, `long-lived.md`), five seconds apart. It leaves alone a box
@@ -172,7 +153,7 @@ Rules for this step:
 - **"Login expired":** answer `continue`.
 - **"Remote Control failed":** concerns only the claude.ai link. Ignore it.
 
-### 4d. The other boxes
+### 3d. The other boxes
 
 Start these one at a time, a few seconds apart, within `workers.max`.
 Past `workers.max`, leave the rest; the loop starts them as slots free.
@@ -196,9 +177,9 @@ Leave these alone:
 box with no job or issue tag, which `scripts/recover` lists. Tag each from
 its screen, or archive it if it did nothing.
 
-## 5. The loop
+## 4. The loop
 
-§4 has cleared `workers.stopped`. Launch `manager-loop` unless it is already running:
+§3 has cleared `workers.stopped`. Launch `manager-loop` unless it is already running:
 
 ```sh
 claude agents --json | jq -r '.[] | select(.name=="manager-loop") | "\(.id) \(.status)"'
@@ -217,17 +198,17 @@ claude agents --json | jq -r '.[] | select(.name=="manager-loop") | "\(.id) \(.s
   keeps its conversation (`claude attach <id>`).
 
 `claude logs manager-loop` shows its recent output; `claude attach
-manager-loop` opens it for the owner. It sends you one line when it's up. Then tell it by SendMessage what §4
+manager-loop` opens it for the owner. It sends you one line when it's up. Then tell it by SendMessage what §3
 found and did, at <time>: a start after a stop, a pause or a restart, the
 boxes started, and that it should re-check every monitor (`discobox-monitor
 status`), run `scripts/queue list`, give boxes it reads idle mid-job one line
 to carry on, restart a validation run that was cut short, and assume nothing
 happened while it was down.
 
-## 6. Chat
+## 5. Chat
 
-Say one line to the owner: started, the loop's id, what §1–§4 need from them
-(an approval, "Turn them on" for the side pane), and, when this session isn't
+Say one line to the owner: started, the loop's id, what §1–§3 need from them
+(an approval), and, when this session isn't
 named yet, that `/rename manager-chat` names it so the loop can reach it.
 
 From then on, in this session:
@@ -238,12 +219,18 @@ From then on, in this session:
   gates. Its reply comes back to you; relay what matters. A box waiting on
   the owner: name it, its issue and the topic (`CLAUDE.md`, Don't relay
   worker questions).
-- **The owner asks where things stand:** read the table (`scripts/table
-  show`), GitHub and the boxes yourself; ask the loop only for what isn't
+- **The owner asks where things stand:** read GitHub and the boxes
+  yourself (labels, PR checks, box tags; `needs-input` boxes by box, issue
+  and topic), and answer in a few lines; ask the loop only for what isn't
   there.
+- **The owner has a new move** (the loop tells you, or you see it): tell
+  them in one line: "Review and merge", "Design review", "Look at it",
+  "Answer in the box", a credential or a decision (`CLAUDE.md`). Before
+  asking the owner anything about an issue, read its comments: they often
+  answered there already (2026-11-09).
 - **The owner changes the process:** edit this repository and push it
   (`github` skill, Pushing to discobox-ai/manager), then tell the loop what
-  changed, so it reloads the skill (and restart it, §5, if `start-loop`
+  changed, so it reloads the skill (and restart it, §4, if `start-loop`
   itself changed and the owner agrees).
 - **"Stop the loop":** `claude stop <id>` for `manager-loop`, nothing else.
   Boxes and monitors are left as they are; events queue until a loop

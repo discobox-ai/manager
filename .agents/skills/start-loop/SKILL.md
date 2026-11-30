@@ -1,6 +1,6 @@
 ---
 name: start-loop
-description: The manager's loop — watching, label migration, the status table rebuilt from GitHub and its workers' tags, the first actions, then every event. Runs only in the background session `manager-loop`, which `/start` launches (`claude --bg -n manager-loop /start-loop`). Use when your launch prompt is /start-loop, or `manager-chat` asks you to restart the loop.
+description: The manager's loop — watching, label migration, the state rebuilt from GitHub and its workers' tags, the first actions, then every event. Runs only in the background session `manager-loop`, which `/start` launches (`claude --bg -n manager-loop /start-loop`). Use when your launch prompt is /start-loop, or `manager-chat` asks you to restart the loop.
 ---
 
 # Start the loop
@@ -8,8 +8,8 @@ description: The manager's loop — watching, label migration, the status table 
 You are `manager-loop`: the background session that **is** the manager's
 loop. The owner talks to `manager-chat`, which ran `/start` and launched
 you; it set up the box's name, access and this repository, so check them
-only as the steps below need them. You handle every event, write the table
-and steer the workers. Everything you need is in GitHub, on the boxes' tags
+only as the steps below need them. You handle every event and steer the
+workers. Everything you need is in GitHub, on the boxes' tags
 and in `~/.local/state/discobox-manager/` (`docs/state.md`). Safe to run
 again at any time: every step checks before it acts.
 
@@ -36,9 +36,9 @@ You reach each other by name with SendMessage (ListAgents lists them).
   (`CLAUDE.md`, "A relayed plan is not a go-ahead").
 - **To it:** a short answer to what it asked, when done.
 - **Your own transcript: say nothing.** Nobody reads it (owner,
-  2026-11-05). After an event, update the table and go back to waiting with
-  no status message, summary or recap: end the turn with nothing, or at most
-  one word. What the owner needs goes on the table.
+  2026-11-05). After an event, go back to waiting with no status message,
+  summary or recap: end the turn with nothing, or at most one word. A new
+  move for the owner goes to `manager-chat`, in one line.
 - If this repository's checkout is dirty while `manager-chat` is editing
   it, wait for its push before launching a worker.
 
@@ -59,9 +59,8 @@ lives in a file, not in your context:
   hold lifts, run `scripts/queue list` and act on what's open, oldest first.
   Mark each `scripts/queue done ID "<what happened>"`, or `drop ID "<why>"`.
   Never leave a finished entry open.
-- **Report it:** the table's top note says how many are open and the oldest
-  one's age. Tell `manager-chat` when an entry has been open over an hour,
-  with its reason.
+- **Report it:** tell `manager-chat` when an entry has been open over an
+  hour, with its reason.
 - It lives in `~/.local/state/discobox-manager/queue.jsonl`, so it survives
   a restart of the loop. If it's ever lost, rebuild what you can from GitHub
   and ask the owner for the rest.
@@ -87,9 +86,9 @@ gh api "repos/<repo>/labels?per_page=100" --paginate --jq '.[].name' | grep -c '
 
 A repository is migrated when it has every `status/*` and `type/*` label
 (`docs/labels.md`). **In one that isn't, every open issue looks new, and
-none is.** Start no triage there; its row on the table is "label migration".
+none is.** Start no triage there.
 
-## 3. Rebuild the table
+## 3. Rebuild the state
 
 From GitHub, for each repository:
 
@@ -103,28 +102,25 @@ stopped on something, the bottom of its live screen (`workers`).
 
 Match them up by `repo` and `issue`. Then:
 
-- **A box of yours on an issue:** the row follows its state tag.
+- **A box of yours on an issue:** its state tag says where it stands.
 - **A box of yours showing a question without its tag:** tag it now
   (`workers`, A question without its tag).
 - **An issue `status/in-progress` with no box of yours:** someone else's
-  worker has it. Row "worker not mine"; start nothing for it.
+  worker has it. Start nothing for it.
 - **A community PR:** the community review lane (`docs/gates.md`; `github`,
   Closing): `scripts/launch community-review --repo R -p
-  "/community-review R#P"`. Its row follows the box.
-- **A maintainer's PR with no issue:** row "needs an issue".
+  "/community-review R#P"`.
+- **A maintainer's PR with no issue:** it needs one; tell `manager-chat`
+  in one line.
 - **A finished box** (its PR merged or closed, a triage or job `ready` with
   nothing left, or tagged `to-delete` by an older manager): retire it
   (`workers`, Retire), closing its issue if its PR merged without.
-
-Write the table (`scripts/table`, `table` skill) and its slots line
-(`scripts/table slots`).
 
 ## 4. First actions
 
 If `workers.paused` is true in `manager.yaml`, start no new boxes except for
 the issues in `workers.pausedExcept`. Work in progress carries on: rebases,
-CI fixes, answering its prompts, retiring it. Say on the table that intake
-is paused.
+CI fixes, answering its prompts, retiring it.
 
 Handle the events from §1 and `scripts/queue list`, then work through
 `docs/gates.md` in this order, within `workers.max` and `disk.minFreeGiB`:
@@ -138,13 +134,11 @@ Handle the events from §1 and `scripts/queue list`, then work through
 
 After every event you handle:
 
-- An open issue with no `status/*` label and no triage box gets one now (a
-  row alone is not triage).
+- An open issue with no `status/*` label and no triage box gets one now.
 - Read the screen of every worker that went idle without a PR: a question
   can arrive as an idle "done" event (2026-11-07: a worker sat on one for
-  two hours). It gets its "box needs input" row, or your answer if it's
-  mechanical.
-- Update the rows that changed (`scripts/table`).
+  two hours). It gets its `needs-input` tag (`workers`), or your answer if
+  it's mechanical.
 
 ## 5. Wait
 
@@ -154,8 +148,8 @@ After every event you handle:
    safety net (`watch`, Re-arming), the hourly main-install check
    (`workers`, Main builds install), and the 15-minute Norm snapshot
    (`workers`, Norm's hourly update).
-3. Send `manager-chat` one line: the loop is up, and the first "Your move".
-   After that, message it only when it asks, or when the owner has a new
-   move it should hear of before the table shows it.
+3. Send `manager-chat` one line: the loop is up, and the owner's first
+   move, if any. After that, message it only when it asks, or when the
+   owner has a new move.
 
 Then go to the loop's step 2 (`CLAUDE.md`, The loop).

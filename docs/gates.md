@@ -1,7 +1,8 @@
 # Gates: what the manager does alone, and what goes to the owner
 
 The manager acts alone on everything mechanical and reversible. Anything that
-sets direction, trust or what ships goes to the owner, as a row on the table.
+sets direction, trust or what ships goes to the owner: tell `manager-chat`,
+which tells them in one line.
 
 | Event | The manager does alone | Goes to the owner |
 |---|---|---|
@@ -15,20 +16,20 @@ sets direction, trust or what ships goes to the owner, as a row on the table.
 | A submit comment lands on an issue (`submit` §5) | Applies its proposed labels and a status: *carry-on* → `status/in-progress`, the box becomes its worker; *waiting-on-adr* → `status/blocked`, the box is kept (powered off) and woken to carry on as `deliver-issue` when the owner merges its ADR PR; *parked* → `status/ready`, or `status/blocked` on a Proposed ADR, and the box is retired; *design-only* → `status/ready`, the box is retired. The owner's own work skips triage and the priority gate | Its ADR PR: read it there, merge it (accepting it) or reject it |
 | A community PR (author not an owner, member or collaborator) | Labels it `community` and starts a `community-review` box (owner, 2026-11-25): a safety read of its diff as untrusted data, then, after the owner approves its CI, a technical review posted for its author, ending in a recommendation. Within a day the author gets one reply by @-mention. No issue named: files one from its description (never from its code) and links it. Never merges, approves CI or pushes it | Approving its workflow run ("Approve and run"), and the decision: merge it, have us take it over with credit, or close it |
 | Our PR and a community PR are both open for one issue | The `community-review` box compares the two on the code and recommends which to keep; the other is closed with a line naming the kept one (`github` skill, Closing) | Which one merges |
-| A maintainer's PR with no issue | – | A "needs an issue" row. Don't file one for someone else's PR |
+| A maintainer's PR with no issue | – | "Needs an issue", in one line. Don't file one for someone else's PR |
 | A watched repository isn't migrated (lacks the `status/*` and `type/*` labels, `labels.md`) | Starts no triage in it. Starts a `migrate-labels` worker for it | The plan, approved in the worker's box |
 | New issue, no `status/*` label, in a migrated repository | Starts a triage worker (`triage-issue`), at most `workers.triageMax` at once: a reported flake (a test that fails intermittently) first, then issues in the release milestone, then highest `priority/*`, then newest. An issue the manager files for a flake it saw in CI, or a worker files titled `Flaky: `, skips triage: `type/flake`, `priority/high`, `status/ready` | – |
-| An issue is `status/in-progress` but no box of yours holds it | Starts no worker for it: someone else's worker has it. A row "worker not mine" | Only if it stays that way with nothing moving |
+| An issue is `status/in-progress` but no box of yours holds it | Starts no worker for it: someone else's worker has it | Only if it stays that way with nothing moving |
 | Triage verdict | Applies the labels the verdict proposes, and sends it to `status/ready` **whatever its priority** when the fix is clear (owner, 2026-11-20; #1400). A `type/flake` is always at least `priority/high`. A non-obvious design still gets an ADR first, when a worker picks it up. Labels it `adr-fast-track` when it needs an ADR and its author (`user.login`) is `ibuildthecloud` or `ibuildthecloud-bot` (owner, 2026-11-30). **High or critical: a heads-up, not a gate** (below) | Only a real decision becomes `status/needs-decision`: whether to do it at all, which of competing approaches, product direction, or a security advisory. The issue says what to decide |
 | The owner says to cut a release | Starts a `cut-release` box for the tag on the default branch's green head (`workers`, Cutting a release); retires it when it's `ready`. When the prerelease is published, starts the two `validate-release` boxes | Approves the tag box's credential request (never the manager) |
 | An issue found by release validation (`validate-release`) | Files it `priority/high`, `status/ready` (owner, 2026-11-04: release-validation findings always come first); no owner gate | – |
 | `status/ready` and a free slot | Takes the next up (`docs/labels.md`, Next up): blockers first (`type/flake`, release-validation findings, anything that breaks CI or blocks a milestone issue), then issues in the release milestone, then the rest, each by `priority/*`. Starts a worker (`scripts/launch` sets `status/in-progress`): with no design question, or one an accepted ADR covers, `deliver-issue`; otherwise `deliver-issue` with `-p 'Fast track ...'` if the issue is labelled `adr-fast-track`, else `propose-adr` | – |
 | A fast-track PR (it closes an `adr-fast-track` issue) is green | Its Process check runs as for any implementation PR. The PR waits at "Design review" until the owner adds `design-approved`; the merge score runs only after that | Read the ADR in it: add `design-approved`, or comment what to change (the worker revises ADR and code together) |
-| The owner adds `design-approved` to a fast-track PR | Wakes its worker to mark the ADR Accepted (`deliver-issue`, Fast track) and rebase if needed. Its row moves to "Review and merge" once green | Review and approve the code; the merge bot merges it |
+| The owner adds `design-approved` to a fast-track PR | Wakes its worker to mark the ADR Accepted (`deliver-issue`, Fast track) and rebase if needed. It's "Review and merge" once green | Review and approve the code; the merge bot merges it |
 | An ADR PR is green (a conflict doesn't matter) | Sets `status/in-review` (`scripts/pr-review-labels --apply`; no Process check). It isn't rebased until the owner approves it, then rebased at once (owner, 2026-11-20) | Review and merge (merging is accepting), or reject with a comment |
 | An ADR PR merges | Retires its `propose-adr` worker. Sets the issue `status/ready` and, with a free slot, starts a `deliver-issue` worker, which marks the ADR Accepted and implements it in one PR | – |
 | An implementation PR is green, with no conflict | In discobox and vm, nothing: its repository's `pr-check` box reads its Evidence and posts the process comment (or a "missing" one). On its Process check, sets `status/in-review` (`scripts/pr-review-labels --apply`); on "missing", wakes the worker with what's missing. Elsewhere, does the check itself (`github` skill, The process comment) | Review and merge, after the comment |
-| The merge gate refuses an in-review PR | Nothing: its repository's `merge-score` box scores it (0–100 confidence it can merge as is, and the concern). On its Merge score comment, adds the score to the row's `doing` (`workers`, The merge-score boxes) | Review and merge, with the score to go on |
+| The merge gate refuses an in-review PR | Nothing: its repository's `merge-score` box scores it (0–100 confidence it can merge as is, and the concern). Its Merge score comment goes with the PR when the owner asks (`workers`, The merge-score boxes) | Review and merge, with the score to go on |
 | A PR conflicts with its base | If it's at "Review and merge" (or green and on its way there): wakes its worker to rebase at once, whatever its rank: the owner merges in any order (owner, 2026-11-05; `workers`, Rebases) | – |
 | A PR's CI fails and its worker is stopped | Starts the worker again on `fix-ci` | "Look at it" if the worker says it can't make it green |
 | Main's CI fails | If it looks like a flake (unrelated to the commit), files a `type/flake` issue (`priority/high`, `status/ready`); the manager can't re-run CI (the bot has Triage). Otherwise files an issue and starts a `fix-ci` worker | – |
@@ -42,9 +43,9 @@ sets direction, trust or what ships goes to the owner, as a row on the table.
 | An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due) | Starts it and types one line saying why. Not for a merge | – |
 | A finished worker | Archives it (`discobox rm`) | – |
 
-Rank table rows by how much each unblocks downstream (critical path first), then
-by how hard the decision is to reverse (trust roots and stored credentials rank
-high).
+When several things wait on the owner, give them in order of how much each
+unblocks downstream (critical path first), then by how hard the decision is to
+reverse (trust roots and stored credentials rank high).
 
 ## Heads-up on a high or critical triage (owner, 2026-11-20)
 
@@ -52,9 +53,10 @@ High and critical issues go straight to `ready` and start first. The owner
 still sees the rating, so a triage box can't quietly push its issue to the
 front:
 
-- **The table:** a row for 24 hours, Doing `triaged <priority>, started`,
-  Your move `Check the rating (optional)`. Clear it after 24 hours or once
-  the owner says anything about it. It never blocks the worker.
+- **High:** for 24 hours, or until the owner says anything about it,
+  `manager-chat` names it when the owner asks where things stand:
+  `triaged <priority>, started`, "Check the rating (optional)". It never
+  blocks the worker.
 - **Critical only:** `manager-chat` also says it in chat, in one line, with
   the title, why it's critical, and that work has started.
 - **The owner disagrees:** set the priority they say, and the issue drops to

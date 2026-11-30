@@ -29,8 +29,8 @@ process; say so and stop.
 discobox adopt <id> --reason "The owner's box joins the manager's process"
 ```
 
-Run it in the background: it waits for a person. Table row: "Approve the
-adoption of box <id>" (`!` in the console). It's yours when `discobox ls`
+Run it in the background: it waits for a person. Tell `manager-chat`,
+which tells the owner in one line: "Approve the adoption of box <id>". It's yours when `discobox ls`
 shows this box as its PARENT.
 
 Then tell the box what is happening, so it doesn't guess (`workers`, Type
@@ -113,5 +113,5 @@ type "Run /<skill> for #<N>".
 
 ## 8. From here
 
-It's a worker like any you launched: on the table, watched, checked by the
+It's a worker like any you launched: watched, checked by the
 `github` process checks, retired by `workers` when its PR merges.

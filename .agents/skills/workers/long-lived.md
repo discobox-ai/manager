@@ -19,13 +19,13 @@ Rules for all of them:
 - **Never retire one.** None counts against `workers.max`.
 - **They stay on this host** (owner, 2026-11-23): never the overflow pool,
   and never stopped for load (`workers`, Load and disk).
-- **Gone, or its credential lapsed:** relaunch it, or put "approve
-  <box>'s credential" on the table. You never approve the owner's
+- **Gone, or its credential lapsed:** relaunch it, or tell `manager-chat`,
+  which tells the owner in one line: "approve <box>'s credential". You never approve the owner's
   credential for the merge gate or the merge bot, and never approve any for
   Norm; the owner does.
 - **Every start loses its watches** (a host restart, `/start` after a stop):
   type it one line to re-arm its watch per its skill and rescan, and check
-  it acts on it (`start` §4c). Norm sleeps 01:00–16:00 UTC by itself;
+  it acts on it (`start` §3c). Norm sleeps 01:00–16:00 UTC by itself;
   that's normal.
 - **Don't watch twice:** none of them should poll what the manager's own
   monitors already watch at a short interval (`watch`, Intervals).
@@ -55,7 +55,7 @@ The owner takes responsibility for what it merges. `manager.yaml`
   sees. `Merged …`: the PR is in main, labelled `auto-merged`. Retire as for
   any merge (`workers`, Retire), and note it in the next status to the owner
   ("auto-merged: …"). `Refused …: <gate>`: the PR stays "Review and merge"
-  for the owner, with the reason in the row's `doing`. A "needs a rebase"
+  for the owner; give the reason with it when you tell them. A "needs a rebase"
   refusal wakes its worker (`workers`, Rebases); the gate sees the new head
   by itself.
 - **The owner's audit is the `auto-merged` label.** Never remove it, never
@@ -88,8 +88,9 @@ merge queue and auto-merge are not used.
   ordering rule, a CI wait), post one plain comment on it: what it waits
   for, the approved commit versus the head if that's it, and what the owner
   (or which box) has to do. Update it if the reason changes.
-- Its merges are retired like owner merges (`workers`, Retire). "Review and
-  merge" rows stay as they are: approving on GitHub is how the owner merges.
+- Its merges are retired like owner merges (`workers`, Retire). A "Review
+  and merge" stays what you tell the owner: approving on GitHub is how the
+  owner merges.
 
 ## The pr-check boxes (owner, 2026-11-18)
 
@@ -115,11 +116,10 @@ relaunched one backfills what it missed.
   such PR already open. It posts `**Merge score** at <sha>: **<n>/100 ·
   <verdict>** (concern: …)` with the justification. It merges, labels and
   decides nothing.
-- **Your part:** put the score in the PR's row, after the gate's refusal
-  reason: `doing` gets `score <n>/100 <verdict>, <concern>: <its first
-  sentence>` (`scripts/table set KEY doing=…`). The rank and Your move don't
-  change: the score isn't a gate. An amended score goes in the row like a
-  new one. To rescore a PR when the owner asks, type `Rescore #<P>` into its
+- **Your part:** the score isn't a gate, and it changes nothing you do.
+  When the owner asks about the PR, give it after the gate's refusal
+  reason: `score <n>/100 <verdict>, <concern>: <its first sentence>`, the
+  latest one if it was amended. To rescore a PR when the owner asks, type `Rescore #<P>` into its
   repository's box.
 - **Below 30 (don't merge as is):** wake the PR's worker with one line,
   "merge-score says don't merge as is; answer it (deliver-issue §6)". That's

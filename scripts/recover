@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # After a host restart or a crash: what is down that should be up? (skill
-# `start` §4.) Prints a plan; changes nothing unless told.
+# `start` §3.) Prints a plan; changes nothing unless told.
 #   scripts/recover            # list
 #   scripts/recover --start    # start the long-lived infra boxes, one at a time
 set -euo pipefail
@@ -15,7 +15,7 @@ echo "paused: $(sed -n 's/^  paused: *//p' manager.yaml | head -1)  except: $(se
 
 echo "== sessions"
 claude agents --json 2>/dev/null | jq -r '.[] | select(.name=="manager-loop" or .name=="manager-chat") | "\(.name) \(.status)"' || true
-claude agents --json 2>/dev/null | jq -e '[.[]|select(.name=="manager-loop")]|length>0' >/dev/null || echo "manager-loop: NOT RUNNING: relaunch it (start §5)"
+claude agents --json 2>/dev/null | jq -e '[.[]|select(.name=="manager-loop")]|length>0' >/dev/null || echo "manager-loop: NOT RUNNING: relaunch it (start §4)"
 
 echo "== infra boxes (should be running)"
 discobox ls -o json | jq -r --arg re "^($INFRA)$" '.sandboxes[] | select((.meta.tags.job//"")|test($re)) | select((.runtime.runtimeState//"")!="archived") | [.id,(.meta.tags.job),(.meta.tags.repo//""|split("/")|last),(if .meta.tags.held != null then "held" else (.runtime.runtimeState//"") end)] | @tsv' |

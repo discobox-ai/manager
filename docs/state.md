@@ -1,7 +1,7 @@
 # State
 
 The manager keeps no state that only it can read. A new session, or a new
-manager, rebuilds the whole table from three places:
+manager, rebuilds where everything stands from three places:
 
 1. **GitHub.** Each open issue's `status/*` label, its linked PR, and that PR's
    checks and mergeable state.
@@ -17,15 +17,11 @@ manager, rebuilds the whole table from three places:
 
 On the box, in `~/.local/state/discobox-manager/`:
 
-- `table.json` (the table) is a cache: `start-loop` rebuilds it.
 - `queue.jsonl` (`scripts/queue`) is the one thing here that is **not** a
   cache: the loop's to-do list of instructions and holds that GitHub doesn't
   record. Keep it; don't rebuild it from memory.
 - `paused-boxes.json` lists the boxes a pause stopped, to start again
-  when the owner says (`start` §4d). Not a cache either.
-
-The side-pane mod is kept in the repository (`.agents/skills/start/mods/`);
-a session's own copy of it is a copy.
+  when the owner says (`start` §3d). Not a cache either.
 
 Nothing that matters lives in a session: the owner can delete them all and
 start again with `/start`. Anything else on the box (a local list of watched

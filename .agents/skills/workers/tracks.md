@@ -72,5 +72,3 @@ whose checklist names its issues) and who merges into the branch (`merge`).
   a PR into the track's branch; you fast-forward it like any other.
 - **Into main**, once: when the epic's merge criteria hold, a PR from the
   track's branch into the default branch, which the owner merges.
-- **On the table:** one row per track issue with a box or a PR; the epic's
-  row says the phase it's in.

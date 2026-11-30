@@ -1,7 +1,7 @@
 # Releases
 
 Part of the `workers` skill: cutting, validating and publishing a release,
-and the hourly check that main builds install.
+the release status issue, and the hourly check that main builds install.
 
 ## Cutting a release
 
@@ -21,12 +21,13 @@ one ("cut v0.19.0-rc.4", "kick off an rc"):
 
    It asks the owner for a credential that can create that one tag: the bot
    can't (Triage). **Never approve it yourself**, and never ask for tag
-   rights for your own credential. Table row: "Approve the tag credential
-   for discobox:///<id>" (`!`). The box tags, goes `ready` and powers off;
+   rights for your own credential. Tell `manager-chat`, which tells the
+   owner in one line: "Approve the tag credential for discobox:///<id>".
+   The box tags, goes `ready` and powers off;
    retire it then. It does nothing else.
 2. **Watch the release.** The tag starts the Release workflow, which
    publishes a prerelease. Watch for `gh release view <tag>` to exist, with
-   its assets (row: "releasing <tag>", Your move `–`). The workflow failing
+   its assets. The workflow failing
    is main CI failing (`docs/gates.md`): file it and start a `fix-ci`
    worker; a re-cut needs a new tag, which is the owner's call.
 3. **Validate it** (below): from the newest stable release (`gh release
@@ -101,15 +102,39 @@ each an issue in discobox-ai/site (`github`, Filing):
    line's snapshot and changes nothing else); build and run the docs checks;
    open the PR into `main`. Evidence, once merged: the pages on the preview
    deploy, `/docs/` redirecting to `/docs/vX.Y/`, and each page's version
-   matching the tag. Row: "Review and merge" (the owner merges site PRs).
+   matching the tag. The owner reviews and merges it (site PRs are theirs).
 2. **Publish** ("Release vX.Y.Z to discobox.ai"), once the import is on
    `main`: move `prod` to that commit, as site's own deploying docs say
    (site#48). The box asks the owner for a credential that moves `prod`
    only; never approve it yourself. Then check https://discobox.ai/docs/
    serves the new line and say so on the release status issue.
 
-Both go in the release status issue's Next (`table`), and that issue closes
+Both go in the release status issue's Next (below), and that issue closes
 only after step 2 is done and checked.
+
+## The release status issue
+
+Each release has one issue in discobox-ai/discobox, titled `v<X.Y> release
+status`, in that release's milestone, labelled `type/chore`,
+`status/in-progress` (owner, 2026-11-07; v0.19's is discobox#826). **Its
+body is the status**: you rewrite the whole body whenever the release's
+state changes (a candidate cut, a validation verdict, a blocker filed or
+closed, the owner's next move), with
+`gh api -X PATCH repos/discobox-ai/discobox/issues/<N> --input <json>`
+(`{"body": ...}`). Never post status as comments, and keep the first line
+`**Status: <one phrase>** (updated <date> by the manager)`.
+
+Sections, in order: Next (numbered, each owner step marked **Owner**),
+Milestone (counts, not counting this issue; what's in flight), Candidates
+(one row per rc: commit, tracking issue, result), Startup latency (the
+latest timing table), Known and accepted, Since the last candidate (what
+main has that it doesn't). Write issue numbers in full outside discobox's
+own (`discobox-ai/release-validation#19`).
+
+Open the next release's issue when its milestone gets its first issue; close
+this one when the release is tagged **and its docs are live on discobox.ai**
+(Release docs, above), with the final status as its body.
+Don't triage it or start a worker for it.
 
 ## Main builds install, checked hourly (owner, 2026-11-18)
 
@@ -133,9 +158,8 @@ Just that they install."
   (owner, 2026-11-20; `validate-main-install` §0). Never run two at once: if
   one is still running, wait for the next hour.
 - **When it's done:**
-  - `main install OK` on its screen: write the tag to `main-install-last`,
-    put "main install: <tag> OK" in the table's status line, and archive the
-    box.
+  - `main install OK` on its screen: write the tag to `main-install-last`
+    and archive the box.
   - `main install SKIPPED` (the host never quieted in 3 hours): write
     nothing, so the next hour tries again.
   - A failure is the issue it filed: triage it like any bug (priority high

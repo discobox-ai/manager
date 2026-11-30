@@ -61,17 +61,17 @@ site, vm, hooks, tour or manager text that means a discobox issue is wrong.
   asking for a credential to file an issue gets pointed here instead.
 - **A PR says on its face whether it's ready for the owner** (owner,
   2026-11-09). Every open PR in a watched repository carries exactly one
-  `status/*` label, set by you in the same step as its table row:
+  `status/*` label, set by you:
   - `status/in-review`: **review it now.** Out of draft, every check green,
     discobox-review signed off, verify done or its gap stated, and a Process
-    check posted for this head (an ADR PR needs none). The row is "Review
-    and merge". `scripts/pr-review-labels --apply` keeps it
+    check posted for this head (an ADR PR needs none). It's "Review and
+    merge" for the owner. `scripts/pr-review-labels --apply` keeps it
     (`docs/labels.md`).
   - `status/in-progress`: a worker is still on it (a draft, checks running,
     review not finished, a rebase or fix owed), or it's a PR being taken over
     (the bot's PR will supersede it). Nothing for the owner yet.
   - `status/needs-input` / `status/needs-decision`: waiting on the owner for
-    an answer, not a review (say what in the row).
+    an answer, not a review (say what when you tell the owner).
   - `status/blocked`: waiting on something specific (another PR or issue,
     an owner action).
   - `status/paused`: parked on purpose (its milestone isn't being worked).
@@ -104,8 +104,8 @@ check: missing**` comment for the worker. Your part:
 
 - on its Process check (a `pr.comment` by the bot starting `**Process
   check** at`): run `scripts/pr-review-labels --apply`, which sets
-  `status/in-review`, and `scripts/table sync`; the row becomes "Review and
-  merge";
+  `status/in-review`; it's now "Review and merge" for the owner (tell
+  `manager-chat`);
 - on its `**Process check: missing**`: wake the PR's worker and type
   "pr-check says the PR is missing: <its lines>. Fix it and update the PR
   body." (`workers`, Type into a worker);
@@ -143,8 +143,8 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
 - **Never reopen an issue the owner closed**, or one closed at their word
   (discobox#521 was reopened twice by release validation after the owner had
   ruled its behavior correct, 2026-11-06). New evidence goes on it as a
-  comment, and the table gets the question ("discobox#521 reproduces in
-  rc.6: still fine?"). Only the owner reopens it. The check that found it
+  comment, and `manager-chat` gets the question for the owner, in one line
+  ("discobox#521 reproduces in rc.6: still fine?"). Only the owner reopens it. The check that found it
   is a mistake in the validation notes, not a release blocker: have it fixed
   there (`validate-release`, §0).
 - **A superseded or obsolete issue:** `state_reason=not_planned`, with a
@@ -159,8 +159,8 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
   - **Approve and run:** only the owner approves a community PR's workflow
     run. When the box posts its safety read, label the PR
     `needs-ci-approval` (the owner searches for it, 2026-11-25) and tell
-    manager-chat; the row is "Approve CI for P" (or "Read the safety concern
-    first"). Remove the label as soon as the PR's checks have started, and
+    manager-chat, which tells the owner "Approve CI for P" (or "Read the
+    safety concern first"). Remove the label as soon as the PR's checks have started, and
     put it back on each new head's safety read.
   - **Waiting on the contributor:** `status/waiting-external`, as for any
     outside party; their push or reply wakes the box.

@@ -47,8 +47,6 @@ scripts/launch validate-release --repo discobox-ai/release-validation --issue 3 
 scripts/launch ... --dry-run     # print the harness, role and command, launch nothing
 ```
 
-Then add the table row (`scripts/table add`).
-
 - **Keep the prompt short: the task and its scope only.** Put everything the
   worker needs into the issue. The proxy judge clips a prompt at 256 bytes
   and reads the cut as hidden instructions. A prompt that mentions
@@ -160,8 +158,7 @@ discobox run -d -H "$HARNESS" --skills "$PWD/worker-skills" \
 discobox tag <id> repo=<repo> job=adhoc fork=$FORK base=<defaultBranch>
 ```
 
-Give the owner the box ID. On the table it is one row, Doing "owner
-working", Your move `–`. It counts against `workers.max` like any worker.
+Give the owner the box ID. It counts against `workers.max` like any worker.
 Don't type into an ad-hoc box or answer its prompts: the owner is driving
 it. The only exception is "submit box X".
 
@@ -174,8 +171,7 @@ job=prototype`. When they want no main source but others to read from, use
 `--no-source` with `-i OWNER/REPO` for each (`scripts/launch`; public
 repositories only). The box gets something working fast, with no tests,
 review or ADRs, and keeps a `~/prototype.md` of decisions and shortcuts. In
-everything else it is an ad-hoc box: Doing "owner prototyping", and you
-don't type into it.
+everything else it is an ad-hoc box: you don't type into it.
 
 It ends one of two ways, and the owner says which. **Submit**: "submit box
 X", below; the `submit` skill knows a prototype's code is never the PR as it
@@ -196,7 +192,8 @@ you:
    with no dialog open; never type over the owner mid-turn.
 2. Type `/submit`, then Enter. The box runs the `submit` skill.
 3. It may ask the owner questions on the way, tagging itself `needs-input`:
-   that's "Answer in the box" on the table. Don't answer them yourself.
+   `manager-chat` names it to the owner ("Answer in the box"). Don't answer
+   them yourself.
 4. It ends with a fixed comment on the issue (`submit` §5). Read its
    **Outcome** and act by `docs/gates.md`. The box has set its own
    `issue=<N>` tag; set `job=deliver` for *carry-on*. For *waiting-on-adr*,
@@ -229,7 +226,6 @@ is never taken over (`github`, Closing).
    endpoint is refused). Don't wait for the merge: closing keywords close
    only issues, and two open PRs for one change split the review. If the
    takeover is abandoned, reopen it the same way (`state=open`).
-5. On the table, the old PR's row goes; the issue's row follows the worker.
 
 ## Platform workers: macOS and Windows (owner, 2026-11-10, 2026-11-11)
 
@@ -242,8 +238,9 @@ ibuildthecloud-bot credential. **Each is one agent, so its jobs run one at
 a time.**
 
 - **Only `manager-loop` gives them jobs**, one at a time each, and keeps
-  their queues: one table row per worker lists the job running and those
-  waiting, in priority order. `manager-chat` never sends them work.
+  their queues: the job running and those waiting, in priority order, in
+  `scripts/queue` (`start-loop`, The to-do list). `manager-chat` never sends
+  them work.
 - **What goes to them:** what needs that platform: darwin or windows builds
   and tests, real-guest runs (vz on the Mac, hcs on Windows), and fixes that
   only show there. Linux-doable code is written by box workers as usual;
@@ -328,10 +325,10 @@ discobox tag <id> needs-input --rm ready --rm blocked
 ```
 
 and set its issue to `status/needs-input` (`github` skill), with a one-line
-comment naming the topic in a few words, not the question. Its row is
-"Answer in the box". When the dialog is gone, drop the tag (`--rm
+comment naming the topic in a few words, not the question. When the dialog
+is gone, drop the tag (`--rm
 needs-input`) and put the issue back to `status/in-progress`. An ad-hoc box
-with no issue gets the tag and the row only.
+with no issue gets the tag only.
 
 ## Type into a worker
 
@@ -355,8 +352,8 @@ dialog.
   on an error`, and the screen ends with `API Error: The response stopped
   arriving. The response above may be incomplete.` Type `continue`, then
   Enter (if the prompt already holds `continue`, just Enter). Look again
-  after 20 seconds; if the error repeats three times, put it on the table
-  for the owner.
+  after 20 seconds; if the error repeats three times, tell `manager-chat`,
+  which tells the owner in one line.
 - **Woke on its own timer and sits idle at its prompt** (its harness was
   relaunched and didn't take a turn): type `You woke: read
   ~/.discobox/wake/.done/ and carry on.`, then Enter.
@@ -370,8 +367,8 @@ Workers get GitHub from their role at launch and rarely ask. Approve a
 request when it is appropriate for the box's job: what you would have bound
 at launch, such as an adopted box asking for its job's role (`adopt`).
 Anything wider (another repository, merge, labels, a draft token, any other
-secret) goes on the table for the owner, with what it asked for and why
-(owner, 2026-11-04). To approve:
+secret) goes to the owner: tell `manager-chat`, which tells them in one
+line what it asked for and why (owner, 2026-11-04). To approve:
 
 ```sh
 discobox secret request ls -o json            # .secretRequests[] with status pending
@@ -442,17 +439,24 @@ skill, Power). You do the parts they can't:
   (the `workers` monitor reports busy/idle): `discobox stop <id>`. A
   question dialog keeps the agent from sleeping itself. Note when it went
   idle; while any such box is pending, keep the waiting `pop` no longer than
-  the time left (`watch`). The row stays "Answer in the box": opening it
+  the time left (`watch`). It stays `needs-input`: the owner opening it
   starts it again. **Never an owner's box** (`job=prototype` or `adhoc`): it
   waits on them by design (owner, 2026-11-08).
 - **A box you stopped that starts again is the owner** (owner, 2026-11-04):
   they opened it to work in it. Leave it running; stop it only once its
   screen has been still for `workers.pauseAfter` after their last input.
 - **Capacity counts running workers:** power state `running` or `starting`
-  only (`scripts/table slots`). Suspended, stopped and archived boxes never
-  count against `workers.max` (owner, 2026-11-05). Waking a worker for its
-  own PR comes before starting new work: at `workers.max`, it takes the next
-  free slot ahead of any launch.
+  only. Suspended, stopped and archived boxes never count against
+  `workers.max` (owner, 2026-11-05). Count fresh from `discobox ls` before
+  deciding, never from a remembered number (the filter `scripts/launch`
+  uses):
+
+  ```sh
+  discobox ls -o json | jq '[.sandboxes[] | select(.runtime.runtimeState=="running" or .runtime.runtimeState=="starting") | select((.meta.tags.job // "") | test("^(deliver|triage|adr|fix-ci|rebase|prototype|community)$"))] | length'
+  ```
+
+  Waking a worker for its own PR comes before starting new work: at
+  `workers.max`, it takes the next free slot ahead of any launch.
 
 `discobox tag` starts a stopped box to write the tag, so a box you tag while
 it sleeps is awake afterwards: stop it again if it has nothing to do.
@@ -464,7 +468,7 @@ Rebasing every conflicting PR after each merge is a rebase storm: each
 rebase reruns CI, and the next merge makes most of them conflict again.
 
 - **Ready to merge** is every PR of yours that has been green and out of
-  draft, in the table's rank order, whatever its row's Your move. A box
+  draft, in rank order (`docs/labels.md`, Next up). A box
   stopped on a question still has its PR in this set (PR 1102 sat
   conflicting while its box waited on the owner; owner, 2026-11-14).
 - **Keep every one of them rebased** (owner, 2026-11-05: the owner merges
@@ -489,7 +493,8 @@ rebase reruns CI, and the next merge makes most of them conflict again.
   (`scripts/pr-review-labels` does it), and its `pr.conflict` wakes nothing.
   Once the owner approves it on GitHub (their latest review is APPROVED), or
   says to merge it, rebase it then, so the merge bot can merge it. If a
-  conflict touches more than the index rows, say so on the table.
+  conflict touches more than the index rows, tell `manager-chat` in one
+  line.
 - A worker whose box is gone gets a new `rebase-pr` worker, under the same
   rules.
 - Every worker comments on the PR before it starts a rebase and again when
@@ -508,7 +513,6 @@ waking it:
    first: writing a tag starts a sleeping box. Archiving keeps its workspace
    for the retention period (`discobox admin box unarchive <id>` brings it
    back); then it's purged. A 404 means it's already gone.
-3. `scripts/table sync`.
 
 `scripts/finished-boxes --retire` sweeps any you missed, on every heartbeat
 (`watch`). It decides from the box's `pr` tag alone, so when a worker moves
@@ -544,8 +548,8 @@ pool.
   triage-issue, propose-adr, fix-ci, rebase-pr and prototype. Long-lived
   boxes (`long-lived.md`), validation and release boxes, a live run (an
   issue whose Done when says **live**), and anything launched with `--local`
-  stay on this host, and a busy host refuses them. Hold those, report it
-  once on the table ("load <n>, launches held"), and start them as soon as
+  stay on this host, and a busy host refuses them. Hold those, tell
+  `manager-chat` once ("load <n>, launches held"), and start them as soon as
   the host recovers.
 - **At most `workers.localMax` worker boxes run on this host** (owner,
   2026-11-23). `scripts/launch` counts them and overflows past it. With
@@ -565,7 +569,7 @@ pool.
 - Running work carries on. If the load stays far above `disk.maxLoad` for an
   hour, tell the owner and suggest stopping idle boxes.
 - A worker on archil that can't build or test in its box's size: note it on
-  the table, and relaunch it locally when the host has room.
+  its issue, and relaunch it locally when the host has room.
 
 ### An archil box that fails to launch (owner, 2026-11-24)
 
@@ -577,8 +581,8 @@ data-disk mount, a provision that never finished):
 - **Leave it alone.** Don't repair, restart, retire or archive it, and don't
   exec into it.
 - Retag it so it no longer stands for the job: `discobox tag <id>
-  failed-launch=<repo>#<N> --rm job --rm issue`, which keeps it out of the
-  table, `finished-boxes` and `reconcile`. A box the server won't retag
+  failed-launch=<repo>#<N> --rm job --rm issue`, which keeps it out of
+  `finished-boxes` and `reconcile`. A box the server won't retag
   (409) stays as it is. Note the box and its error in one line on the issue,
   and add `failed-launch <id> <error's first line>` to `scripts/queue` for
   the owner to diagnose. The owner decides when they're removed.

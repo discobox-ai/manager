@@ -4,7 +4,7 @@
 # archived). Prints "<repo>#<N> <title>" per issue; nothing when all are held.
 # Read-only: the manager decides each one's real status (docs/labels.md, In
 # progress means a box). Platform workers' jobs (macos-worker, win-worker) hold
-# no box: check their table rows before relabelling those.
+# no box: check their queues in scripts/queue before relabelling those.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 eval "$(discobox-access env)"
