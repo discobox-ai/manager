@@ -9,9 +9,11 @@ metadata:
 
 **Read the `worker` skill first** (`REPO`, `N`, `BASE`, tags, GitHub).
 
-This is for an issue filed by someone other than the owner or
-`ibuildthecloud-bot` (owner, 2026-11-30). Theirs go on the fast track, an ADR
-and its implementation in one PR (`deliver-issue`, Fast track).
+This is the ADR alone, for an issue without the `adr-fast-track` label. An
+issue with it (the owner's or `ibuildthecloud-bot`'s; owner, 2026-11-30)
+gets its ADR and implementation in one PR from a `deliver-issue` worker
+instead (`deliver-issue`, Fast track), which writes the ADR by steps 1–3
+here.
 
 1. **Read the issue.** It names the questions the ADR must settle. Read the
    repository's ADR process (its `docs/adr/README.md` or wherever its
@@ -27,8 +29,8 @@ and its implementation in one PR (`deliver-issue`, Fast track).
    `discobox/issue-N-adr`, with `open-pr`. Title `docs(adr): propose <id>,
    <the decision in a phrase>`. The body says `Part of #N`, never `Closes`.
 5. **Stop** once it's green: tag `ready`. Don't implement, and don't mark it
-   Accepted. The owner accepts it by merging the PR; then the manager starts
-   a `deliver-issue` worker that marks it Accepted and implements it.
+   Accepted. The owner accepts it by merging the PR; then a `deliver-issue`
+   worker marks it Accepted and implements it.
 
 A question the ADR can't settle without the owner (a product or trust
 choice) is asked as `worker` says, and recorded in the PR body once

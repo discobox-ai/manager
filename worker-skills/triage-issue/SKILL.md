@@ -14,9 +14,9 @@ Triage ends at a verdict; it does not fix. Delivery is a new box, started by
 the manager from what this triage posts, so **everything the next box needs
 goes in the triage comment**.
 
-**Read the `worker` skill first.** It gives you `REPO`, `N` and `BASE`, your
-tags, how to ask the owner, and your GitHub access (role `github-triage`:
-read, search, and comment on issues; no labels, no pushes).
+**Read the `worker` skill first** (`REPO`, `N`, `BASE`, tags, asking the
+owner, GitHub; role `github-triage`: read, search, and comment on issues; no
+labels, no pushes).
 
 Invoking this skill is authorization to read the repository and its issues,
 check out commits to reproduce, and post the triage comment and short
@@ -28,7 +28,6 @@ assign, retitle or edit the issue, or to push anything.
 ```bash
 gh api repos/$REPO/issues/$N
 gh api "repos/$REPO/issues/$N/comments?per_page=100"
-gh api "search/issues?q=repo:$REPO+<key+terms>&per_page=20"
 ```
 
 - Read every comment and the issues it names. If an earlier triage comment
@@ -37,8 +36,8 @@ gh api "search/issues?q=repo:$REPO+<key+terms>&per_page=20"
   (`worker`, The repository says how it's built). For a broad sweep, hand it
   to an `Explore` agent and keep only the conclusion.
 - Check `git log --oneline -S '<symbol>'` and `--grep` for a fix already on
-  `BASE`, the search above for duplicates, and the repository's ADRs (often
-  `docs/adr/`) for a decision that already covers or rejects the request.
+  `BASE`, and the repository's ADRs (often `docs/adr/`) for a decision that
+  already covers or rejects the request.
 - **Look for duplicates on purpose** (owner, 2026-11-24): search open and
   closed issues and open PRs, in this repository and the related ones
   (discobox and vm, when it touches the other), by the symptom, the error
@@ -170,10 +169,10 @@ $ go test ./internal/pools -run TestSupersededReconcileDoesNotBackOff
 - ready to deliver, needs a design first (name the choice: it gets an ADR);
 - needs a decision between X and Y;
 - needs `<specific info>` from the reporter (version, exact command, output,
-  OS; never "more details please"). Ask them in the verdict comment,
-  addressed to them by @-mention ("@login, could you …"), never only about
-  them in the third person (owner, 2026-11-24): the manager labels the issue `status/waiting-external`, and it
-  closes after 30 days with no reply;
+  OS; never "more details please"). Ask them in the triage comment by
+  @-mention ("@login, could you …"), never only about them in the third
+  person (owner, 2026-11-24). The manager labels the issue
+  `status/waiting-external`; it closes after 30 days with no reply;
 - needs a macOS / Windows box;
 - duplicate of #M: the same defect or request. Say which one to **keep**:
   the one with a PR or box on it, else the one with the better reproduction
@@ -202,8 +201,7 @@ triaged #N: <type> · <areas> · <priority> · <size> · <result> — <next>
 ```
 
 Then stop. Don't deliver, and don't ask whether to: the manager decides
-from the comment, and delivery is a new box. If you're asked to triage
-another issue here, say it needs a new box.
+from the comment, and delivery is a new box.
 
 ## Done when
 

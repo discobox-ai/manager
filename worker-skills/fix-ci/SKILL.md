@@ -19,7 +19,7 @@ manager launched you with one of two targets, named in the prompt:
    $REPO`. For `BASE`: `gh run list --repo $REPO --branch $BASE --status
    failure`. Read it as `open-pr` §4 says.
 2. **Flake or real.** A failure unrelated to the commit's files that passes
-   on re-run is a flake. A flake still gets fixed (it costs everyone
+   when run again (`worker`, GitHub) is a flake. A flake still gets fixed (it costs everyone
    re-runs), and the PR says it was one.
 3. **Reproduce before fixing**: run the failing test locally, repeated, with
    the race detector where the language has one, and under load if it's

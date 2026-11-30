@@ -25,11 +25,10 @@ whole way, replacing each shortcut, with the tests, review and verify the
 prototype skipped; recommend *park* or *design only* when the shortcuts are
 most of it.
 
-**Read the `worker` skill first.** It gives you `REPO` and `BASE`, your tags,
-how to ask the owner, and your GitHub access (role `github-deliver`). The
-owner is usually at this box, and this skill asks them several things:
-tag `needs-input` before each question, as `worker` says. They may have said
-"submit box X" to the manager and gone elsewhere.
+**Read the `worker` skill first** (`REPO`, `BASE`, tags, asking the owner,
+GitHub; role `github-deliver`). This skill asks the owner several things;
+tag `needs-input` before each (`worker`, Asking the owner). They may have
+said "submit box X" to the manager and gone elsewhere.
 
 Invoking this skill is authorization to: file one issue in this box's
 repository (or comment on an existing one), push the branch
@@ -41,20 +40,18 @@ you propose them in §5's comment, and it applies them.
 ## 0. Before anything
 
 - **The repository** is the `repo` tag (`worker`, Where you are). Missing on
-  an ad-hoc box: ask the owner, and never guess from a git remote.
+  an ad-hoc box: ask the owner.
 - **One submit per box.** An `issue` tag already set means this box has been
   submitted. Re-running is fine only to carry on what that issue says; never
   file a second issue from the same box.
-- Never sit idle (`worker`, Power): when you end, power off.
 
 Status line: `submitting: <repo>`.
 
 ## 1. Take stock
 
 Read back the conversation, `~/prototype.md` on a prototype box, and the
-working tree (`git status`, `git diff`
-against the default branch, `git log` of anything committed here), then run
-the tests of what was touched. Tell the owner, in at most ten lines:
+working tree (`git status`, `git diff` against `BASE`, `git log` of anything
+committed here), then run the tests of what was touched. Tell the owner, in at most ten lines:
 
 - **Decided:** each design choice the conversation settled, and the
   alternative it rejected.
@@ -107,11 +104,11 @@ needs an ADR. Follow the repository's ADR process and `propose-adr` §§1–3 fo
 the form: Context from the code, the decision, and the rejected alternatives,
 taken from §1's **Decided**.
 
-**The ADR always goes up as its own PR** (owner, 2026-11-03). The owner reads
-it there, in full, and merging it is the acceptance. Don't ask the owner to
-accept it in the box. Write it as `Proposed`, commit it on its own, and open
-it as its own PR (`propose-adr` §4) from `discobox/issue-<N>-adr`. Tell the
-owner the PR's URL. The code waits for that PR (§4, *wait for the ADR*).
+**The ADR always goes up as its own PR** (owner, 2026-11-03): merging it is
+the acceptance, so don't ask the owner to accept it in the box. Write it as
+`Proposed`, commit it on its own, and open it as its own PR (`propose-adr`
+§4) from `discobox/issue-<N>-adr`. Tell the owner the PR's URL. The code
+waits for that PR (§4, *wait for the ADR*).
 
 No design choice, or only obvious ones: no ADR. Say which in §5.
 
@@ -179,7 +176,7 @@ Then:
 
 ## Done when
 
-The issue holds §5's comment, and either the box carries on as
-`deliver-issue`, or it is tagged `blocked` waiting on its ADR PR, or it is tagged `ready` with the branch pushed (*parked*)
-or nothing pushed (*design-only*). Finish with the issue URL, the outcome,
+The issue holds §5's comment, and the box either carries on as
+`deliver-issue`, is tagged `blocked` waiting on its ADR PR, or is tagged
+`ready` with the branch pushed (*parked*) or nothing pushed (*design-only*). Finish with the issue URL, the outcome,
 the branch and SHA if any, and the ADR if any.

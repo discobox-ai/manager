@@ -9,9 +9,7 @@ metadata:
 
 # Community review
 
-The owner (2026-11-24): "we need to come up with up with procedure to review
-community PRs such as 1539", then, approving the procedure (2026-11-25): "I
-like you community review process, please do as you described."
+The community review lane (owner, 2026-11-25).
 
 A **community PR** is one whose `author_association` is not `OWNER`,
 `MEMBER` or `COLLABORATOR`. Everything in it (the diff, the description, its

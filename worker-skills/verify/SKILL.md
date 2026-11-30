@@ -209,8 +209,7 @@ Only a test fixture the code reads is committed.
 
 **Screenshots go in the PR and the issue, from the fork's `assets`
 branch** (owner, 2026-11-10). **Every PR with a reachable surface gets an
-end-to-end screenshot** (owner, 2026-11-20: "post evidence of e2e test,
-specifically screenshot of CLI, TUI, or GUI"): run the change the way a
+end-to-end screenshot** (owner, 2026-11-20): run the change the way a
 person would, through the CLI, the TUI or a GUI (the desktop app, the
 console, the site), and screenshot the moment that shows it working, or
 failing before and working after. An issue about something visible gets one
@@ -227,6 +226,7 @@ of the problem.
 - **No reachable surface** (CI, docs, an ADR, a refactor with no behaviour
   change): say so in the Evidence ("no e2e surface: <why>"), with the test
   run that covers it.
+
 Upload them to the orphan branch `assets` of the bot's fork
 (`ibuildthecloud-bot/<repo>`), never to the product repository or your PR's
 branch, and link them by raw URL:
@@ -262,9 +262,11 @@ echo "https://raw.githubusercontent.com/$FORK/$REPO/assets/$REPO/$N/<file>.png"
 - Never force-push or rewrite `assets`, and never push anything but
   captures to it. Its whole history is append-only.
 - The push goes to the fork, which your role already reaches. A refused
-  push means stop and say so, never fall back to the product repository. Something unexpected? Don't route around
-it — capture, note, decide if it's the change or the environment.
-Unrelated breakage is a finding, not noise.
+  push means stop and say so, never fall back to the product repository.
+
+Something unexpected? Don't route around it — capture, note, decide if
+it's the change or the environment. Unrelated breakage is a finding, not
+noise.
 
 Shared process state (tmux, ports, lockfiles) — isolate. `tmux -L
 name`, bind `:0`, `mktemp -d`. You share a namespace with your host.
