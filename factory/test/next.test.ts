@@ -288,3 +288,11 @@ test('triageAction reads Next as scripts/apply-triage did', () => {
   ]
   for (const [next, want] of table) assert.equal(triageAction(next), want, next)
 })
+
+test('a tracking issue is never picked, for triage or delivery (owner, 2026-11-30)', () => {
+  const status = qi(['tracking', 'status/in-progress', 'type/chore'], { number: 70 })
+  const epicReady = qi(ready('tracking', 'priority/critical'), { number: 71 })
+  const epicNew = qi(['tracking'], { number: 72 })
+  const work = qi(ready('priority/low'), { number: 73 })
+  assert.deepEqual(order([queue([status, epicReady, epicNew, work])]), ['ready app#73'])
+})

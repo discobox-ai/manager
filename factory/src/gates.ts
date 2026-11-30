@@ -14,6 +14,7 @@ export const GATES = {
   newIssue: 'New issue, no `status/*` label, in a migrated repository',
   readySlot: '`status/ready` and a free slot',
   question: 'A worker stops on a question',
+  triageVerdict: 'Triage verdict',
   sleepingEvent:
     "An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due)",
   load: 'Disk below `disk.minFreeGiB`, or load above `disk.maxLoad`',

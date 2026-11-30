@@ -12,6 +12,7 @@ import { enforceGates } from '../src/plan.ts'
 import { RULES } from '../src/rules/index.ts'
 import { launchArgs, planLaunch } from '../src/launch.ts'
 import type { World } from '../src/world.ts'
+import { LABELS } from '../src/labels.ts'
 import { APP, box, config, facts, issue, pr, processCheck, world } from './helpers.ts'
 
 test('every gates.md row an action cites is still a row of the table', () => {
@@ -45,6 +46,7 @@ function busyWorld(c: Config): World {
       box({ job: 'pr-check' }),
       box({ job: 'norm' }),
       box({ issue: '15', pr: '25', job: 'adhoc' }),
+      box({ issue: '32', job: 'triage', ready: '' }, { createdAt: '2026-11-29T09:00:00Z' }),
     ],
     repo: {
       prs: [
@@ -64,7 +66,17 @@ function busyWorld(c: Config): World {
         issue({ number: 14, labels: ['status/in-progress'] }),
         issue({ number: 30, labels: ['status/ready'] }),
         issue({ number: 31 }),
+        issue({
+          number: 32,
+          verdict: {
+            author: 'the-bot',
+            at: '2026-11-29T10:00:00Z',
+            editedAt: '',
+            body: '**Triage:** type/bug · priority/critical\n\n**Next:** needs a decision between X and Y',
+          },
+        }),
       ],
+      labels: LABELS.map((l) => l.name),
     },
   })
 }
@@ -84,6 +96,7 @@ test('the action set has no merge, no push and no credential approval', () => {
     'launch',
     'flag',
     'tellOwner',
+    'sendSnapshot',
   ]
   for (const a of all(busyWorld(config()))) assert.ok(kinds.includes(a.kind), a.kind)
   // Compile-time: a 'merge' kind is not an Action.
@@ -98,6 +111,9 @@ test('the busy world exercises the wake rules (so the gates tests below mean som
   for (const r of ['stuck-drafts', 'ci-failed', 'conflict', 'design-approved', 'longlived']) {
     assert.ok(rules.has(r), `${r} woke nothing`)
   }
+  // The triage verdict's: labels, the owner told (a decision, a critical), its box retired.
+  const tv = acts.filter((a) => a.rule === 'triage-verdict').map((a) => a.kind)
+  assert.deepEqual(tv, ['label', 'tellOwner', 'tellOwner', 'retireBox'])
 })
 
 test('while workers.stopped, no rule starts, wakes or launches anything', () => {
@@ -251,4 +267,57 @@ test('factory launch: no skill launches while stopped, paused outside pausedExce
     planLaunch(triage, facts({ boxes: three })).refusals.map((r) => r.reason),
     ['triageMax'],
   )
+})
+
+test('the guard types nothing into Norm but a snapshot, and a snapshot only into Norm', () => {
+  const ref = (job: string) => ({ id: 'sbx_x', job, repo: '', issue: '', pr: '' })
+  const snap = (job: string): Action => ({
+    kind: 'sendSnapshot',
+    rule: 't',
+    box: ref(job),
+    local: '/s/norm.md',
+    stamp: '20261130T1737Z',
+    word: 'New snapshot',
+    why: '',
+    gate: GATES.longLived,
+  })
+  const acts: Action[] = [
+    {
+      kind: 'wakeBox',
+      rule: 't',
+      box: ref('norm'),
+      line: 'stop posting',
+      why: '',
+      gate: GATES.longLived,
+    },
+    snap('merge-gate'),
+    snap('norm'),
+  ]
+  const { kept, refused } = enforceGates(acts, ctx(config()))
+  assert.deepEqual(
+    kept.map((a) => a.kind),
+    ['sendSnapshot'],
+  )
+  assert.equal(refused.length, 2)
+  const stopped = config((x) => (x.workers.stopped = true))
+  assert.equal(enforceGates([snap('norm')], ctx(stopped)).kept.length, 0)
+})
+
+test('while paused, a running worker may still be typed into; a sleeping one is not started', () => {
+  const c = config((x) => {
+    x.workers.paused = true
+    x.workers.pausedExcept = []
+  })
+  const wake = (running: boolean): Action => ({
+    kind: 'wakeBox',
+    rule: 't',
+    box: { id: 'sbx_x', job: 'deliver', repo: APP, issue: '5', pr: '' },
+    line: 'carry on',
+    running,
+    why: '',
+    gate: GATES.sleepingEvent,
+  })
+  const { kept, refused } = enforceGates([wake(true), wake(false)], ctx(c))
+  assert.equal(kept.length, 1)
+  assert.equal(refused.length, 1)
 })

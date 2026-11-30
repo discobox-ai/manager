@@ -19,6 +19,13 @@ TypeScript run directly by node 25 (type stripping), with no build step.
 | `factory start-boxes [--apply]` | Starts the long-lived boxes that are down, one at a time, and types each the re-arm line; skips `held` boxes, and Norm 01:00–16:00 UTC (`start` §3c). |
 | `factory launch <skill> --repo R [--issue N] [-p P] ... [--apply]` | Starts one worker box (`workers`, Launch): the old `scripts/launch`, with the same flags. A dry run unless `--apply`. |
 | `factory launch next [--apply]` | Picks the next issue to start and its skill, says why, and launches it. |
+| `factory triage apply <repo> <n> [--apply]` | One issue's last triage verdict, applied by hand whatever label came since, and its triage box retired (the `triage-verdict` rule does it on its own). |
+| `factory norm send [--apply]` | Norm's snapshot (`workers`, long-lived.md): none 01:00–16:00 UTC; the :35–:49 slot always sends and moves `norm-last`; other slots send only on change. Types only the snapshot line. |
+| `factory norm snapshot [--since ISO]` | Prints the snapshot Markdown Norm's skill reads. Read-only. |
+| `factory labels [--apply] (--all \| <repo>...)` | Creates or updates the label set (`src/labels.ts`; `docs/labels.md`) as the owner (`GH_TOKEN=$(gh auth token)`): the bot can't. Never deletes. |
+| `factory queue add\|list\|done\|drop ...` | The loop's to-do list (`start-loop`), in `queue.jsonl` as before. |
+| `factory wake <box> <text> [--apply]` | Starts a box if it sleeps, waits for its prompt, types one line. Refuses the owner's boxes, Norm, and a box with a dialog open (the bottom 15 lines of its live screen). |
+| `factory refresh-skills [--apply] [<box>...]` | Copies `worker-skills/` into running long-lived boxes (or those named); a dry run says how many skills each is behind. Never a stopped box. |
 
 Nothing to do prints nothing and exits 0. A repository that can't be read,
 or an action that fails, is reported at the end, the rest carry on, and the
@@ -29,6 +36,7 @@ it's unset.
 
 | Rule | Does | `docs/gates.md` row |
 |---|---|---|
+| `triage-verdict` | Applies a `**Triage:**` verdict newer (posted or edited) than the issue's last status label: one type, one priority (a `type/flake` at least high), areas and platform the repository has, `adr-fast-track` for a design question from the owner or the bot, and the status its Next calls for (ready, needs-decision with a `tellOwner`, waiting-external, blocked). A critical is a `tellOwner`. Then retires the triage box once it rests. A duplicate or a fix found is a `check`. Verdict bodies come from a second query, only for issues a triage box holds or with no status and a new comment by the owner or the bot. | Triage verdict |
 | `finished` | Archives a worker whose PR merged or closed, or whose issue closed with no open PR. Closes an issue its PR merged without closing, naming the PR. An issue still open with another PR of ours on it, or after a `Part of` PR, is a `check`, not a retire. | A PR merges; A finished worker |
 | `stuck-drafts` | Wakes the box of a draft whose checks all finished (asleep, or idle at its prompt) with the CI-done nudge. A `blocked`/`needs-input` draft still for 2 hours is a `check`. | An event for a sleeping worker's PR or ADR |
 | `conflict` | Wakes the worker of a green, out-of-draft PR that conflicts, to rebase; never an ADR PR the owner hasn't approved. Once per head and base. | A PR conflicts with its base; An ADR PR is green |
@@ -86,11 +94,10 @@ flake first, then the release milestone, then priority, then newest), then
 `status/ready` by `docs/labels.md` Next up (focus, blockers: `type/flake`
 and release-validation findings, the release milestone and `alsoIn`, the
 next release, the rest; each by priority, then oldest), then the untriaged
-backlog (filed before 2026-11-04). It skips issues a live box holds, issues
-outside `pausedExcept`, and triage at `triageMax`. The skill: `triage-issue`
+backlog (filed before 2026-11-04). It skips `tracking` issues, issues a live box
+holds, issues outside `pausedExcept`, and triage at `triageMax`. The skill: `triage-issue`
 untriaged; `deliver-issue` with the fast-track prompt for `adr-fast-track`;
-`propose-adr` when the triage verdict's `**Next:**` (read as
-`scripts/apply-triage` reads it) or `type/adr` leaves a design question that
+`propose-adr` when the triage verdict's `**Next:**` (`src/triage.ts`) or `type/adr` leaves a design question that
 no merged ADR PR (`Part of #N`, touching `docs/adr/`) covers, skipping one
 whose ADR PR is still open; otherwise `deliver-issue`.
 
@@ -98,7 +105,7 @@ whose ADR PR is still open; otherwise `deliver-issue`.
 
 Every command computes a list of typed actions first (`src/plan.ts`):
 `label`, `comment`, `closeIssue`, `retireBox`, `wakeBox`, `startBox`,
-`launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
+`sendSnapshot` (Norm's one line, built by the executor), `launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
 `manager-chat` to relay). Each prints one line: what, why, and the gates.md
 row. `--apply` executes them in order.
 
@@ -109,7 +116,10 @@ The owner's gates are types and a guard:
 - `enforceGates` refuses, whatever a rule computed: any start while
   `workers.stopped`; a worker wake or launch outside `pausedExcept` while
   `workers.paused`; a launch past `workers.max` or `workers.triageMax`;
-  waking or retiring the owner's own boxes; retiring a long-lived box.
+  waking or retiring the owner's own boxes; retiring a long-lived box;
+  waking Norm (only `sendSnapshot` reaches it, and goes nowhere else). A
+  `wakeBox` of a box already running (`factory wake`) isn't held by a
+  pause: it starts nothing.
   Refused actions print as `refused`.
 - One wake per box per run (the first rule's), and none for a box being
   retired.

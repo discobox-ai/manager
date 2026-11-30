@@ -96,6 +96,7 @@ export function issue(over: Partial<OpenIssue> = {}): OpenIssue {
     author: OWNER,
     labels: [],
     comments: [],
+    labelEvents: [],
     ...over,
   }
 }
@@ -103,6 +104,7 @@ export function issue(over: Partial<OpenIssue> = {}): OpenIssue {
 export function repoState(over: Partial<RepoState> = {}): RepoState {
   return {
     name: APP,
+    labels: [],
     noCI: false,
     baseHead: 'base000',
     prs: [],
@@ -195,6 +197,16 @@ export class FakeDiscobox implements Discobox {
   }
   screen() {
     return Promise.resolve(this.screenText)
+  }
+  cp(srcs: string[], dest: string, opts: { recursive?: boolean } = {}) {
+    this.calls.push(['cp', srcs, dest, !!opts.recursive])
+    return Promise.resolve()
+  }
+  /** What exec answers, by box id. */
+  execOut: Record<string, string> = {}
+  exec(id: string, argv: string[]) {
+    this.calls.push(['exec', id, ...argv])
+    return Promise.resolve(this.execOut[id] ?? '')
   }
 }
 

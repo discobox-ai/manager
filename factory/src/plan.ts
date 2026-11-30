@@ -52,9 +52,23 @@ export type Action = Base &
       }
     | { kind: 'retireBox'; box: BoxRef }
     /** Start the box if it sleeps, wait for its prompt, type one line. */
-    | { kind: 'wakeBox'; box: BoxRef; line: string; once?: string; longLived?: boolean }
+    | {
+        kind: 'wakeBox'
+        box: BoxRef
+        line: string
+        once?: string
+        longLived?: boolean
+        /** Running already: the wake starts nothing, so a pause doesn't hold it. */
+        running?: boolean
+      }
     /** Start a box and type nothing (Norm: only snapshots are ever typed into it). */
     | { kind: 'startBox'; box: BoxRef; longLived: true }
+    /**
+     * Copy a snapshot into Norm's inbox and type its one line, the only
+     * thing ever typed into Norm (long-lived.md: its posting rules are the
+     * owner's). The line is built from these fields, never given.
+     */
+    | { kind: 'sendSnapshot'; box: BoxRef; local: string; stamp: string; word: SnapshotWord }
     /** A worker launch. No heartbeat rule emits one (`factory launch` launches); the guard covers it. */
     | { kind: 'launch'; job: string; repo: string; issue: number }
     /** For the loop to judge: printed, never executed. */
@@ -64,6 +78,18 @@ export type Action = Base &
   )
 
 export type Kind = Action['kind']
+
+export type SnapshotWord = 'New snapshot' | 'Status update'
+
+/** Norm's inbox file for a stamp (`20261130T1737Z`), under its home. */
+export const snapshotPath = (stamp: string): string => {
+  if (!/^\d{8}T\d{4}Z$/.test(stamp)) throw new Error(`not a snapshot stamp: ${stamp}`)
+  return `norm/inbox/${stamp}.md`
+}
+
+/** The one line typed into Norm's box. */
+export const snapshotLine = (word: SnapshotWord, stamp: string): string =>
+  `${word}: ~/${snapshotPath(stamp)}`
 
 /** `discobox#12` for an issue or PR, the form the owner reads (CLAUDE.md). */
 export const ref = (repo: string, n: number | string): string => `${repo.split('/').pop()}#${n}`
@@ -91,6 +117,9 @@ export function describe(a: Action): string {
       break
     case 'startBox':
       what = `start ${boxName(a.box)} (${a.box.job})`
+      break
+    case 'sendSnapshot':
+      what = `send ${boxName(a.box)} (${a.box.job}) ${a.local} and type ${JSON.stringify(snapshotLine(a.word, a.stamp))}`
       break
     case 'launch':
       what = `launch ${a.job} for ${ref(a.repo, a.issue)}`
@@ -120,7 +149,7 @@ const OWNER: readonly string[] = OWNER_JOBS
 const LONG_LIVED: readonly string[] = [...LONG_LIVED_JOBS, NORM_JOB]
 
 const startsBoxes = (a: Action): boolean =>
-  a.kind === 'wakeBox' || a.kind === 'startBox' || a.kind === 'launch'
+  a.kind === 'wakeBox' || a.kind === 'startBox' || a.kind === 'launch' || a.kind === 'sendSnapshot'
 
 /**
  * The backstop under every rule: refuses what the owner's switches and the
@@ -145,6 +174,16 @@ export function enforceGates(
       no(`${a.box.job} is the owner's own box: only the owner starts or retires it`)
       continue
     }
+    if (a.kind === 'wakeBox' && a.box.job === NORM_JOB) {
+      no(
+        "only snapshots are typed into Norm's box: its posting rules are the owner's (long-lived.md)",
+      )
+      continue
+    }
+    if (a.kind === 'sendSnapshot' && a.box.job !== NORM_JOB) {
+      no('a snapshot goes only to the Norm box (job=norm)')
+      continue
+    }
     if (a.kind === 'retireBox' && LONG_LIVED.includes(a.box.job)) {
       no('a long-lived box is never retired (workers, long-lived.md)')
       continue
@@ -157,11 +196,11 @@ export function enforceGates(
       const issue =
         a.kind === 'launch'
           ? a.issue
-          : a.kind === 'wakeBox' && !a.longLived
+          : a.kind === 'wakeBox' && !a.longLived && !a.running
             ? Number(a.box.issue)
             : NaN
       if (
-        (a.kind === 'launch' || (a.kind === 'wakeBox' && !a.longLived)) &&
+        (a.kind === 'launch' || (a.kind === 'wakeBox' && !a.longLived && !a.running)) &&
         !w.pausedExcept.includes(issue)
       ) {
         no('workers.paused: only pausedExcept issues are worked')
@@ -196,7 +235,7 @@ export function dedupe(actions: Action[]): Action[] {
   const woken = new Set<string>()
   const seen = new Set<string>()
   return actions.filter((a) => {
-    if (a.kind !== 'wakeBox' && a.kind !== 'startBox') {
+    if (a.kind !== 'wakeBox' && a.kind !== 'startBox' && a.kind !== 'sendSnapshot') {
       // The same act twice (two boxes on one issue): once.
       const key = describe({ ...a, why: '', rule: '' })
       if (seen.has(key)) return false
@@ -241,6 +280,11 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
       return
     case 'startBox':
       return deps.dbx.start(a.box.id)
+    case 'sendSnapshot':
+      await deps.dbx.cp([a.local], `${a.box.id}:${snapshotPath(a.stamp)}`)
+      await deps.dbx.send(a.box.id, snapshotLine(a.word, a.stamp))
+      await deps.dbx.sendKey(a.box.id, 'Enter')
+      return
     case 'launch':
       throw new Error('the heartbeat launches nothing: `scripts/factory launch` does')
     case 'flag':
@@ -265,4 +309,32 @@ export async function executeAll(actions: Action[], deps: Deps): Promise<Failure
     }
   }
   return failures
+}
+
+/**
+ * A command's plan, carried out: the gates guard, one line per action (and
+ * per refusal), then, with --apply, each action in order. Returns the
+ * failures, printed as FAILED lines by the caller's printErr.
+ */
+export async function carryOut(
+  actions: Action[],
+  opts: {
+    guard: GuardContext
+    apply: boolean
+    deps: Deps
+    print: (line: string) => void
+    printErr: (line: string) => void
+  },
+): Promise<{ kept: Action[]; refused: Refusal[]; failures: Failure[] }> {
+  const { kept, refused } = enforceGates(dedupe(actions), opts.guard)
+  for (const a of kept) opts.print(describe(a))
+  for (const r of refused) opts.print(`refused ${describe(r.action)}: ${r.reason}`)
+  if (!opts.apply) {
+    if (kept.some((a) => a.kind !== 'flag' && a.kind !== 'tellOwner'))
+      opts.printErr('(dry run: --apply acts on the lines above)')
+    return { kept, refused, failures: [] }
+  }
+  const failures = await executeAll(kept, opts.deps)
+  for (const f of failures) opts.printErr(`FAILED ${describe(f.action)}: ${f.error}`)
+  return { kept, refused, failures }
 }

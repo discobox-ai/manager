@@ -1,0 +1,11 @@
+● Running the package's tests.
+
+● Bash(go test ./internal/pools/...)
+  ⎿  Running…
+
+✶ Testing… (2m 03s · ↓ 1.2k tokens · esc to interrupt)
+
+────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

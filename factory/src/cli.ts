@@ -14,7 +14,16 @@ import { RULES } from './rules/index.ts'
 import { startActions } from './rules/longlived.ts'
 import { FileWakeLog } from './state.ts'
 import { readParked, readWorld } from './world.ts'
-import type { GitHub } from './github.ts'
+import { noGitHub } from './github.ts'
+import { triageApply } from './commands/triage.ts'
+import { buildSnapshot, normSend, stateFiles } from './commands/norm.ts'
+import { labelRepos, syncLabels } from './commands/labels.ts'
+import { QUEUE_USAGE, QueueFile, queueCommand } from './queue.ts'
+import { wakeCommand } from './commands/wake.ts'
+import { refreshSkills } from './commands/refresh-skills.ts'
+import { repoRoot } from './config.ts'
+import { runOk } from './exec.ts'
+import { join } from 'node:path'
 
 const USAGE = `usage: factory <command> [--apply]
 
@@ -27,19 +36,29 @@ const USAGE = `usage: factory <command> [--apply]
   start-boxes [--apply]
       start the long-lived boxes that are down, one at a time, and re-arm
       them; skips held boxes, and Norm while it sleeps (start §3c).
+  triage apply <repo> <n> [--apply]
+      apply one issue's last triage verdict by hand (the heartbeat's
+      triage-verdict rule does it on its own), and retire its triage box.
+  norm send [--apply]
+      Norm's snapshot: hourly at :35-:49, otherwise only when it changed;
+      nothing 01:00-16:00 UTC (workers, long-lived.md).
+  norm snapshot [--since ISO]
+      print the snapshot Markdown (default: the last hour). Read-only.
+  labels [--apply] (--all | <repo>...)
+      create or update the label set (docs/labels.md) as the owner.
+  queue add|list|done|drop ...
+      the loop's to-do list (start-loop, The to-do list):
+${QUEUE_USAGE.replace(/^factory /gm, '        ')}
+  wake <box> <text> [--apply]
+      start a box if it sleeps, wait for its prompt, type one line; refuses
+      the owner's boxes, Norm, and a box with a dialog open.
+  refresh-skills [--apply] [<box>...]
+      copy worker-skills/ into running long-lived boxes (or those named).
   launch ... [--apply]
       start one worker box (workers, Launch); a dry run unless --apply:
 ${LAUNCH_USAGE.replace(/^/gm, '      ')}
 
 A dry run prints one line per action; nothing to do prints nothing.`
-
-const noGitHub: GitHub = {
-  readRepo: () => Promise.reject(new Error('not read')),
-  addLabels: () => Promise.reject(new Error('no GitHub here')),
-  removeLabel: () => Promise.reject(new Error('no GitHub here')),
-  comment: () => Promise.reject(new Error('no GitHub here')),
-  closeIssue: () => Promise.reject(new Error('no GitHub here')),
-}
 
 async function launchCommand(argv: string[]): Promise<number> {
   let parsed: ReturnType<typeof parseLaunchArgv>
@@ -72,14 +91,43 @@ async function launchCommand(argv: string[]): Promise<number> {
   }
 }
 
+const print = (l: string): void => console.log(l)
+const printErr = (l: string): void => console.error(l)
+
+/** `--apply` taken out of an argv whose other words are positional (texts may start with -). */
+function takeApply(argv: string[]): { apply: boolean; rest: string[] } {
+  return { apply: argv.includes('--apply'), rest: argv.filter((a) => a !== '--apply') }
+}
+
 async function main(argv: string[]): Promise<number> {
   if (argv[0] === 'launch') return launchCommand(argv.slice(1))
+  if (argv[0] === 'queue')
+    return queueCommand(argv.slice(1), new QueueFile(), new Date(), print, printErr)
+  if (argv[0] === 'wake') {
+    const { apply, rest } = takeApply(argv.slice(1))
+    const [boxArg, ...words] = rest
+    if (!boxArg || words.length === 0) {
+      printErr('usage: factory wake <box> <text> [--apply]')
+      return 2
+    }
+    return wakeCommand({
+      config: loadConfig(),
+      dbx: new CliDiscobox(),
+      boxArg,
+      line: words.join(' '),
+      apply,
+      print,
+      printErr,
+    })
+  }
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
     options: {
       apply: { type: 'boolean', default: false },
       only: { type: 'string' },
+      all: { type: 'boolean', default: false },
+      since: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   })
@@ -141,6 +189,74 @@ async function main(argv: string[]): Promise<number> {
       for (const f of failures) console.error(`FAILED ${describe(f.action)}: ${f.error}`)
       return failures.length > 0 ? 1 : 0
     }
+    case 'triage': {
+      const [, sub, repo, n] = positionals
+      if (sub !== 'apply' || !repo || !Number.isInteger(Number(n))) {
+        printErr('usage: factory triage apply <repo> <n> [--apply]')
+        return 2
+      }
+      return triageApply(
+        { config, gh: new FetchGitHub(await token()), dbx, wakes, print, printErr },
+        repo,
+        Number(n),
+        values.apply,
+      )
+    }
+    case 'norm': {
+      const sub = positionals[1]
+      const gh = new FetchGitHub(await token())
+      if (sub === 'snapshot') {
+        const now = new Date()
+        const since =
+          values.since ?? new Date(now.getTime() - 3600_000).toISOString().slice(0, 19) + 'Z'
+        process.stdout.write(
+          await buildSnapshot({ config, gh, boxes: await dbx.list(), since, now }),
+        )
+        return 0
+      }
+      if (sub !== 'send') {
+        printErr('usage: factory norm send [--apply] | factory norm snapshot [--since ISO]')
+        return 2
+      }
+      return normSend({
+        config,
+        gh,
+        dbx,
+        files: stateFiles(),
+        now: new Date(),
+        apply: values.apply,
+        print,
+        printErr,
+      })
+    }
+    case 'labels': {
+      const repos = labelRepos(config, positionals.slice(1), values.all)
+      if (repos.length === 0) {
+        printErr('usage: factory labels [--apply] (--all | OWNER/REPO...)')
+        return 2
+      }
+      return syncLabels({
+        gh: new FetchGitHub(await token()),
+        repos,
+        apply: values.apply,
+        print,
+        printErr,
+      })
+    }
+    case 'refresh-skills':
+      return refreshSkills({
+        dbx,
+        skillsDir: join(repoRoot, 'worker-skills'),
+        dirty: () =>
+          runOk(['git', 'status', '--porcelain', 'worker-skills'], {
+            cwd: repoRoot,
+            timeoutMs: 30_000,
+          }),
+        ids: positionals.slice(1),
+        apply: values.apply,
+        print,
+        printErr,
+      })
     default:
       console.error(`unknown command ${cmd}\n\n${USAGE}`)
       return 2

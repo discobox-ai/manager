@@ -1,35 +1,128 @@
 {
   "data": {
     "repository": {
+      "labels": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        },
+        "nodes": [
+          {
+            "name": "status/triaged"
+          },
+          {
+            "name": "status/needs-decision"
+          },
+          {
+            "name": "status/needs-input"
+          },
+          {
+            "name": "status/ready"
+          },
+          {
+            "name": "status/in-progress"
+          },
+          {
+            "name": "status/in-review"
+          },
+          {
+            "name": "status/blocked"
+          },
+          {
+            "name": "status/paused"
+          },
+          {
+            "name": "status/waiting-external"
+          },
+          {
+            "name": "type/bug"
+          },
+          {
+            "name": "type/feature"
+          },
+          {
+            "name": "type/adr"
+          },
+          {
+            "name": "type/flake"
+          },
+          {
+            "name": "type/chore"
+          },
+          {
+            "name": "priority/critical"
+          },
+          {
+            "name": "priority/high"
+          },
+          {
+            "name": "priority/medium"
+          },
+          {
+            "name": "priority/low"
+          },
+          {
+            "name": "area/server"
+          },
+          {
+            "name": "adr-fast-track"
+          }
+        ]
+      },
       "defaultBranchRef": {
         "target": {
           "oid": "basehead0000000000000000000000000000000000",
-          "statusCheckRollup": { "state": "SUCCESS" }
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          }
         }
       },
       "pullRequests": {
-        "pageInfo": { "hasNextPage": false },
+        "pageInfo": {
+          "hasNextPage": false
+        },
         "nodes": [
           {
             "number": 20,
             "title": "A draft whose checks finished",
             "body": "Closes #10",
-            "author": { "login": "the-bot" },
+            "author": {
+              "login": "the-bot"
+            },
             "isDraft": true,
             "headRefOid": "aaaaaaa000000000000000000000000000000000",
             "baseRefName": "main",
             "mergeable": "MERGEABLE",
             "changedFiles": 2,
             "updatedAt": "2026-11-29T09:00:00Z",
-            "labels": { "nodes": [{ "name": "status/in-progress" }] },
-            "files": { "nodes": [{ "path": "src/a.go" }, { "path": "src/a_test.go" }] },
-            "comments": { "nodes": [] },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/in-progress"
+                }
+              ]
+            },
+            "files": {
+              "nodes": [
+                {
+                  "path": "src/a.go"
+                },
+                {
+                  "path": "src/a_test.go"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            },
             "commits": {
               "nodes": [
                 {
                   "commit": {
                     "committedDate": "2026-11-29T08:00:00Z",
-                    "statusCheckRollup": { "state": "SUCCESS" }
+                    "statusCheckRollup": {
+                      "state": "SUCCESS"
+                    }
                   }
                 }
               ]
@@ -39,35 +132,59 @@
                 {
                   "number": 10,
                   "state": "OPEN",
-                  "labels": { "nodes": [{ "name": "status/in-progress" }] }
+                  "labels": {
+                    "nodes": [
+                      {
+                        "name": "status/in-progress"
+                      }
+                    ]
+                  }
                 }
               ]
             },
-            "timelineItems": { "nodes": [] },
-            "latestOpinionatedReviews": { "nodes": [] }
+            "timelineItems": {
+              "nodes": []
+            },
+            "latestOpinionatedReviews": {
+              "nodes": []
+            }
           },
           {
             "number": 30,
             "title": "Green, checked, not yet labelled",
             "body": "Closes #14",
-            "author": { "login": "the-bot" },
+            "author": {
+              "login": "the-bot"
+            },
             "isDraft": false,
             "headRefOid": "bbbbbbb000000000000000000000000000000000",
             "baseRefName": "main",
             "mergeable": "MERGEABLE",
             "changedFiles": 3,
             "updatedAt": "2026-11-29T09:00:00Z",
-            "labels": { "nodes": [] },
-            "files": { "nodes": [{ "path": "src/b.go" }] },
+            "labels": {
+              "nodes": []
+            },
+            "files": {
+              "nodes": [
+                {
+                  "path": "src/b.go"
+                }
+              ]
+            },
             "comments": {
               "nodes": [
                 {
-                  "author": { "login": "someone-else" },
+                  "author": {
+                    "login": "someone-else"
+                  },
                   "createdAt": "2026-11-29T08:30:00Z",
                   "body": "**Process check** at `bbbbbbb` (typed by hand)"
                 },
                 {
-                  "author": { "login": "the-bot" },
+                  "author": {
+                    "login": "the-bot"
+                  },
                   "createdAt": "2026-11-29T08:40:00Z",
                   "body": "**Process check** at `bbbbbbb`: everything holds."
                 }
@@ -78,108 +195,289 @@
                 {
                   "commit": {
                     "committedDate": "2026-11-29T08:00:00Z",
-                    "statusCheckRollup": { "state": "SUCCESS" }
+                    "statusCheckRollup": {
+                      "state": "SUCCESS"
+                    }
                   }
                 }
               ]
             },
             "closingIssuesReferences": {
-              "nodes": [{ "number": 14, "state": "OPEN", "labels": { "nodes": [] } }]
+              "nodes": [
+                {
+                  "number": 14,
+                  "state": "OPEN",
+                  "labels": {
+                    "nodes": []
+                  }
+                }
+              ]
             },
-            "timelineItems": { "nodes": [] },
-            "latestOpinionatedReviews": { "nodes": [] }
+            "timelineItems": {
+              "nodes": []
+            },
+            "latestOpinionatedReviews": {
+              "nodes": []
+            }
           },
           {
             "number": 31,
             "title": "ADR: an ADR PR with a conflict",
             "body": "Part of #15",
-            "author": { "login": "the-bot" },
+            "author": {
+              "login": "the-bot"
+            },
             "isDraft": false,
             "headRefOid": "ccccccc000000000000000000000000000000000",
             "baseRefName": "main",
             "mergeable": "CONFLICTING",
             "changedFiles": 2,
             "updatedAt": "2026-11-29T09:00:00Z",
-            "labels": { "nodes": [] },
-            "files": {
-              "nodes": [{ "path": "docs/adr/0009-a-thing.md" }, { "path": "docs/adr/README.md" }]
+            "labels": {
+              "nodes": []
             },
-            "comments": { "nodes": [] },
+            "files": {
+              "nodes": [
+                {
+                  "path": "docs/adr/0009-a-thing.md"
+                },
+                {
+                  "path": "docs/adr/README.md"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            },
             "commits": {
               "nodes": [
                 {
                   "commit": {
                     "committedDate": "2026-11-29T08:00:00Z",
-                    "statusCheckRollup": { "state": "SUCCESS" }
+                    "statusCheckRollup": {
+                      "state": "SUCCESS"
+                    }
                   }
                 }
               ]
             },
-            "closingIssuesReferences": { "nodes": [] },
-            "timelineItems": { "nodes": [] },
-            "latestOpinionatedReviews": { "nodes": [] }
+            "closingIssuesReferences": {
+              "nodes": []
+            },
+            "timelineItems": {
+              "nodes": []
+            },
+            "latestOpinionatedReviews": {
+              "nodes": []
+            }
           }
         ]
       },
       "issues": {
-        "pageInfo": { "hasNextPage": false, "endCursor": null },
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        },
         "nodes": [
           {
             "number": 10,
             "title": "Draft work",
-            "author": { "login": "the-owner" },
-            "labels": { "nodes": [{ "name": "status/in-progress" }] },
+            "author": {
+              "login": "the-owner"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/in-progress"
+                }
+              ]
+            },
             "comments": {
-              "nodes": [{ "createdAt": "2026-11-28T10:00:00Z", "author": { "login": "the-bot" } }]
+              "nodes": [
+                {
+                  "createdAt": "2026-11-28T10:00:00Z",
+                  "author": {
+                    "login": "the-bot"
+                  }
+                }
+              ]
             }
           },
           {
             "number": 11,
             "title": "Merged without closing",
-            "author": { "login": "the-owner" },
-            "labels": { "nodes": [{ "name": "status/in-progress" }] },
-            "comments": { "nodes": [] }
+            "author": {
+              "login": "the-owner"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/in-progress"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            }
           },
           {
             "number": 12,
             "title": "Being worked",
-            "author": { "login": "the-owner" },
-            "labels": { "nodes": [{ "name": "status/in-progress" }] },
-            "comments": { "nodes": [] }
+            "author": {
+              "login": "the-owner"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/in-progress"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            }
           },
           {
             "number": 13,
             "title": "Lost its box",
-            "author": { "login": "the-owner" },
-            "labels": { "nodes": [{ "name": "status/in-progress" }] },
-            "comments": { "nodes": [] }
+            "author": {
+              "login": "the-owner"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/in-progress"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            }
           },
           {
             "number": 14,
             "title": "In review",
-            "author": { "login": "the-owner" },
-            "labels": { "nodes": [{ "name": "status/in-review" }] },
-            "comments": { "nodes": [] }
+            "author": {
+              "login": "the-owner"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/in-review"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            }
           },
           {
             "number": 15,
             "title": "Needs an ADR",
-            "author": { "login": "the-owner" },
-            "labels": { "nodes": [{ "name": "status/blocked" }] },
-            "comments": { "nodes": [] }
+            "author": {
+              "login": "the-owner"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/blocked"
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            }
           },
           {
             "number": 40,
             "title": "Crashes on my machine",
-            "author": { "login": "a-reporter" },
-            "labels": { "nodes": [{ "name": "status/waiting-external" }] },
+            "author": {
+              "login": "a-reporter"
+            },
+            "labels": {
+              "nodes": [
+                {
+                  "name": "status/waiting-external"
+                }
+              ]
+            },
             "comments": {
-              "nodes": [{ "createdAt": "2026-10-10T10:00:00Z", "author": { "login": "the-bot" } }]
+              "nodes": [
+                {
+                  "createdAt": "2026-10-10T10:00:00Z",
+                  "author": {
+                    "login": "the-bot"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "number": 42,
+            "title": "Triaged, verdict not yet applied",
+            "author": {
+              "login": "a-reporter"
+            },
+            "labels": {
+              "nodes": []
+            },
+            "comments": {
+              "nodes": [
+                {
+                  "createdAt": "2026-11-29T10:00:00Z",
+                  "author": {
+                    "login": "the-bot"
+                  }
+                }
+              ]
+            },
+            "timelineItems": {
+              "nodes": []
+            }
+          },
+          {
+            "number": 43,
+            "title": "Back from waiting-external",
+            "author": {
+              "login": "a-reporter"
+            },
+            "labels": {
+              "nodes": []
+            },
+            "comments": {
+              "nodes": [
+                {
+                  "createdAt": "2026-11-20T10:00:00Z",
+                  "author": {
+                    "login": "the-bot"
+                  }
+                },
+                {
+                  "createdAt": "2026-11-29T10:00:00Z",
+                  "author": {
+                    "login": "a-reporter"
+                  }
+                }
+              ]
+            },
+            "timelineItems": {
+              "nodes": [
+                {
+                  "createdAt": "2026-11-21T10:00:00Z",
+                  "label": {
+                    "name": "status/waiting-external"
+                  }
+                }
+              ]
             }
           }
         ]
       },
-      "n11": { "__typename": "Issue", "number": 11, "state": "OPEN" },
+      "n11": {
+        "__typename": "Issue",
+        "number": 11,
+        "state": "OPEN"
+      },
       "n21": {
         "__typename": "PullRequest",
         "number": 21,
@@ -191,12 +489,16 @@
       "nodes": [
         {
           "number": 40,
-          "author": { "login": "a-reporter" },
+          "author": {
+            "login": "a-reporter"
+          },
           "timelineItems": {
             "nodes": [
               {
                 "createdAt": "2026-10-10T10:00:00Z",
-                "label": { "name": "status/waiting-external" }
+                "label": {
+                  "name": "status/waiting-external"
+                }
               }
             ]
           },
@@ -204,7 +506,9 @@
             "nodes": [
               {
                 "createdAt": "2026-10-10T09:59:00Z",
-                "author": { "login": "the-bot" },
+                "author": {
+                  "login": "the-bot"
+                },
                 "body": "@a-reporter, could you share the log?"
               }
             ]

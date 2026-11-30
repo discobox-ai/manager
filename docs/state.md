@@ -17,7 +17,7 @@ manager, rebuilds where everything stands from three places:
 
 On the box, in `~/.local/state/discobox-manager/`:
 
-- `queue.jsonl` (`scripts/queue`) is the one thing here that is **not** a
+- `queue.jsonl` (`scripts/factory queue`) is the one thing here that is **not** a
   cache: the loop's to-do list of instructions and holds that GitHub doesn't
   record. Keep it; don't rebuild it from memory.
 - `paused-boxes.json` lists the boxes a pause stopped, to start again

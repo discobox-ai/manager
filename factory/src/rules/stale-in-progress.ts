@@ -12,6 +12,7 @@
 //
 // A live box is one not archived. Only boxes tagged with a repo, an issue
 // and a job count. Closed issues' boxes are the finished rule's.
+import { TRACKING } from '../labels.ts'
 import { GATES } from '../gates.ts'
 import type { Box } from '../discobox.ts'
 import type { Action } from '../plan.ts'
@@ -40,14 +41,17 @@ function run(w: World): Action[] {
       const status = statusOf(i.labels)
       const all = byIssue.get(`${repo.name}#${i.number}`) ?? []
       const live = all.filter(isLive)
-      if (status.length === 0 && live.length === 0) {
+      // A tracking issue (a release status issue, an epic) gets no worker.
+      const tracking = i.labels.includes(TRACKING)
+      // A verdict waiting to be applied is the triage-verdict rule's.
+      if (status.length === 0 && live.length === 0 && !tracking && !i.verdict) {
         flag(
           name,
           `untriaged, no box: start triage with scripts/factory launch next (${i.title})`,
           'no status label',
           GATES.newIssue,
         )
-      } else if (status.includes('status/ready') && live.length === 0) {
+      } else if (status.includes('status/ready') && live.length === 0 && !tracking) {
         flag(
           name,
           `ready, no box: start its worker with scripts/factory launch next (${i.title})`,
@@ -63,7 +67,7 @@ function run(w: World): Action[] {
       ) {
         flag(
           name,
-          `in progress with ${all.length ? 'only an archived box' : 'no box ever'}: relaunch its job, or put it back to status/ready and say why (platform workers' jobs hold no box: check scripts/queue first)`,
+          `in progress with ${all.length ? 'only an archived box' : 'no box ever'}: relaunch its job, or put it back to status/ready and say why (platform workers' jobs hold no box: check scripts/factory queue list first)`,
           'in progress means a box',
           GATES.inProgressNoBox,
         )

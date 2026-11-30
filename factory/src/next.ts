@@ -6,21 +6,13 @@ import type { Config } from './config.ts'
 import type { Box } from './discobox.ts'
 import type { IssueDetail, Queue, QueueIssue } from './github.ts'
 import { fastTrackPrompt } from './launch.ts'
+import { STATUS_LABELS, TRACKING, TYPE_LABELS } from './labels.ts'
+import { lastVerdict, nextOf, triageAction } from './triage.ts'
 import { isLive } from './world.ts'
 
-/** The labels that make a repository migrated (docs/labels.md, Migration). */
-export const STATUS_LABELS = [
-  'status/triaged',
-  'status/needs-decision',
-  'status/needs-input',
-  'status/ready',
-  'status/in-progress',
-  'status/in-review',
-  'status/blocked',
-  'status/waiting-external',
-  'status/paused',
-]
-export const TYPE_LABELS = ['type/bug', 'type/feature', 'type/adr', 'type/flake', 'type/chore']
+export { STATUS_LABELS, TYPE_LABELS } from './labels.ts'
+export { triageAction } from './triage.ts'
+export type { TriageAction } from './triage.ts'
 
 export const missingLabels = (q: Queue): string[] =>
   [...STATUS_LABELS, ...TYPE_LABELS].filter((l) => !q.labels.includes(l))
@@ -96,13 +88,16 @@ const status = (i: QueueIssue): string[] => i.labels.filter((l) => l.startsWith(
  * 3. The untriaged backlog (filed before 2026-11-04), in triage's order.
  *
  * Only migrated repositories' untriaged issues; `Flaky: ` issues skip
- * triage (they're labelled ready by hand, github skill).
+ * triage (they're labelled ready by hand, github skill). A `tracking`
+ * issue (a release status issue, an epic) is never picked.
  */
 export function rank(queues: Queue[], c: Config): Candidate[] {
   const out: Candidate[] = []
   for (const q of queues) {
     const migrated = missingLabels(q).length === 0
     for (const i of q.issues) {
+      // An umbrella issue: no worker can deliver it (owner, 2026-11-30).
+      if (i.labels.includes(TRACKING)) continue
       const st = status(i)
       const prio = priorityRank(i.labels)
       const age = Date.parse(i.createdAt) || 0
@@ -158,51 +153,10 @@ export function blocked(
 
 export type Route = { skill: string; prompt?: string; why: string } | { skip: string }
 
-/** The triage verdict's `**Next:**` line, lowercased (scripts/apply-triage read it the same way). */
+/** The last triage verdict's `**Next:**` line, lowercased. */
 export function verdictNext(d: IssueDetail): string | undefined {
-  const verdict = d.comments.filter((c) => c.body.startsWith('**Triage')).at(-1)
-  if (!verdict) return undefined
-  const line = verdict.body.split('\n').find((l) => l.startsWith('**Next'))
-  return line
-    ?.toLowerCase()
-    .replace(/\*\*/g, '')
-    .replace(/^next:\s*/, '')
-    .trim()
-}
-
-export type TriageAction =
-  | 'owner'
-  | 'reporter'
-  | 'platform'
-  | 'adr'
-  | 'blocked'
-  | 'deliver'
-  | 'review'
-
-/**
- * What a verdict's `Next` asks for, first match wins: scripts/apply-triage's
- * case statement, which set the issue's status from it. `adr` is a design
- * question open (gates.md: it gets an ADR first).
- */
-export function triageAction(next: string): TriageAction {
-  const n = next.toLowerCase()
-  const starts = (...p: string[]) => p.some((x) => n.startsWith(x))
-  const has = (...p: string[]) => p.some((x) => n.includes(x))
-  if (starts('needs a decision')) return 'owner'
-  if (starts('needs the ', 'needs a reply', 'needs more')) return 'reporter'
-  if (starts('needs a windows', 'needs a mac')) return 'platform'
-  if (starts('ready to deliver, needs a design', 'needs an adr', 'needs a design')) return 'adr'
-  if (
-    (starts('ready to deliver (') && has('after')) ||
-    (starts('ready to deliver') && has('after #'))
-  )
-    return 'blocked'
-  if (starts('ready to deliver')) return 'deliver'
-  if (has('adr', 'design first')) return 'adr'
-  if (has('decision', 'decide')) return 'owner'
-  if (has('after #', 'blocked', 'waits on', 'once #')) return 'blocked'
-  if (has('ready to deliver')) return 'deliver'
-  return 'review'
+  const v = lastVerdict(d.comments)
+  return v ? nextOf(v.body) : undefined
 }
 
 const ADR_PATH = /(^|\/)docs\/adr\//

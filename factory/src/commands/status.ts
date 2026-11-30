@@ -4,7 +4,7 @@
 import { statfsSync } from 'node:fs'
 import { availableParallelism, loadavg } from 'node:os'
 import type { Config } from '../config.ts'
-import { repoRoot } from '../config.ts'
+import { QueueFile } from '../queue.ts'
 import type { Box } from '../discobox.ts'
 import { run } from '../exec.ts'
 import { normAsleep } from '../rules/longlived.ts'
@@ -25,9 +25,12 @@ export async function readHost(): Promise<Host> {
   const agents = await run(['claude', 'agents', '--json'], { timeoutMs: 30_000 }).catch(
     () => undefined,
   )
-  const queue = await run([`${repoRoot}/scripts/queue`, 'list'], { timeoutMs: 30_000 }).catch(
-    () => undefined,
-  )
+  let queueOpen: number | undefined
+  try {
+    queueOpen = new QueueFile().read().filter((e) => e.status === 'open').length
+  } catch {
+    queueOpen = undefined
+  }
   const creds = await run(['discobox-access', 'list'], { timeoutMs: 30_000 }).catch(() => undefined)
   let parsed: Host['agents']
   try {
@@ -40,10 +43,7 @@ export async function readHost(): Promise<Host> {
     cpus: availableParallelism(),
     freeGiB: Math.floor((fs.bavail * fs.bsize) / 2 ** 30),
     agents: parsed,
-    queueOpen:
-      queue?.code === 0
-        ? queue.stdout.split('\n').filter((l) => l.startsWith('#')).length
-        : undefined,
+    queueOpen,
     credentials: (creds?.stdout ?? '')
       .split('\n')
       .filter((l) => /github-bot|archil|boxd|expires/.test(l))

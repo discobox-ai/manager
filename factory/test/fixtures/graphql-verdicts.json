@@ -1,0 +1,28 @@
+{
+  "data": {
+    "repository": {
+      "v42": {
+        "comments": {
+          "nodes": [
+            {
+              "body": "Looking at this now.",
+              "createdAt": "2026-11-29T09:00:00Z",
+              "lastEditedAt": null,
+              "author": {
+                "login": "the-bot"
+              }
+            },
+            {
+              "body": "**Triage:** type/bug \u00b7 area/server \u00b7 priority/medium \u00b7 size small\n\n**Reproduced** at `75d03587`.\n\n**Next:** ready to deliver",
+              "createdAt": "2026-11-29T10:00:00Z",
+              "lastEditedAt": "2026-11-29T10:30:00Z",
+              "author": {
+                "login": "the-bot"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

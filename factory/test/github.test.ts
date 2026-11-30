@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { FetchGitHub, lookupsFor, repoQuery } from '../src/github.ts'
-import { APP, box, fixtureRepo } from './helpers.ts'
+import {
+  FetchGitHub,
+  lookupsFor,
+  parseVerdicts,
+  repoQuery,
+  verdictCandidates,
+} from '../src/github.ts'
+import { APP, BOT, OWNER, box, fixtureRepo, readFixture } from './helpers.ts'
 
 test('a repository read parses PRs, issues, lookups and the waiting search', () => {
   const r = fixtureRepo(APP, 'graphql-app.json')
@@ -18,7 +24,8 @@ test('a repository read parses PRs, issues, lookups and the waiting search', () 
   assert.deepEqual(r.prs[0]?.closes, [
     { number: 10, state: 'OPEN', labels: ['status/in-progress'] },
   ])
-  assert.equal(r.issues.length, 7)
+  assert.equal(r.issues.length, 9)
+  assert.ok(r.labels.includes('status/ready'))
   assert.deepEqual(r.lookups.get(11), { kind: 'issue', number: 11, state: 'OPEN' })
   assert.equal(r.lookups.get(21)?.state, 'MERGED')
   assert.equal(r.waiting[0]?.labelEvents[0]?.label, 'status/waiting-external')
@@ -84,4 +91,37 @@ test('a failed write says why', async () => {
 
 test('no token fails at once', () => {
   assert.throws(() => new FetchGitHub(''), /GH_TOKEN is empty/)
+})
+
+test('verdicts are read only for issues that need them, in a second query', async () => {
+  const seen: string[] = []
+  const answers = [
+    JSON.parse(readFixture('graphql-app.json')),
+    JSON.parse(readFixture('graphql-verdicts.json')),
+  ]
+  globalThis.fetch = ((_url: string, init: RequestInit) => {
+    seen.push(JSON.parse(String(init.body)).query as string)
+    return Promise.resolve(new Response(JSON.stringify(answers.shift()), { status: 200 }))
+  }) as typeof fetch
+  const r = await new FetchGitHub('t').readRepo(APP, [], { issues: [], authors: [OWNER, BOT] })
+  // #42: no status, the bot commented. #43: the reporter's comment came after
+  // the bot's, which is older than its last status label: not read.
+  assert.equal(seen.length, 2)
+  assert.match(seen[1] ?? '', /v42: issue\(number:42\)/)
+  assert.doesNotMatch(seen[1] ?? '', /v43:/)
+  const i = r.issues.find((x) => x.number === 42)
+  assert.equal(i?.verdict?.editedAt, '2026-11-29T10:30:00Z')
+  assert.match(i?.verdict?.body ?? '', /^\*\*Triage:\*\*/)
+  assert.deepEqual(verdictCandidates(r.issues, { issues: [12], authors: [OWNER, BOT] }), [12, 42])
+})
+
+test('no verdict scope: one query', async () => {
+  const seen = stubFetch(200, JSON.parse(readFixture('graphql-app.json')))
+  await new FetchGitHub('t').readRepo(APP, [])
+  assert.equal(seen.length, 1)
+})
+
+test('parseVerdicts takes the last **Triage comment', () => {
+  const v = parseVerdicts(JSON.parse(readFixture('graphql-verdicts.json')).data)
+  assert.deepEqual([...v.keys()], [42])
 })

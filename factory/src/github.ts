@@ -43,7 +43,24 @@ export type OpenIssue = {
   labels: string[]
   /** The last ten comments, oldest first, without bodies. */
   comments: { author: string; at: string }[]
+  /** The last twenty labels put on it, oldest first. */
+  labelEvents: LabelEvent[]
+  /**
+   * The last triage verdict (`**Triage` comment), read only for the issues
+   * readRepo's VerdictScope picks: undefined otherwise, or when it has none.
+   */
+  verdict?: VerdictComment
 }
+
+/** A comment with its body and its last edit (a re-triage edits its verdict). */
+export type VerdictComment = { author: string; at: string; editedAt: string; body: string }
+
+/**
+ * Whose verdicts to read: the issues a live triage box holds, and any issue
+ * with no status label that one of these authors commented on since its
+ * last status label (a verdict its box didn't live to see applied).
+ */
+export type VerdictScope = { issues: number[]; authors: string[] }
 
 /** An issue or PR a box's tags point at, read by number whatever its state. */
 export type Lookup =
@@ -61,6 +78,8 @@ export type WaitingIssue = {
 
 export type RepoState = {
   name: string
+  /** Every label the repository has (is it migrated? does a verdict's label exist?). */
+  labels: string[]
   /** The default branch has no checks at all: its PRs count as green. */
   noCI: boolean
   baseHead: string
@@ -73,11 +92,20 @@ export type RepoState = {
 }
 
 export interface GitHub {
-  readRepo(repo: string, lookups: number[]): Promise<RepoState>
+  readRepo(repo: string, lookups: number[], verdicts?: VerdictScope): Promise<RepoState>
   addLabels(repo: string, number: number, labels: string[]): Promise<void>
   removeLabel(repo: string, number: number, label: string): Promise<void>
   comment(repo: string, number: number, body: string): Promise<void>
   closeIssue(repo: string, number: number, reason: 'completed' | 'not_planned'): Promise<void>
+}
+
+/** For commands that read no GitHub: every call fails, naming why. */
+export const noGitHub: GitHub = {
+  readRepo: () => Promise.reject(new Error('not read')),
+  addLabels: () => Promise.reject(new Error('no GitHub here')),
+  removeLabel: () => Promise.reject(new Error('no GitHub here')),
+  comment: () => Promise.reject(new Error('no GitHub here')),
+  closeIssue: () => Promise.reject(new Error('no GitHub here')),
 }
 
 /** A PR that mentions an issue (its timeline's cross-references). */
@@ -103,6 +131,8 @@ export type IssueDetail = {
   /** The last 100 comments, oldest first, with bodies. */
   comments: Comment[]
   refs: IssueRef[]
+  /** The repository's labels (the first 100), when read. */
+  repoLabels?: string[]
 }
 
 /** An open issue as `factory launch next` ranks it. */
@@ -126,6 +156,22 @@ export interface IssueReader {
   readQueue(repo: string): Promise<Queue>
 }
 
+/** The search Norm's snapshot is built from (src/snapshot.ts). */
+export interface SnapshotReader {
+  /** Every node of a GraphQL issue search, page by page. */
+  searchAll(query: string, q: string): Promise<J[]>
+}
+
+/** A label as the REST API gives it. */
+export type RepoLabel = { name: string; color: string; description: string }
+
+/** The owner's label writes (`factory labels`): the bot has Triage, and can't. */
+export interface LabelAdmin {
+  listLabels(repo: string): Promise<RepoLabel[]>
+  createLabel(repo: string, l: RepoLabel): Promise<void>
+  updateLabel(repo: string, l: RepoLabel): Promise<void>
+}
+
 const API = 'https://api.github.com'
 
 const PR_FIELDS = `
@@ -140,7 +186,8 @@ const PR_FIELDS = `
 
 const ISSUES = (after: boolean) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
-    nodes{number title author{login} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}}}`
+    nodes{number title author{login} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
+      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}}}`
 
 export function repoQuery(lookups: number[]): string {
   const look = lookups
@@ -152,6 +199,7 @@ export function repoQuery(lookups: number[]): string {
     .join('\n')
   return `query($owner:String!,$name:String!,$q:String!){
   repository(owner:$owner,name:$name){
+    labels(first:100){pageInfo{hasNextPage endCursor} nodes{name}}
     defaultBranchRef{target{oid ... on Commit{statusCheckRollup{state}}}}
     pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{${PR_FIELDS}}}
     ${ISSUES(false)}
@@ -164,11 +212,26 @@ export function repoQuery(lookups: number[]): string {
 }`
 }
 
+const LABEL_PAGE = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+  labels(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{name}}}}`
+
+/** The second read, only when issues need it: their last 30 comments, with bodies. */
+export function verdictQuery(numbers: number[]): string {
+  const look = numbers
+    .map(
+      (n) =>
+        `v${n}: issue(number:${n}){comments(last:30){nodes{body createdAt lastEditedAt author{login}}}}`,
+    )
+    .join('\n')
+  return `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){${look}}}`
+}
+
 const ISSUE_PAGE = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){${ISSUES(true)}}}`
 
 type J = Record<string, any> // raw GraphQL JSON
 
 export const ISSUE_QUERY = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){
+  labels(first:100){nodes{name}}
   issue(number:$n){number title state body createdAt author{login} milestone{title}
     labels(first:50){nodes{name}}
     comments(last:100){nodes{body createdAt author{login}}}
@@ -232,10 +295,56 @@ const parseIssue = (repo: string, n: J): OpenIssue => ({
   author: login(n.author),
   labels: names(n.labels),
   comments: (n.comments?.nodes ?? []).map((c: J) => ({ author: login(c.author), at: c.createdAt })),
+  labelEvents: events(n.timelineItems),
 })
 
+/** The latest time a status/* label went on, or '' when none did (in the events read). */
+export const statusSince = (i: OpenIssue): string =>
+  i.labelEvents
+    .filter((e) => e.label.startsWith('status/'))
+    .map((e) => e.at)
+    .sort()
+    .at(-1) ?? ''
+
+/** The issues whose verdict the triage-verdict rule needs (VerdictScope). */
+export function verdictCandidates(issues: OpenIssue[], scope: VerdictScope): number[] {
+  return issues
+    .filter((i) => {
+      if (scope.issues.includes(i.number)) return true
+      if (i.labels.some((l) => l.startsWith('status/'))) return false
+      const since = statusSince(i)
+      return i.comments.some((c) => scope.authors.includes(c.author) && c.at > since)
+    })
+    .map((i) => i.number)
+}
+
+/** The last `**Triage` comment of each issue in a verdictQuery answer. */
+export function parseVerdicts(data: J): Map<number, VerdictComment> {
+  const out = new Map<number, VerdictComment>()
+  for (const [k, v] of Object.entries((data.repository ?? {}) as J)) {
+    const n = Number(k.slice(1))
+    if (!k.startsWith('v') || !Number.isInteger(n) || !v) continue
+    const found = ((v as J).comments?.nodes ?? [])
+      .filter((c: J) => typeof c?.body === 'string' && c.body.startsWith('**Triage'))
+      .at(-1) as J | undefined
+    if (found)
+      out.set(n, {
+        author: login(found.author),
+        at: found.createdAt,
+        editedAt: found.lastEditedAt ?? '',
+        body: found.body,
+      })
+  }
+  return out
+}
+
 /** Builds a RepoState from the first page's JSON (`data`) and later issue pages. */
-export function parseRepo(repo: string, data: J, issuePages: J[] = []): RepoState {
+export function parseRepo(
+  repo: string,
+  data: J,
+  issuePages: J[] = [],
+  labelPages: J[] = [],
+): RepoState {
   const r = data.repository
   if (!r) throw new Error(`${repo}: no repository in the GraphQL answer`)
   const noCI = r.defaultBranchRef?.target?.statusCheckRollup == null
@@ -254,8 +363,12 @@ export function parseRepo(repo: string, data: J, issuePages: J[] = []): RepoStat
   const truncated: string[] = []
   if (r.pullRequests?.pageInfo?.hasNextPage)
     truncated.push('over 100 open PRs: only the first 100 read')
+  const labels = [r.labels, ...labelPages.map((p) => p.repository?.labels)].flatMap((c: J) =>
+    names(c),
+  )
   return {
     name: repo,
+    labels,
     noCI,
     baseHead: r.defaultBranchRef?.target?.oid ?? '',
     prs: (r.pullRequests?.nodes ?? []).map((n: J) => parsePr(repo, noCI, n)),
@@ -309,6 +422,7 @@ export function parseIssueDetail(repo: string, data: J): IssueDetail {
       body: c.body ?? '',
     })),
     refs,
+    ...(data.repository.labels ? { repoLabels: names(data.repository.labels) } : {}),
   }
 }
 
@@ -346,7 +460,7 @@ export function lookupsFor(repo: string, boxes: Box[]): number[] {
   return [...out].sort((a, b) => a - b)
 }
 
-export class FetchGitHub implements GitHub, IssueReader {
+export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAdmin {
   private readonly token: string
   constructor(token: string) {
     if (!token) throw new Error('GH_TOKEN is empty: run eval "$(discobox-access env)"')
@@ -381,7 +495,7 @@ export class FetchGitHub implements GitHub, IssueReader {
     return out.data
   }
 
-  async readRepo(repo: string, lookups: number[]): Promise<RepoState> {
+  async readRepo(repo: string, lookups: number[], verdicts?: VerdictScope): Promise<RepoState> {
     const [owner, name] = repo.split('/')
     const q = `repo:${repo} is:issue is:open label:status/waiting-external`
     const first = await this.graphql(repoQuery(lookups), { owner, name, q })
@@ -392,7 +506,23 @@ export class FetchGitHub implements GitHub, IssueReader {
       pages.push(page)
       info = page.repository?.issues?.pageInfo
     }
-    return parseRepo(repo, first, pages)
+    const labelPages: J[] = []
+    let li = first.repository?.labels?.pageInfo
+    while (li?.hasNextPage) {
+      const page = await this.graphql(LABEL_PAGE, { owner, name, after: li.endCursor })
+      labelPages.push(page)
+      li = page.repository?.labels?.pageInfo
+    }
+    const state = parseRepo(repo, first, pages, labelPages)
+    const wanted = verdicts ? verdictCandidates(state.issues, verdicts) : []
+    if (wanted.length > 0) {
+      const found = parseVerdicts(await this.graphql(verdictQuery(wanted), { owner, name }))
+      for (const i of state.issues) {
+        const v = found.get(i.number)
+        if (v) i.verdict = v
+      }
+    }
+    return state
   }
 
   async readIssue(repo: string, number: number): Promise<IssueDetail> {
@@ -411,6 +541,47 @@ export class FetchGitHub implements GitHub, IssueReader {
       after = info?.hasNextPage ? (info.endCursor as string) : null
     } while (after)
     return parseQueue(repo, pages)
+  }
+
+  async searchAll(query: string, q: string): Promise<J[]> {
+    const nodes: J[] = []
+    let after: string | null = null
+    do {
+      const page = await this.graphql(query, { q, after })
+      nodes.push(...((page.search?.nodes ?? []) as J[]))
+      const info = page.search?.pageInfo
+      after = info?.hasNextPage ? (info.endCursor as string) : null
+    } while (after)
+    return nodes
+  }
+
+  async listLabels(repo: string): Promise<RepoLabel[]> {
+    const out: RepoLabel[] = []
+    for (let page = 1; ; page++) {
+      const got = (await this.request(
+        'GET',
+        `/repos/${repo}/labels?per_page=100&page=${page}`,
+      )) as unknown as J[]
+      out.push(
+        ...got.map((l) => ({
+          name: l.name as string,
+          color: String(l.color ?? '').toLowerCase(),
+          description: (l.description as string | null) ?? '',
+        })),
+      )
+      if (got.length < 100) return out
+    }
+  }
+
+  async createLabel(repo: string, l: RepoLabel): Promise<void> {
+    await this.request('POST', `/repos/${repo}/labels`, l)
+  }
+
+  async updateLabel(repo: string, l: RepoLabel): Promise<void> {
+    await this.request('PATCH', `/repos/${repo}/labels/${encodeURIComponent(l.name)}`, {
+      color: l.color,
+      description: l.description,
+    })
   }
 
   async addLabels(repo: string, number: number, labels: string[]): Promise<void> {

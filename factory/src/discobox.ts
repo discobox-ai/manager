@@ -27,6 +27,10 @@ export interface Discobox {
   send(id: string, text: string): Promise<void>
   sendKey(id: string, key: string): Promise<void>
   screen(id: string): Promise<string>
+  /** `discobox cp`: local paths to `<id>:<path>`; recursive for directories. */
+  cp(srcs: string[], dest: string, opts?: { recursive?: boolean }): Promise<void>
+  /** `discobox exec <id> -- argv`: stdout. It starts a stopped box: callers check first. */
+  exec(id: string, argv: string[]): Promise<string>
 }
 
 /** What a launch needs beyond the Discobox interface: `run` and `tag`. */
@@ -123,22 +127,69 @@ export class CliDiscobox implements Discobox, BoxLauncher {
     await this.cli(['tag', id, ...kv, ...(description ? ['--description', description] : [])])
   }
 
+  async cp(srcs: string[], dest: string, opts: { recursive?: boolean } = {}): Promise<void> {
+    await this.cli(['cp', ...(opts.recursive ? ['-r', '-q'] : []), '--', ...srcs, dest], 300_000)
+  }
+
+  async exec(id: string, argv: string[]): Promise<string> {
+    return this.cli(['exec', id, '--', ...argv], 120_000)
+  }
+
   async screen(id: string): Promise<string> {
     return runOk(['discobox', 'admin', 'terminal', 'screen', id, 'primary'], { timeoutMs: 60_000 })
   }
 }
 
-/** A harness prompt waiting for input, at the bottom of a screen. */
-export function atPrompt(screen: string): boolean {
-  const tail = screen.split('\n').slice(-8).join('\n')
-  return /bypass permissions|for shortcuts|❯|^> /m.test(tail)
+/** How many lines at the bottom of a screen count (workers, Read a worker's state). */
+export const SCREEN_BOTTOM = 15
+
+/** The bottom of a live screen, without the blank rows below the last text. */
+export function screenBottom(screen: string, n = SCREEN_BOTTOM): string[] {
+  const lines = screen.replace(/\r/g, '').split('\n')
+  while (lines.length > 0 && (lines.at(-1) ?? '').trim() === '') lines.pop()
+  return lines.slice(-n)
 }
+
+/**
+ * A dialog's marks: a cursor on a numbered option (`❯ 1. Yes`, also inside
+ * a `│` box), or a dialog's key hints. scripts/wake took any `❯` for the
+ * prompt, and so a dialog's cursor for a place to type.
+ */
+const DIALOG = [
+  /^[\s│|]*[❯›>]\s*\d+\.\s/,
+  /Enter to (select|confirm)/i,
+  /Esc to cancel/i,
+  /^[\s│|]*Do you want to /,
+]
+/** The harness's input line (`❯ `, Codex's `› `), or its footer. */
+const PROMPT = [/^[\s│]*[❯›](\s|$)/, /^> /, /bypass permissions/, /for shortcuts/]
+
+export type ScreenState = 'prompt' | 'dialog' | 'unknown'
+
+/**
+ * What the bottom of a live screen shows: a dialog (typing would answer
+ * it), the harness's prompt (a line can be typed; a working harness queues
+ * it), or neither yet (booting). Judged only by the bottom lines: an old
+ * dialog in scrollback was once reported long after it was answered.
+ */
+export function screenState(screen: string): ScreenState {
+  const bottom = screenBottom(screen)
+  if (bottom.some((l) => DIALOG.some((re) => re.test(l)))) return 'dialog'
+  if (bottom.some((l) => PROMPT.some((re) => re.test(l)))) return 'prompt'
+  return 'unknown'
+}
+
+/** A harness prompt waiting for input, and no dialog, at the bottom of a screen. */
+export const atPrompt = (screen: string): boolean => screenState(screen) === 'prompt'
+
+/** Thrown when a dialog is open: nothing was typed. */
+export class DialogOpenError extends Error {}
 
 export type WakeTiming = { pollMs: number; tries: number }
 
 /**
- * Wakes a box the way scripts/wake does: start it, wait (up to 3 minutes)
- * for its harness prompt, type one line, Enter.
+ * Wakes a box: start it, wait (up to 3 minutes) for its harness prompt,
+ * type one line, Enter. A dialog on the screen stops it before typing.
  */
 export async function wake(
   d: Discobox,
@@ -154,7 +205,12 @@ export async function wake(
   let ready = false
   for (let i = 0; i < timing.tries && !ready; i++) {
     await sleep(timing.pollMs)
-    ready = atPrompt(await d.screen(id).catch(() => ''))
+    const state = screenState(await d.screen(id).catch(() => ''))
+    if (state === 'dialog')
+      throw new DialogOpenError(
+        `${id}: a dialog is open at the bottom of its screen; typing would answer it, so nothing was typed (workers, Type into a worker)`,
+      )
+    ready = state === 'prompt'
   }
   if (!ready)
     throw new Error(

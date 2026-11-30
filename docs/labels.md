@@ -49,6 +49,12 @@ template has room (`Depends on #N`).
 | `needs-rebase` | On a PR the owner approved: it conflicts with its base. The manager wakes its worker to rebase (`workers`, The merge bot) | the merge bot (`merge-queue`) |
 | `auto-merged` | On a PR: the merge-gate box merged it, for the owner's audit (`manager.yaml` `autoMerge.label`) | the merge-gate box |
 
+## Tracking
+
+| Label | Means | Who sets it |
+|---|---|---|
+| `tracking` | Tracks other issues or owner steps; no worker is started for it: a release status issue (`workers`, releases.md), a feature track's epic (`workers`, tracks.md), a release-validation tracking issue (owner, 2026-11-30). `scripts/factory launch next` never picks one, for triage or delivery, and the heartbeat lists none as "no box" | manager, or the owner by hand |
+
 ## type/*
 
 `type/bug`, `type/feature`, `type/adr` (the issue is the decision itself),

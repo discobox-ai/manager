@@ -4,11 +4,30 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { heartbeat, selectRules } from '../src/commands/heartbeat.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import { APP, FakeDiscobox, FakeGitHub, NOW, config, fixtureBoxes, fixtureRepo } from './helpers.ts'
+import { parseVerdicts } from '../src/github.ts'
+import {
+  APP,
+  FakeDiscobox,
+  FakeGitHub,
+  NOW,
+  config,
+  fixtureBoxes,
+  fixtureRepo,
+  readFixture,
+} from './helpers.ts'
+
+/** The app's read, with the verdict the second query brings for #42. */
+function app() {
+  const r = fixtureRepo(APP, 'graphql-app.json')
+  const v = parseVerdicts(JSON.parse(readFixture('graphql-verdicts.json')).data).get(42)
+  const i = r.issues.find((x) => x.number === 42)
+  if (i && v) i.verdict = v
+  return r
+}
 
 const repos = () =>
   new Map([
-    [APP, fixtureRepo(APP, 'graphql-app.json')],
+    [APP, app()],
     ['example-org/tools', fixtureRepo('example-org/tools', 'graphql-tools.json')],
   ])
 
@@ -34,12 +53,15 @@ test('the fixture world: each rule finds its case', async () => {
   assert.deepEqual(summary, [
     'finished closeIssue', // app#11: PR 21 merged without closing it
     'finished retireBox',
+    'triage-verdict label', // app#42: its verdict, not yet applied
     'stuck-drafts wakeBox', // PR 20: a draft, checks done, box stopped
     'longlived wakeBox', // the pr-check box is down
     'pr-in-review label', // PR 30: green, the bot's Process check
     'pr-in-review label', // PR 31: an ADR PR, conflict allowed
     'waiting-external closeIssue', // app#40: 50 days with no reply
     'stale-in-progress flag', // app#13: in progress, no box
+    'stale-in-progress flag', // app#43: untriaged again, no box
+    'stale-in-progress flag', // app#43: the reporter's comment is unanswered
   ])
   assert.equal(lines.length, out.actions.length)
   assert.match(lines[0] ?? '', /close app#11 as completed, commenting "Delivered in #21\."/)
@@ -77,7 +99,15 @@ test('--apply acts, in order', async () => {
   assert.deepEqual(out.failures, [])
   assert.deepEqual(
     gh.calls.map((c) => `${c[0]} ${String(c[2])}`),
-    ['comment 11', 'closeIssue 11', 'addLabels 30', 'addLabels 31', 'comment 40', 'closeIssue 40'],
+    [
+      'comment 11',
+      'closeIssue 11',
+      'addLabels 42',
+      'addLabels 30',
+      'addLabels 31',
+      'comment 40',
+      'closeIssue 40',
+    ],
   )
   assert.deepEqual(
     dbx.calls.map((c) => `${c[0]} ${String(c[1])}`),

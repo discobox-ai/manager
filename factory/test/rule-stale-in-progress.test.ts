@@ -87,3 +87,37 @@ test('asleep mid-job: stopped, no state tag, no open PR, not held, not parked', 
   assert.equal(l.length, 1)
   assert.match(l[0] ?? '', new RegExp(`${asleep.id}: asleep mid-job`))
 })
+
+test('a tracking issue, ready or untriaged, is no "no box" line: no worker is started for it', () => {
+  const w = world({
+    repo: {
+      issues: [
+        issue({ number: 80, labels: ['tracking'] }),
+        issue({ number: 81, labels: ['tracking', 'status/ready'] }),
+        issue({ number: 82, labels: ['status/ready'] }),
+      ],
+    },
+  })
+  const got = lines(w)
+  assert.equal(got.length, 1)
+  assert.match(got[0] ?? '', /app#82: ready, no box/)
+})
+
+test("an untriaged issue whose verdict waits to be applied is the triage-verdict rule's", () => {
+  const w = world({
+    repo: {
+      issues: [
+        issue({
+          number: 83,
+          verdict: {
+            author: 'the-bot',
+            at: '2026-11-29T10:00:00Z',
+            editedAt: '',
+            body: '**Triage:** type/bug',
+          },
+        }),
+      ],
+    },
+  })
+  assert.deepEqual(lines(w), [])
+})

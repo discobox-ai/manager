@@ -7,6 +7,9 @@ Part of the `workers` skill. No track is open today (`manager.yaml`
 A feature track is long-running work on its own integration branch, listed
 under `tracks` in `manager.yaml`: its repository, `branch`, `epic` (the issue
 whose checklist names its issues) and who merges into the branch (`merge`).
+The epic is labelled `tracking` (when you file it, or when the track opens
+on one the owner filed): no worker is started for the epic itself
+(`docs/labels.md`, Tracking).
 
 - **Launching.** `scripts/factory launch` finds the track itself: an issue the epic
   lists starts from the track's branch, and its PR targets it (`base` tag).

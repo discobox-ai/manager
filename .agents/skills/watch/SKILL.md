@@ -106,6 +106,10 @@ nothing unless something changed.
    - `finished`: archives a worker whose PR merged or closed, or whose
      issue closed (owner, 2026-11-15), and closes an issue its PR merged
      without closing.
+   - `triage-verdict`: applies a triage verdict newer than the issue's
+     status label (labels, status, `adr-fast-track`) and retires the triage
+     box (`triage-intake`). A decision or a critical is a `tell the owner`
+     line; a duplicate or a fix found is a `check`.
    - `stuck-drafts`: wakes the box of a draft PR of ours whose checks have
      all finished, with the CI-done nudge (`workers`, Power; 2026-11-15:
      four green drafts sat 90 minutes after a lost sleep timer).
@@ -145,4 +149,4 @@ nothing unless something changed.
    - `finished` lines about two PRs or a partial delivery.
    - "no box holds it" lines: launch the worker it names, within capacity.
    - `tell the owner` lines go to `manager-chat`.
-5. `scripts/queue list` (`start-loop`, The to-do list).
+5. `scripts/factory queue list` (`start-loop`, The to-do list).

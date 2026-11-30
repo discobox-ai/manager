@@ -137,8 +137,9 @@ hourly post on X. Bound nothing: it gets no X or GitHub credential from you.
   main-install's (`start-loop` §5) and kept. The :37 one is the **hourly**
   snapshot Norm posts from; the other three are **status** snapshots it only
   reads.
-  Each run is `scripts/norm-send`. It builds the snapshot with
-  `scripts/hourly-snapshot` from the last hourly one's end (`norm-last`),
+  Each run is `scripts/factory norm send --apply` (`scripts/factory norm
+  snapshot` prints one, read-only). It builds the snapshot from the last
+  hourly one's end (`norm-last`),
   skips 01:00–16:00 UTC (Norm sleeps), sends a status snapshot only if it
   changed since the last one sent (`norm-sent.md`; owner, 2026-11-19), always
   sends the :37 one and moves `norm-last`, and finds Norm's box by its
@@ -160,10 +161,10 @@ hourly post on X. Bound nothing: it gets no X or GitHub credential from you.
 
 A box installs its skills once, at launch, so a long-lived box follows the
 skills it started with (the merge bot once ran a four-day-old skill).
-**Whenever a push changes `worker-skills/`**, run `scripts/refresh-skills`
+**Whenever a push changes `worker-skills/`**, run `scripts/factory refresh-skills --apply`
 (it copies the current skills into every running long-lived box) and type
 each box it reports `updated` one line: "Your skills were updated: re-read
 ~/.claude/skills/<its skill>/SKILL.md and the worker skill, and follow them
 from now on." A worker on a short job keeps what it launched with, unless
 the change is about its job: then refresh that box too
-(`scripts/refresh-skills <id>`) and tell it.
+(`scripts/factory refresh-skills --apply <id>`) and tell it.

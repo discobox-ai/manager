@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atPrompt, parseBoxes, selfId, wake } from '../src/discobox.ts'
-import { FakeDiscobox, fixtureBoxes } from './helpers.ts'
+import {
+  DialogOpenError,
+  atPrompt,
+  parseBoxes,
+  screenBottom,
+  screenState,
+  selfId,
+  wake,
+} from '../src/discobox.ts'
+import { FakeDiscobox, fixtureBoxes, readFixture } from './helpers.ts'
 
 test('ls -o json parses tags, state and the primary agent', () => {
   const boxes = fixtureBoxes()
@@ -22,9 +30,30 @@ test('output that is not JSON says the CLI is older than the server', () => {
   assert.throws(() => parseBoxes('{"items": []}'), /no sandboxes list.*upgrade/)
 })
 
-test('the prompt is seen at the bottom of the screen only', () => {
-  assert.ok(atPrompt('working...\n\n❯ \n  ⏵⏵ bypass permissions on'))
-  assert.ok(!atPrompt('❯ old prompt\n' + 'output\n'.repeat(12)))
+const screen = (name: string): string => readFixture(`screens/${name}.txt`)
+
+test('screen state: the prompt, idle or working, with blank rows below', () => {
+  assert.equal(screenState(screen('idle')), 'prompt')
+  assert.equal(screenState(screen('working')), 'prompt')
+  assert.equal(screenState(screen('login')), 'prompt')
+})
+
+test("screen state: a dialog's cursor is not a prompt (scripts/wake took it for one)", () => {
+  assert.equal(screenState(screen('question')), 'dialog')
+  assert.equal(screenState(screen('permission')), 'dialog')
+  assert.ok(!atPrompt(screen('question')))
+})
+
+test('screen state: an answered dialog in scrollback is not open; only the bottom counts', () => {
+  assert.equal(screenState(screen('answered-in-scrollback')), 'prompt')
+  assert.ok(!atPrompt(`❯ old prompt\n${'output\n'.repeat(20)}`))
+  assert.equal(screenState(screen('booting')), 'unknown')
+})
+
+test('the bottom of a screen drops the blank rows below the text', () => {
+  const b = screenBottom(screen('idle'))
+  assert.match(b.at(-1) ?? '', /bypass permissions/)
+  assert.ok(b.length <= 15)
 })
 
 test('the manager box id comes from DISCOBOX_ADDRESS', () => {
@@ -42,8 +71,14 @@ test('wake starts the box, waits for the prompt, types one line and Enter', asyn
   ])
 })
 
+test('wake into a dialog types nothing and says why', async () => {
+  const d = new FakeDiscobox([], screen('question'))
+  await assert.rejects(wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 }), DialogOpenError)
+  assert.deepEqual(d.calls, [['start', 'sbx_x']])
+})
+
 test('wake with no prompt types nothing and fails loudly', async () => {
-  const d = new FakeDiscobox([], 'Do you want to proceed?\n 1. Yes\n 2. No')
+  const d = new FakeDiscobox([], screen('booting'))
   await assert.rejects(wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 2 }), /no harness prompt/)
   assert.deepEqual(d.calls, [['start', 'sbx_x']])
 })

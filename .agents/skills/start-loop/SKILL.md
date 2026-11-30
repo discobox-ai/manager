@@ -42,7 +42,7 @@ You reach each other by name with SendMessage (ListAgents lists them).
 - If this repository's checkout is dirty while `manager-chat` is editing
   it, wait for its push before launching a worker.
 
-## The to-do list: `scripts/queue` (owner, 2026-11-20)
+## The to-do list: `scripts/factory queue` (owner, 2026-11-20)
 
 "It shouldn't just try to remember it from the conversation but instead
 record things." What you're asked or decide to do, and haven't finished,
@@ -51,13 +51,13 @@ lives in a file, not in your context:
 - **Record it first, then act.** Any instruction from `manager-chat` or the
   owner, any wake or copy-in a box is owed, any launch you hold (load, disk,
   slots) with nothing on GitHub to show it, any check to make later:
-  `scripts/queue add "<what>" --ref <issue or box> --owner-words "<their
+  `scripts/factory queue add "<what>" --ref <issue or box> --owner-words "<their
   words>" --after "<condition>"`. Quote the owner's own words.
 - **GitHub is already the queue for issues:** an issue labelled
   `status/ready` waiting for a slot needs no entry.
 - **Work it:** at start (§4), on every heartbeat (`watch`) and whenever a
-  hold lifts, run `scripts/queue list` and act on what's open, oldest first.
-  Mark each `scripts/queue done ID "<what happened>"`, or `drop ID "<why>"`.
+  hold lifts, run `scripts/factory queue list` and act on what's open, oldest first.
+  Mark each `scripts/factory queue done ID "<what happened>"`, or `drop ID "<why>"`.
   Never leave a finished entry open.
 - **Report it:** tell `manager-chat` when an entry has been open over an
   hour, with its reason.
@@ -122,7 +122,7 @@ If `workers.paused` is true in `manager.yaml`, start no new boxes except for
 the issues in `workers.pausedExcept`. Work in progress carries on: rebases,
 CI fixes, answering its prompts, retiring it.
 
-Handle the events from §1 and `scripts/queue list`, then work through
+Handle the events from §1 and `scripts/factory queue list`, then work through
 `docs/gates.md` in this order, within `workers.max` and `disk.minFreeGiB`:
 
 1. **Unmigrated repositories:** one `migrate-labels` worker per repository

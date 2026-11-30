@@ -135,6 +135,13 @@ export function readParked(path = join(stateDir(), 'paused-boxes.json')): Set<st
   )
 }
 
+/** The issues a live triage box holds in a repository: their verdicts are read. */
+export const triageHeld = (repo: string, boxes: Box[]): number[] =>
+  boxes
+    .filter((b) => isLive(b) && b.tags.job === 'triage' && b.tags.repo === repo)
+    .map((b) => Number(b.tags.issue))
+    .filter((n) => Number.isInteger(n) && n > 0)
+
 export async function readWorld(opts: {
   config: Config
   gh: GitHub
@@ -152,7 +159,13 @@ export async function readWorld(opts: {
     await Promise.all(
       opts.config.repos.map(async (r) => {
         try {
-          repos.set(r.name, await opts.gh.readRepo(r.name, lookupsFor(r.name, boxes)))
+          repos.set(
+            r.name,
+            await opts.gh.readRepo(r.name, lookupsFor(r.name, boxes), {
+              issues: triageHeld(r.name, boxes),
+              authors: [opts.config.owner, opts.config.github.forkOwner],
+            }),
+          )
         } catch (e) {
           unread.set(r.name, (e as Error).message)
         }

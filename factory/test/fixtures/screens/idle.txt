@@ -1,0 +1,12 @@
+● Pushed the branch and opened the draft PR. Checks are running; I set a
+  wake for when they finish and tagged the box working.
+
+✻ Worked for 4m 12s
+
+────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+
+

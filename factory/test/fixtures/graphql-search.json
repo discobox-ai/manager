@@ -1,0 +1,283 @@
+{
+  "data": {
+    "search": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      },
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 50,
+          "title": "Fix the backoff",
+          "body": "Closes #12\n\nThe loop retried a superseded intent. See https://example.com/x and discobox:///sbx_abc123 for the box.\n<sub>From `discobox://h/sbx_abc123`</sub>",
+          "url": "https://github.com/example-org/app/pull/50",
+          "state": "MERGED",
+          "createdAt": "2026-11-29T08:00:00Z",
+          "closedAt": "2026-11-29T12:10:00Z",
+          "author": {
+            "login": "the-bot"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/app",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "type/bug"
+              }
+            ]
+          },
+          "comments": {
+            "nodes": []
+          },
+          "mergedAt": "2026-11-29T12:10:00Z",
+          "isDraft": false,
+          "mergedBy": {
+            "login": "the-owner"
+          },
+          "reviews": {
+            "nodes": []
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 51,
+          "title": "Auto one",
+          "body": "Closes #13\n```go\ncode\n```",
+          "url": "https://github.com/example-org/app/pull/51",
+          "state": "MERGED",
+          "createdAt": "2026-11-29T08:00:00Z",
+          "closedAt": "2026-11-29T12:20:00Z",
+          "author": {
+            "login": "the-bot"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/app",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "auto-merged"
+              }
+            ]
+          },
+          "comments": {
+            "nodes": []
+          },
+          "mergedAt": "2026-11-29T12:20:00Z",
+          "isDraft": false,
+          "mergedBy": {
+            "login": "the-owner"
+          },
+          "reviews": {
+            "nodes": []
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 52,
+          "title": "Queue one",
+          "body": "Merged by the queue.",
+          "url": "https://github.com/example-org/app/pull/52",
+          "state": "MERGED",
+          "createdAt": "2026-11-29T08:00:00Z",
+          "closedAt": "2026-11-29T12:30:00Z",
+          "author": {
+            "login": "the-bot"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/app",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "queue-merged"
+              },
+              {
+                "name": "type/chore"
+              }
+            ]
+          },
+          "comments": {
+            "nodes": []
+          },
+          "mergedAt": "2026-11-29T12:30:00Z",
+          "isDraft": false,
+          "mergedBy": {
+            "login": "the-owner"
+          },
+          "reviews": {
+            "nodes": [
+              {
+                "author": {
+                  "login": "the-owner"
+                },
+                "state": "APPROVED",
+                "submittedAt": "2026-11-29T12:05:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 53,
+          "title": "New work, in review",
+          "body": "The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. \n\n## Evidence\nsecret stuff",
+          "url": "https://github.com/example-org/app/pull/53",
+          "state": "OPEN",
+          "createdAt": "2026-11-29T12:15:00Z",
+          "closedAt": null,
+          "author": {
+            "login": "the-bot"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/app",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "status/in-review"
+              },
+              {
+                "name": "type/feature"
+              }
+            ]
+          },
+          "comments": {
+            "nodes": []
+          },
+          "mergedAt": null,
+          "isDraft": false,
+          "mergedBy": null,
+          "reviews": {
+            "nodes": []
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 54,
+          "title": "The owner filed this",
+          "body": "## Today\nIt breaks.\n\n## Wanted\nIt works.",
+          "url": "https://github.com/example-org/app/issues/54",
+          "state": "OPEN",
+          "createdAt": "2026-11-29T12:40:00Z",
+          "closedAt": null,
+          "author": {
+            "login": "the-owner"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/app",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "type/bug"
+              }
+            ]
+          },
+          "comments": {
+            "nodes": []
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 55,
+          "title": "A reporter filed this",
+          "body": "Steps: run it.",
+          "url": "https://github.com/example-org/tools/issues/55",
+          "state": "OPEN",
+          "createdAt": "2026-11-29T12:41:00Z",
+          "closedAt": null,
+          "author": {
+            "login": "a-reporter"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/tools",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": []
+          },
+          "comments": {
+            "nodes": [
+              {
+                "author": {
+                  "login": "the-owner"
+                },
+                "createdAt": "2026-11-29T12:50:00Z",
+                "body": "Thanks, looking."
+              },
+              {
+                "author": {
+                  "login": "the-owner"
+                },
+                "createdAt": "2026-11-29T12:51:00Z",
+                "body": "**Merge gate** merged it"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 56,
+          "title": "Closed today",
+          "body": "\u00dcn\u00efc\u00f6d\u00e9 body \u2713",
+          "url": "https://github.com/example-org/app/issues/56",
+          "state": "CLOSED",
+          "createdAt": "2026-11-20T00:00:00Z",
+          "closedAt": "2026-11-29T12:45:00Z",
+          "author": {
+            "login": "the-bot"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/app",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": []
+          },
+          "comments": {
+            "nodes": [
+              {
+                "author": {
+                  "login": "the-owner"
+                },
+                "createdAt": "2026-11-29T12:44:00Z",
+                "body": "Merge queue: done"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 57,
+          "title": "Private, never shown",
+          "body": "x",
+          "url": "https://github.com/example-org/secret/issues/57",
+          "state": "OPEN",
+          "createdAt": "2026-11-29T12:42:00Z",
+          "closedAt": null,
+          "author": {
+            "login": "the-owner"
+          },
+          "repository": {
+            "nameWithOwner": "example-org/secret",
+            "isPrivate": true
+          },
+          "labels": {
+            "nodes": []
+          },
+          "comments": {
+            "nodes": []
+          }
+        }
+      ]
+    }
+  }
+}

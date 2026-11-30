@@ -8,6 +8,7 @@ import { prInReview } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 import { staleInProgress } from './stale-in-progress.ts'
 import { stuckDrafts } from './stuck-drafts.ts'
+import { triageVerdict } from './triage-verdict.ts'
 import { waitingExternal } from './waiting-external.ts'
 
 /**
@@ -16,6 +17,7 @@ import { waitingExternal } from './waiting-external.ts'
  */
 export const RULES: readonly Rule[] = [
   finished,
+  triageVerdict,
   stuckDrafts,
   conflict,
   designApproved,

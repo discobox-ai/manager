@@ -206,7 +206,7 @@ claude agents --json | jq -r '.[] | select(.name=="manager-loop") | "\(.id) \(.s
 manager-loop` opens it for the owner. It sends you one line when it's up. Then tell it by SendMessage what §3
 found and did, at <time>: a start after a stop, a pause or a restart, the
 boxes started, and that it should re-check every monitor (`discobox-monitor
-status`), run `scripts/queue list`, give boxes it reads idle mid-job one line
+status`), run `scripts/factory queue list`, give boxes it reads idle mid-job one line
 to carry on, restart a validation run that was cut short, and assume nothing
 happened while it was down.
 

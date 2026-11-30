@@ -18,22 +18,28 @@ description: How the manager handles incoming work — a new issue, an issue the
    --issue <N> --apply` (job `triage`; `scripts/factory launch next` picks
    the next one, flakes first), in the same step, before the next event
    (2026-11-06: an issue sat unlabelled, noted but never triaged). If you
-   can't (no slot, low disk), add it to `scripts/queue` with why.
+   can't (no slot, low disk), add it to `scripts/factory queue` with why.
 2. **Its verdict** is a comment on the issue: proposed `type/*`, `area/*`
    and `priority/*`, a rewritten body if it was thin, and whether it needs
    an ADR or a decision.
-3. **Apply the verdict** by `docs/gates.md` (`status/ready`,
-   `status/triaged` or `status/needs-decision`), including `adr-fast-track`
-   when it needs an ADR and its author qualifies (`scripts/apply-triage
-   <repo> <N>` applies the labels and status from the comment). A follow-up
-   to the Archil speed-up set (owner, 2026-11-24) also gets `ibuildthecloud`
-   as assignee. Then retire the triage box. Two `Next` values need more:
+3. **The verdict is applied by the heartbeat** (`scripts/factory heartbeat
+   --apply`, rule `triage-verdict`; `docs/gates.md`, Triage verdict): its
+   labels (one type, one priority, a `type/flake` at least
+   `priority/high`), `adr-fast-track` when it needs an ADR and its author
+   qualifies, and the status its `Next` calls for: `status/ready` (an ADR
+   too: `launch next` routes it), `status/needs-decision` (a `tell the
+   owner` line), `status/waiting-external` (below) or `status/blocked`.
+   Then it retires the triage box. `scripts/factory triage apply <repo> <N>
+   --apply` does one by hand. A follow-up to the Archil speed-up set
+   (owner, 2026-11-24) also gets `ibuildthecloud` as assignee. A duplicate,
+   a fix found, or a withheld security report is a `check` line: yours. Two
+   `Next` values need more:
    - **"Needs … from the reporter"** (or another outside party: a vendor,
      an upstream fix): `status/waiting-external`, never `status/needs-input`
      or `status/blocked`. The issue must carry a comment that **@-mentions
      that party and asks them directly** ("@login, could you send …"); "the
      reporter needs to send …" isn't one (owner, 2026-11-24). If the verdict
-     didn't post one, post it before labelling. The heartbeat's
+     didn't post one, post it. The heartbeat's
      `waiting-external` rule lists a labelled issue without one as
      `unasked`, takes the label off
      when they reply, and closes the issue after 30 days without.

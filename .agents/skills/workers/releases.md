@@ -38,7 +38,7 @@ Promoting the prerelease to a release is the owner's, after validation.
 ## Release validation boxes
 
 To validate a release (owner, 2026-11-03), open a tracking issue in
-**discobox-ai/release-validation** ("<from> → <to>"), then start two
+**discobox-ai/release-validation** ("<from> → <to>", labelled `tracking`), then start two
 **empty** boxes with the `validate-release` skill and its role
 (`github-deliver` on release-validation). Each clones the repository itself
 (this box's credential has no git route to it) and opens one PR there:
@@ -116,7 +116,8 @@ only after step 2 is done and checked.
 
 Each release has one issue in discobox-ai/discobox, titled `v<X.Y> release
 status`, in that release's milestone, labelled `type/chore`,
-`status/in-progress` (owner, 2026-11-07; v0.19's is discobox#826). **Its
+`status/in-progress` and `tracking` (owner, 2026-11-07; v0.19's is
+discobox#826; `tracking`: no worker is started for it, 2026-11-30). **Its
 body is the status**: you rewrite the whole body whenever the release's
 state changes (a candidate cut, a validation verdict, a blocker filed or
 closed, the owner's next move), with

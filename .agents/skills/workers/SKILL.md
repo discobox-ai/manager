@@ -265,7 +265,7 @@ a time.**
 
 - **Only `manager-loop` gives them jobs**, one at a time each, and keeps
   their queues: the job running and those waiting, in priority order, in
-  `scripts/queue` (`start-loop`, The to-do list). `manager-chat` never sends
+  `scripts/factory queue` (`start-loop`, The to-do list). `manager-chat` never sends
   them work.
 - **What goes to them:** what needs that platform: darwin or windows builds
   and tests, real-guest runs (vz on the Mac, hcs on Windows), and fixes that
@@ -362,11 +362,12 @@ with no issue gets the tag only.
 discobox send <id> '<text>' && discobox send-key <id> Enter
 ```
 
-`scripts/wake <id> '<text>'` starts a stopped box, waits for its prompt
-and types the line. A message with newlines stays one message (it arrives
-as a paste). Never
-type into a worker that has a question dialog open: it would answer the
-dialog.
+`scripts/factory wake <id> '<text>' --apply` starts a stopped box, waits
+for its prompt (judged by the bottom of the live screen) and types the
+line. A message with newlines stays one message (it arrives as a paste).
+Never type into a worker that has a question dialog open: it would answer
+the dialog. `factory wake` refuses one (and an owner's box, and Norm's),
+and types nothing if a dialog is on screen once the box is up.
 
 ## Mechanical prompts you answer yourself
 
@@ -616,7 +617,7 @@ data-disk mount, a provision that never finished):
   failed-launch=<repo>#<N> --rm job --rm issue`, which keeps it out of
   the heartbeat's `finished` and `stale-in-progress` rules. A box the
   server won't retag (409) stays as it is. Note the box and its error in one line on the issue,
-  and add `failed-launch <id> <error's first line>` to `scripts/queue` for
+  and add `failed-launch <id> <error's first line>` to `scripts/factory queue` for
   the owner to diagnose. The owner decides when they're removed.
 - **Launch a new box for the job straight away**, to archil again. If that
   fails too, launch the third with `--local`, and leave both failed boxes.
