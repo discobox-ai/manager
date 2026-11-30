@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # The merge bot (owner, 2026-11-25: "if everything is green just merge or
-# label with needs rebase ... simple is good"). For every open PR in
-# discobox-ai/discobox and discobox-ai/vm that ibuildthecloud has approved:
+# label with needs rebase ... simple is good"). For every open PR in $REPOS
+# (below) that ibuildthecloud has approved:
 #
+#   draft, or adr-fast-track without design-approved              -> wait
 #   approval doesn't hold (a later review, or new content since) -> comment once
-#   draft or checks not all green                                 -> wait
+#   checks not all green                                          -> wait
+#   every commit already on its base                              -> comment once
 #   conflicts with its base                                       -> label needs-rebase (once)
 #   otherwise                                                     -> merge it (rebase)
 #
@@ -32,8 +34,8 @@ for a in "$@"; do case $a in --apply) apply=1 ;; -v) verbose=1 ;; esac; done
 gh() { command gh "$@" 2> >(grep -v -e '^hint:' -e '^    gh event' -e '^  - ' >&2); }
 why() { [ $verbose = 0 ] || say "$repo#$pr: $*"; }
 OWNER=ibuildthecloud
-# Every repository the owner approves PRs in (2026-11-25: site and hooks added;
-# review too). Each must be in the box's credential (SKILL.md §1).
+# Every repository the owner approves PRs in. Each must be in the box's
+# credential (SKILL.md §1).
 REPOS=${MERGE_BOT_REPOS:-"discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review"}
 work=${MERGE_BOT_DIR:-$HOME/merge-bot}
 mkdir -p "$work"
