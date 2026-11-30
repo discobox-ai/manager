@@ -18,15 +18,13 @@ none, which means new). The other groups describe it.
 | `status/waiting-external` | Waiting on someone outside the project: a reporter's details, a vendor, an upstream fix. A comment **addresses them by @-mention** with the questions ("@login, could you …"), never only about them in the third person (owner, 2026-11-24). A reply from them takes it off and back to triage; 30 days with none closes the issue as not planned (owner, 2026-11-24). Kept by `scripts/waiting-external --apply` | manager, when triage's `Next` is "needs … from the reporter" or the owner says so |
 | `status/paused` | Parked on purpose: nothing wrong, just not now (its milestone isn't being worked, the owner deferred it). A comment says why and what resumes it | manager |
 
-**In progress means a box, always** (owner, 2026-11-16: "when we out assign
-the 'in-progress' that we only do that if a box was actually launched and we
-should put the associated box"). `scripts/launch` sets it, and only after
-the box exists, with a comment naming the box. Never set it by hand: not when
-a decision unblocks an issue, not when you reopen one, not while you mean to
-start a worker soon. That's `status/ready` until the box is up. When the box
-is retired or archived without the issue done, the label goes back to what
-the issue now is (`ready`, `blocked`, `paused`, `in-review` if its PR is
-green), in the same step. A worker that takes over a box (`submit`,
+**In progress means a box, always** (owner, 2026-11-16). `scripts/launch`
+sets it, only after the box exists, with a comment naming the box. Never set
+it by hand: not when a decision unblocks an issue, not when you reopen one,
+not while you mean to start a worker soon. Until the box is up, it's
+`status/ready`. When the box is retired or archived without the issue done,
+the label goes back to what the issue now is (`ready`, `blocked`, `paused`,
+`in-review` if its PR is green), in the same step. A worker that takes over a box (`submit`,
 adoption, a platform worker's job) gets the same comment naming where the
 work is happening. `scripts/stale-in-progress` lists any in-progress issue
 with no live box of ours; run it on every heartbeat (`watch`).
@@ -39,22 +37,24 @@ the reason changes, comment again; when it clears, swap the label and say so.
 An issue or PR that waits on another one also links it in its body where the
 template has room (`Depends on #N`).
 
-## community
+## Review and merge
 
 | Label | Means | Who sets it |
 |---|---|---|
 | `community` | A PR (or the issue filed for it) from outside the team, in the community review lane (owner, 2026-11-25; `community-review` worker skill) | manager |
 | `needs-ci-approval` | A community PR whose workflow run waits on the owner's "Approve and run". Set when its safety read is posted (a "safe" verdict, or a concern for the owner to read first), removed once its checks have started (owner, 2026-11-25: "I'd prefer a label I can search for on the PRs") | manager |
-| `adr-fast-track` | On an **issue**: its ADR is written and implemented in one PR (owner, 2026-11-30; who qualifies: `docs/gates.md`, `status/ready`). Set at triage when the issue needs an ADR; the owner can take it off to send it back to an ADR PR alone. The PR that closes it is fast-track through it: neither the merge gate nor the merge bot merges that PR without `design-approved` | manager |
+| `adr-fast-track` | On an **issue**: its ADR is written and implemented in one PR (owner, 2026-11-30; who qualifies: `docs/gates.md`, Triage verdict). Set at triage when the issue needs an ADR; the owner can take it off to send it back to an ADR PR alone. The PR that closes it is fast-track through it: neither the merge gate nor the merge bot merges that PR without `design-approved` | manager |
 | `design-approved` | On a **PR** closing an `adr-fast-track` issue: the owner approved its design (the ADR). The worker then marks the ADR Accepted; the code still needs the owner's approval | owner only |
 | `no-automerge` | The merge gate (`worker-skills/merge-gate`) leaves the PR alone; the owner reviews and merges it. Set by the manager when a PR the gate could take shouldn't merge without the owner (e.g. a low merge score), removed only when the owner says | manager |
+| `needs-rebase` | On a PR the owner approved: it conflicts with its base. The manager wakes its worker to rebase (`workers`, The merge bot) | the merge bot (`merge-queue`) |
+| `auto-merged` | On a PR: the merge-gate box merged it, for the owner's audit (`manager.yaml` `autoMerge.label`) | the merge-gate box |
 
 ## type/*
 
 `type/bug`, `type/feature`, `type/adr` (the issue is the decision itself),
 `type/flake`, `type/chore`.
 
-## Kept from today
+## Kept from before the migration
 
 `area/*` (component), `platform/*` (macos, windows), `priority/low|medium|high|critical`.
 `priority/*` is how the owner steers.
@@ -75,7 +75,7 @@ What starts next, and how the table ranks, in four groups, each by
    owner keeps out of the release (disco-vm drivers).
 
 **The untriaged backlog waits** (owner, 2026-11-04): open issues that were
-never triaged (no `status/*` label, filed before today) are triaged only
+never triaged (no `status/*` label, filed before 2026-11-04) are triaged only
 when a slot is free with nothing in groups 1-4 ready to start. A newly
 filed issue is still triaged when it arrives (`triage-intake`).
 
@@ -84,13 +84,13 @@ outside the current release, not a background stream, not waiting on an
 owner decision. The manager moves those there itself and tells the owner.
 
 A release is a GitHub milestone, created by the owner (the bot has Triage
-and can only apply one). Its title says enough; it needs no description
+and can only apply one). Its title is enough; it needs no description
 (owner, 2026-11-04). A milestone can't hold another repository's issues, so
-the release's parts elsewhere are listed in `manager.yaml`'s
-`release.alsoIn`. Don't ask for milestones in other repositories: the owner
-wants one place to look (owner, 2026-11-05). From v0.20 a release is a GitHub
-Project across repositories (discobox#693); until then, work deferred to the
-next release in another repository gets a comment saying so.
+the release's parts elsewhere are listed in `release.alsoIn`. Don't ask for
+milestones in other repositories: the owner wants one place to look (owner,
+2026-11-05). Work deferred to the next release in another repository gets a
+comment saying so, until releases become a GitHub Project across
+repositories (discobox#693).
 
 ## Initiatives
 

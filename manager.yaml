@@ -1,5 +1,6 @@
-# The manager's configuration. The only per-deployment settings; everything
-# else is in AGENTS.md and the skills.
+# The manager's configuration: the only per-deployment settings. Everything
+# else is in CLAUDE.md and the skills. Scripts read some keys line by line
+# (scripts/launch, scripts/recover): keep one key per line, as it is.
 
 # The owner: Darren Shepherd, GitHub @ibuildthecloud. This repository is
 # public: no email addresses or other personal data here.
@@ -17,41 +18,27 @@ repos:
     defaultBranch: main
   - name: discobox-ai/release-validation
     defaultBranch: main
-  # Added by the owner 2026-11-01. defaultBranch assumed; check when gh is authenticated.
   - name: discobox-ai/review
     defaultBranch: main
-    # Was codex (owner, 2026-11-11), then claude-code with everything else
-    # (2026-11-13); follows workers.harness since 2026-11-18.
-  # Added by the owner 2026-11-04: the docs site, blog and home page.
-  # defaultBranch main checked 2026-11-04.
+  # The docs site, blog and home page. main is the trunk and the preview
+  # deploy; production is a `prod` ref a box moves to a commit on main
+  # (owner, 2026-11-14, site#48).
   - name: discobox-ai/site
-    # main is the trunk and the preview deploy; production is a `prod` ref a
-    # box moves to a commit on main (owner, 2026-11-14, site#48). The old
-    # `preview` branch is being folded into main (site#46) and then deleted.
     defaultBranch: main
-  # Added by the owner 2026-11-04: #602 is blocked on a fix here.
-  # defaultBranch assumed; check once the bot can read it.
   - name: discobox-ai/hooks
     defaultBranch: main
-  # Added by the owner 2026-11-05: the hello-world tour (discobox#633). Public.
-  # Watched only: no worker roles delegated for it since 2026-11-18 (the
-  # access request's 32-policy limit, to make room for x). Re-add them to
-  # roles/manager-request.json before starting a worker here.
+  # The hello-world tour (discobox#633). Delegated github-deliver only, which
+  # covers triage too (roles/README.md: the 32-policy limit).
   - name: discobox-ai/tour
     defaultBranch: main
-  # Added by the owner 2026-11-13: the repository standard (go tool repocheck
-  # sync) whose templates vm, hooks and others are synced from (vm#104). The
-  # bot has Triage. defaultBranch assumed; check once the bot can read it.
+  # The repository standard (go tool repocheck sync) that vm, hooks and
+  # others sync their templates from (vm#104).
   - name: discobox-ai/repostd
     defaultBranch: main
-  # Added by the owner 2026-11-14: discobox's Go binding to Apple's
-  # Virtualization.framework (#1114's handle crash). defaultBranch assumed;
-  # check once the bot can read it.
+  # discobox's Go binding to Apple's Virtualization.framework.
   - name: discobox-ai/vz
     defaultBranch: main
-  # Added by the owner 2026-11-18 ("can you watch discobox-ai/x?"): shared Go
-  # primitives (x#2, the diff review#23 needs). Public. Its labels aren't
-  # migrated (GitHub's defaults only).
+  # Shared Go primitives. Delegated github-deliver only, like tour.
   - name: discobox-ai/x
     defaultBranch: main
 
@@ -60,115 +47,85 @@ repos:
 # milestone; the manager applies it.
 release:
   repo: discobox-ai/discobox
-  # v0.20 is the release being worked toward (owner, 2026-11-16: "lets skip
-  # the 0.19.7 release and just start working on 0.20"). v0.19.6 stays
-  # tagged and unreleased; no further v0.19.x is planned.
-  # Empty: all work ranks equally across repos (owner, 2026-11-17, "equally
-  # prioritize all work across all repos"). v0.20 is still the release being
-  # cut (v0.20.0-rc.1); milestones stay on issues, but don't rank them first.
+  # Empty: all work ranks equally across repositories (owner, 2026-11-17).
+  # v0.20 is still the release being cut; milestones stay on issues but
+  # don't rank first.
   milestone: ""
   # Its parts in other repositories, which a discobox milestone can't hold
-  # (from v0.20 a release is a GitHub Project across repositories; owner,
-  # 2026-11-05; discobox#693). Add them here as they're filed.
+  # (owner, 2026-11-05; discobox#693). Add them here as they're filed.
   alsoIn:
     - discobox-ai/vm#86
   # The release after it: none created yet.
   next: ""
 
-# Focus (owner, 2026-11-12: "I want to complete those two streams, prioritize
-# that work and keep me focused on it"). The streams the owner is driving now,
-# in order. Their rows rank above everything else on the table (group 0, ahead
-# of blockers), and within a stream the owner's moves come first. Their workers
+# Focus (owner, 2026-11-12): the streams the owner is driving now, in order.
+# Their rows rank above everything else on the table (group 0, ahead of
+# blockers), and within a stream the owner's moves come first. Their workers
 # take free slots first. A row is in a stream when its issue or PR is listed
 # here, or when it carries `stream=<name>` (`scripts/table set KEY
 # stream=boxd`). Every issue filed for a stream is added here or tagged so.
-# Only the owner adds or removes a stream.
-# No focus streams (owner, 2026-11-17: "can we unpause or equally prioritize
-# all work across all repos ... RELEASE THE KRAKEN!"). archil and macOS were
-# the last two; their issues now rank with everything else.
+# Only the owner adds or removes a stream. None now (owner, 2026-11-17).
 focus: []
 
 workers:
-  # The harness every new worker box runs (`discobox run -H`; owner, 2026-11-04;
-  # switched from codex back to claude-code by the owner, 2026-11-07; to codex
-  # again, 2026-11-18: "Can you switch to codex as the default harness"; back to claude-code,
-  # 2026-11-20: "we can switch back to claude-code as our default harness").
-  # Boxes already running keep theirs.
+  # The harness every new worker box runs (`discobox run -H`; owner,
+  # 2026-11-20). Boxes already running keep theirs. discobox-ai/review's
+  # workers follow it too.
   harness: claude-code
   # Bug fixes run this harness instead: deliver-issue on an issue labelled
-  # type/bug or type/flake, and fix-ci. Was codex (owner, 2026-11-10); every
-  # worker runs claude-code again (owner, 2026-11-13: "lets switch the harness
-  # to claude"); codex with the default, 2026-11-18; claude-code again with the
-  # default, 2026-11-20.
+  # type/bug or type/flake, and fix-ci (owner, 2026-11-20).
   bugHarness: claude-code
-  # Where a box goes when this host has no room: 1-minute load above
-  # disk.maxLoad or free disk under disk.minFreeGiB (owner, 2026-11-23: "if the
-  # local load average is higher than 100 ... we launch new boxes on archil. We
-  # prefer local default pool as long as there is enough disk space and load is
-  # low enough"). scripts/launch picks it; unset, a busy host launches nothing.
-  # Only worker jobs go there; long-lived boxes (Norm, process checks, merge
-  # boxes, validation) and live runs stay local (owner, 2026-11-23).
-  # Paused 2026-11-24 (owner: "we need to pause spinning up new works in archil
-  # for now. we can switch to workers on local, max 12 running at a time on
-  # local"). Set back to archil to overflow again.
-  # Re-enabled 2026-11-25 (owner: "can you enable archil again, so overflow can go
-  # there"): local first, archil past localMax, load or disk.
+  # Where a worker box goes when this host has no room: past localMax, the
+  # 1-minute load above disk.maxLoad, or free disk under disk.minFreeGiB
+  # (owner, 2026-11-23, 2026-11-25). scripts/launch picks it; unset, a busy
+  # host launches nothing. Long-lived boxes (Norm, process checks, merge
+  # boxes, validation) and live runs always stay local.
   overflowPool: archil
   # Worker boxes (deliver, triage, adr, fix-ci, rebase, prototype) running on
-  # this host at once; more go to overflowPool (owner, 2026-11-23: "can we just
-  # limit running workers to 12 on local? tell the loop to stop some to reduce
-  # load and then start them later when it's more idle").
+  # this host at once; more go to overflowPool (owner, 2026-11-23).
   localMax: 12
   # The pool name of this host's pool, which localMax counts (the project's default pool).
   localPool: Default
   # Seconds between two local launches (2026-11-25: ten at once took load to 600).
   localGapSeconds: 180
   # true: every new worker box goes to overflowPool, not only past the limits
-  # (owner, 2026-11-24: "can we process everything now and just put all new
-  # boxes on archil from now on?"). Long-lived boxes and live runs stay local.
-  overflowFirst: false  # paused with overflowPool (owner, 2026-11-24)
-  # Intake pause (owner): true starts no new triage or delivery boxes but
-  # those in pausedExcept; work in progress carries on. Resumed 2026-11-03.
-  # Resumed 2026-11-23 (owner: "unpause all work, we can run anything now since
-  # we have archil and the resources"). Paused 2026-11-20 (owner: "stop all boxes for work and focus only on archil
-  # ... right now we need the CPU"): only the Archil issues start. Boxes stopped
-  # for it are listed in ~/.local/state/discobox-manager/stopped-for-archil.json
-  # and in scripts/queue; start them again when the owner says. 193 and 194 are
-  # discobox-ai/vm issues (Archil driver systemd; Archil base image) for #1055.
-  # Paused 2026-11-26 (owner: "lets one by one work through the archil related
-  # PRs and cpu/mem. stop all other work"): only the Archil set starts, plus
-  # 1806 (the Windows flake failing their CI). 219, 231, 235, 237, 239 and 240 are vm issues (vm#238 accepted as a known risk, 2026-11-28).
+  # (owner, 2026-11-24). Long-lived boxes and live runs stay local.
+  overflowFirst: false
+  # Intake pause: true starts no new triage or delivery boxes except for the
+  # issues in pausedExcept; work in progress carries on. Paused 2026-11-26
+  # (owner: "lets one by one work through the archil related PRs and cpu/mem.
+  # stop all other work"): the Archil set, plus 1806 (the Windows flake
+  # failing their CI). 219, 231, 235, 237, 239 and 240 are vm issues. Boxes
+  # stopped for it are in ~/.local/state/discobox-manager/stopped-for-archil.json
+  # and scripts/queue; start them again only when the owner says.
   paused: true
   pausedExcept: [1118,1601,1602,1754,1818,1819,1828,1639,1751,1600,219,231,235,237,239,240,1846,1851,1857,1728,1860,1806]
   # Factory stop (owner, 2026-11-10; `stop` and `resume` skills): true means
   # every agent is idle on purpose: the loop isn't running, the manager's
   # boxes are stopped, and nothing starts. Only /resume clears it.
   stopped: false  # owner, 2026-11-24: /resume
-  # Workers running at once, triage and delivery together: a box counts only
-  # while its power state is running or starting. Suspended (paused), stopped,
-  # asleep and archived boxes don't count (owner, 2026-11-05). The owner set ten for this host (2026-11-05); lower it when
-  # disk is tight.
-  # 12 for the backlog push (owner, 2026-11-17, "RELEASE THE KRAKEN!"); lower
-  # it if the load average stays far above the 64 CPUs or disk gets tight.
-  max: 50  # owner, 2026-11-23: "lets put the limit to 50 now" (was 12)
+  # Workers running at once, triage and delivery together: a
+  # box counts only while it's running or starting; suspended, stopped,
+  # asleep and archived boxes don't (owner, 2026-11-05).
+  max: 50  # owner, 2026-11-23
   # A worker waiting on the owner (needs-input or blocked) whose screen has
   # been still this long is stopped; the owner opening it starts it again.
   pauseAfter: 5m
   # Of those, triage workers up at once, so a backlog of new issues doesn't
-  # take every slot. New issues are triaged highest priority/* first, then
-  # newest first.
-  triageMax: 50  # owner, 2026-11-23: "set the triage max to 50 also. I want to blow through this work"
-  # Where workers get their skills.
+  # take every slot (order: docs/gates.md, New issue).
+  triageMax: 50  # owner, 2026-11-23
+  # Not read: scripts/launch installs worker skills from this checkout
+  # (--skills "$PWD/worker-skills"), never from this URL.
   skills: discobox-ai/manager//worker-skills
 
 # Auto-merge (owner, 2026-11-14): the merge-gate box rebase-merges, with the
 # owner's own credential, PRs that pass worker-skills/merge-gate. Only PRs
 # authored by ibuildthecloud-bot from its fork ("VERY IMPORTANT"), only into
-# these repositories' default branch, never an ADR, a sensitive path, a new
-# dependency; two fresh reviews (security,
-# complexity) must pass. Every auto-merge is labelled `auto-merged` for the
-# owner's audit. No dry run, no pause for release validation (owner). false
-# stops it at once; a `no-automerge` label on a PR or its issue opts one out.
+# these repositories' default branch; never an ADR, a sensitive path or a new
+# dependency; two fresh reviews (security, complexity) must pass. Every
+# auto-merge is labelled `auto-merged` for the owner's audit. No dry run, no
+# pause for release validation (owner). false stops it at once; a
+# `no-automerge` label on a PR or its issue opts one out.
 autoMerge:
   enabled: true
   author: ibuildthecloud-bot
@@ -189,8 +146,7 @@ autoMerge:
 # fast-forward of the branch ref, `workers` § Feature tracks); the owner merges
 # only the branch into main, once. Track work runs alongside the release, after
 # its milestone's work, and is suspended while release validation measures.
-# No feature tracks. desktop-console was dropped (owner, 2026-11-17: "We are
-# not going to go forward with that"): PR 922 and its issues are closed.
+# None now (desktop-console was dropped, owner, 2026-11-17).
 tracks: []
 
 # Provider credentials the owner delegated for real-API work (owner,
@@ -202,9 +158,7 @@ tracks: []
 providers:
   boxd:
     # Routes from roles/boxd-key.json: boxd's API, and the token exchange
-    # with the key's body place /api_key (owner, 2026-11-15: B6's 401 was the
-    # missing body place, not the key). boxd-test4, re-granted with this
-    # policy (sreq_zwgh99e5r1e3h45z, 2026-11-15), now names the body route.
+    # with the key's body place /api_key (owner, 2026-11-15).
     bind: "boxd-test4:BOXD_API_KEY,policy=roles/boxd-key.json"
     expires: 2026-12-15
   archil:
@@ -224,9 +178,9 @@ platformWorkers:
 disk:
   # Below this, stop starting workers and have idle ones free build caches.
   minFreeGiB: 60
-  # Above this 1-minute load average, start no new boxes here (owner, 2026-11-20: "if the
-  # load avg is above 100 we shouldn't launch more"); they go to
-  # workers.overflowPool instead (owner, 2026-11-23). The host has 64 CPUs.
+  # Above this 1-minute load average, start no new boxes here; they go to
+  # workers.overflowPool instead (owner, 2026-11-20, 2026-11-23). The host
+  # has 64 CPUs.
   maxLoad: 100
 
 # GitHub: the bot account the manager and its workers act as (owner,

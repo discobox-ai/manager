@@ -1,9 +1,10 @@
 # Worker skills
 
-Every worker discobox gets these, installed by the manager with
-`discobox run --skills /workspace/manager/worker-skills`, copied from the manager's checkout of the pushed `main`. A worker does one
-job and ends in a defined state. The manager reads that state; nobody has to
-read the worker's terminal to know where it stands.
+Every worker discobox gets these: `scripts/launch` passes
+`--skills "$PWD/worker-skills"`, a copy of the manager's checkout, which must
+equal the pushed `main`. A worker does one job and ends in a defined state.
+The manager reads that state; nobody has to read the worker's terminal to
+know where it stands.
 
 ## The contract every job keeps
 
@@ -15,8 +16,8 @@ how a repository builds, tests, runs and reviews is in its own `AGENTS.md`
 and skills (`verify-recipes`; `discobox-review` is in every box).
 
 - **One job per box**, named in its prompt. A box never takes a second issue.
-- **Work comes home as a PR** from `discobox/issue-<N>` on the bot's fork, never a push to a
-  default branch.
+- **Work comes home as a PR** from `discobox/issue-<N>` on the bot's fork,
+  never a push to a default branch.
 - **The issue is the brief.** Thin means it should have been triaged first:
   say so and stop rather than guessing.
 - **A job skill names its role** in its frontmatter, `metadata.discobox.role`.
@@ -37,8 +38,13 @@ and skills (`verify-recipes`; `discobox-review` is in every box).
 | Tag | `cut-release` | One annotated tag on the commit in its prompt, with a credential the owner approved for that alone; tagged `ready` and powered off |
 | Process check | `pr-check` | Long-lived, one per repository: posts the Process check (or what's missing) on each bot PR once it's green with no conflict; never merges or labels |
 | Merge score | `merge-score` | Long-lived, one per repository: scores each in-review PR the merge gate refused (0–100 confidence it can merge as is, with the concern: complexity or risk), backfilling those already open; never merges or labels |
-| Norm | `norm` | Long-lived: each hour, three draft tweets in Norm's voice from the manager's snapshot of the factory's hour; never posts anything |
-| Merge | `merge-track` | Long-lived: holds the owner-approved credential for one feature track's branch ref, and fast-forwards it to a ready PR when the manager asks; nothing else |
+| Norm | `norm` | Long-lived: each hour, draft tweets in Norm's voice from the manager's snapshot of the factory's hour; posts its pick and answers mentions as @ibuildthebot, within its skill's limits |
+| Community review | `community-review` | A safety read of a community PR's diff, then, once the owner approved its CI and it's green, a technical review posted for its author, ending in a recommendation; never merges, pushes or approves CI |
+| Release validation | `validate-release` | One verdict comment on the release's tracking issue, from a fresh install or an upgrade in an empty box |
+| Main install | `validate-main-install` | The newest `main` build installs and starts on a clean user, or a discobox issue says it doesn't |
+| Merge gate | `merge-gate` | Long-lived: with the owner's credential, rebase-merges a bot PR that passes every gate, and labels it `auto-merged` |
+| Merge bot | `merge-queue` | Long-lived: with the owner's credential, merges a PR the owner approved once it's green and conflict-free, labels a conflict `needs-rebase`; never pushes |
+| Merge track | `merge-track` | Long-lived: holds the owner-approved credential for one feature track's branch ref, and fast-forwards it to a ready PR when the manager asks; nothing else |
 | Prototype | `prototype` | The owner has seen the idea working (or not), with `~/prototype.md` listing what was decided and every shortcut; then submitted or dropped |
 | Submit | `submit` | An ad-hoc or prototype box's work is an issue with a submit comment, then carried on as `deliver-issue`, parked on a pushed branch, or kept as design only |
 
