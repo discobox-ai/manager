@@ -37,6 +37,25 @@ the reason changes, comment again; when it clears, swap the label and say so.
 An issue or PR that waits on another one also links it in its body where the
 template has room (`Depends on #N`).
 
+## Assigned to the owner
+
+**Assigned means the owner has something to do** (owner, 2026-11-30:
+"things assigned to me are things I need to look at ... anything that
+needs input or review should be assigned to me. So both issues and PRs").
+`state:open assignee:ibuildthecloud` is their to-do list. The heartbeat's
+`owner-attention` rule keeps it: an open issue or PR is assigned to the
+owner exactly while it carries one of
+
+- `status/in-review`: review and merge (design review for a fast-track PR
+  without `design-approved`);
+- `status/needs-input`: answer the worker in its box;
+- `status/needs-decision`: the decision the issue states;
+- `needs-ci-approval`: approve a community PR's workflow run,
+
+and the owner comes off when none applies. Nobody else is assigned or
+unassigned. Anything needing the owner gets one of those labels, so it
+shows up there; never assign the owner by hand for anything else.
+
 ## Review and merge
 
 | Label | Means | Who sets it |

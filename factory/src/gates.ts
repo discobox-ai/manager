@@ -23,6 +23,7 @@ export const GATES = {
   longLived: 'workers, long-lived.md (start §3c)',
   skills: 'workers, long-lived.md, Keeping skills current',
   prMilestone: "github, A PR carries its issue's milestone",
+  ownerAttention: 'docs/labels.md, Assigned to the owner',
 } as const
 
 export type Gate = (typeof GATES)[keyof typeof GATES]

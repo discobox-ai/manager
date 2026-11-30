@@ -79,6 +79,7 @@ export function pr(over: Partial<OpenPr> = {}): OpenPr {
     labelEvents: [],
     reviews: {},
     milestone: null,
+    assignees: [],
     ...over,
   }
 }
@@ -169,6 +170,12 @@ export class FakeGitHub implements GitHub {
   }
   setMilestone(repo: string, n: number, milestone: number) {
     return this.rec('setMilestone', repo, n, milestone)
+  }
+  addAssignee(repo: string, n: number, login: string) {
+    return this.rec('addAssignee', repo, n, login)
+  }
+  removeAssignee(repo: string, n: number, login: string) {
+    return this.rec('removeAssignee', repo, n, login)
   }
 }
 

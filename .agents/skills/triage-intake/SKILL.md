@@ -30,8 +30,7 @@ description: How the manager handles incoming work — a new issue, an issue the
    too: `launch next` routes it), `status/needs-decision` (a `tell the
    owner` line), `status/waiting-external` (below) or `status/blocked`.
    Then it retires the triage box. `scripts/factory triage apply <repo> <N>
-   --apply` does one by hand. A follow-up to the Archil speed-up set
-   (owner, 2026-11-24) also gets `ibuildthecloud` as assignee. A duplicate,
+   --apply` does one by hand. A duplicate,
    a fix found, or a withheld security report is a `check` line: yours. Two
    `Next` values need more:
    - **"Needs … from the reporter"** (or another outside party: a vendor,

@@ -63,6 +63,9 @@ test('the fixture world: each rule finds its case', async () => {
     'stale-in-progress flag', // app#13: in progress, no box
     'stale-in-progress flag', // app#43: untriaged again, no box
     'stale-in-progress flag', // app#43: the reporter's comment is unanswered
+    'owner-attention assign', // late: PR 30: in review this run
+    'owner-attention assign', // PR 31: in review this run
+    'owner-attention assign', // app#14: waits on the owner
   ])
   assert.equal(lines.length, out.actions.length)
   assert.match(lines[0] ?? '', /close app#11 as completed, commenting "Delivered in #21\."/)
@@ -109,6 +112,9 @@ test('--apply acts, in order', async () => {
       'setMilestone 20',
       'comment 40',
       'closeIssue 40',
+      'addAssignee 30',
+      'addAssignee 31',
+      'addAssignee 14',
     ],
   )
   assert.deepEqual(

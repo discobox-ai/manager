@@ -72,6 +72,12 @@ export type Action = Base &
      * Norm gets no line: only snapshots are ever typed into it.
      */
     | { kind: 'refreshSkills'; box: BoxRef; behind: number; line?: string }
+    /**
+     * Assign the owner to an issue or open PR, or take them off: assigned
+     * means "needs the owner" (docs/labels.md, Assigned to the owner).
+     * Only ever the owner's login, which the executor reads from here.
+     */
+    | { kind: 'assign'; target: LabelTarget; login: string; on: boolean }
     /** Give an open PR its issue's milestone (github skill, A PR carries its issue's milestone). */
     | { kind: 'setMilestone'; target: LabelTarget; milestone: { number: number; title: string } }
     /** Start a box and type nothing (Norm: only snapshots are ever typed into it). */
@@ -133,6 +139,9 @@ export function describe(a: Action): string {
       break
     case 'refreshSkills':
       what = `copy worker-skills/ into ${boxName(a.box)} (${a.box.job}, ${a.behind} skills behind)${a.line ? `: ${JSON.stringify(a.line)}` : ', typing nothing'}`
+      break
+    case 'assign':
+      what = `${a.on ? 'assign' : 'unassign'} ${a.login} ${a.on ? 'to' : 'from'} ${a.target.type === 'pr' ? 'PR ' : ''}${ref(a.target.repo, a.target.number)}`
       break
     case 'setMilestone':
       what = `milestone PR ${ref(a.target.repo, a.target.number)} ${JSON.stringify(a.milestone.title)}`
@@ -223,8 +232,12 @@ export function enforceGates(
       no('a long-lived box is never retired (workers, long-lived.md)')
       continue
     }
+    if (a.kind === 'assign' && a.login !== ctx.config.owner) {
+      no('the manager assigns only the owner (docs/labels.md, Assigned to the owner)')
+      continue
+    }
     if (
-      (a.kind === 'label' || a.kind === 'setMilestone') &&
+      (a.kind === 'label' || a.kind === 'setMilestone' || a.kind === 'assign') &&
       a.target.type === 'pr' &&
       a.target.state !== 'OPEN'
     ) {
@@ -335,6 +348,10 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
       await copySkills(deps.dbx, a.box.id, deps.skillsDir)
       if (a.line) await wake(deps.dbx, a.box.id, a.line, deps.wakeTiming)
       return
+    case 'assign':
+      return a.on
+        ? deps.gh.addAssignee(a.target.repo, a.target.number, a.login)
+        : deps.gh.removeAssignee(a.target.repo, a.target.number, a.login)
     case 'setMilestone':
       return deps.gh.setMilestone(a.target.repo, a.target.number, a.milestone.number)
     case 'startBox':

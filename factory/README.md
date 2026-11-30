@@ -47,6 +47,7 @@ it's unset.
 | `pr-in-review` | Keeps `status/in-review` on open PRs: green, out of draft, no conflict, a Process check for the head. An ADR PR needs no Process check and may conflict; a PR closing an `adr-fast-track` issue is a code PR. Pending checks leave it alone. | An implementation PR is green, with no conflict; An ADR PR is green; A fast-track PR ... is green |
 | `pr-milestone` | Sets each of our open PRs' milestone to its issue's: the one it closes in its own repository, else its `Part of #N`. Never clears one; issues in different milestones are a `check`. | (`github` skill, A PR carries its issue's milestone) |
 | `needs-input` | Labels `status/needs-input` on the issue of a box tagged `needs-input`. The other way round (a label with no tag), a `check`: a tag write starts a sleeping box. | A worker stops on a question |
+| `owner-attention` | Assigns the owner to every open issue and PR labelled `status/in-review`, `status/needs-input`, `status/needs-decision` or `needs-ci-approval`, and unassigns them from the rest; nobody else. Runs last, on the labels this run sets. | (`docs/labels.md`, Assigned to the owner) |
 | `waiting-external` | A reply from the outside party takes the label off; 30 days with none closes the issue as not planned; nobody @-mentioned is a `check`. | (`docs/labels.md`, status/waiting-external) |
 | `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box (start them with `factory launch next`), unanswered comments, workers asleep mid-job. | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
 
@@ -106,7 +107,7 @@ whose ADR PR is still open; otherwise `deliver-issue`.
 ## The Action model
 
 Every command computes a list of typed actions first (`src/plan.ts`):
-`label`, `comment`, `closeIssue`, `setMilestone`, `retireBox`, `wakeBox`,
+`label`, `comment`, `closeIssue`, `setMilestone`, `assign`, `retireBox`, `wakeBox`,
 `startBox`, `refreshSkills`, `sendSnapshot` (Norm's one line, built by the
 executor), `launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
 `manager-chat` to relay). Each prints one line: what, why, and the gates.md
@@ -122,7 +123,8 @@ The owner's gates are types and a guard:
   waking or retiring the owner's own boxes; retiring a long-lived box;
   waking Norm (only `sendSnapshot` reaches it, and goes nowhere else);
   a `refreshSkills` of anything but a long-lived box, or one typing into
-  Norm; a milestone on a PR not open. A
+  Norm; a milestone or an assignment on a PR not open; assigning anyone
+  but the owner. A
   `wakeBox` of a box already running (`factory wake`) isn't held by a
   pause: it starts nothing.
   Refused actions print as `refused`.
@@ -135,7 +137,8 @@ A rule converges: it compares what is with what should be, every
 heartbeat. Anything that must follow a change belongs here, not in a skill
 as a step to remember after an event (`docs/state.md`).
 
-1. `src/rules/<name>.ts` exporting a `Rule`: `{name, gates, run(world)}`.
+1. `src/rules/<name>.ts` exporting a `Rule`: `{name, gates, run(world)}`
+   (`late: true` to run after the others, on the labels they set).
    `run` reads the `World` (`src/world.ts`) and returns actions; it never
    calls GitHub or discobox. Cite the gates.md row in a comment and in each
    action's `gate` (add it to `src/gates.ts`; a test checks the row exists).

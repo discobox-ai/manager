@@ -8,4 +8,9 @@ export type Rule = {
   /** The docs/gates.md rows it carries out. */
   gates: readonly Gate[]
   run: (w: World) => Action[]
+  /**
+   * Runs after the other rules, on the world as their label changes will
+   * leave it (so a PR labelled in review this run is assigned this run).
+   */
+  late?: boolean
 }

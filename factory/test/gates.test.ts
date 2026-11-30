@@ -112,6 +112,7 @@ test('the action set has no merge, no push and no credential approval', () => {
     'sendSnapshot',
     'refreshSkills',
     'setMilestone',
+    'assign',
   ]
   for (const a of all(busyWorld(config()))) assert.ok(kinds.includes(a.kind), a.kind)
   // Compile-time: a 'merge' kind is not an Action.

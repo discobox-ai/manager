@@ -41,6 +41,8 @@ export type OpenPr = {
   /** Login → state of each reviewer's latest opinionated review. */
   reviews: Record<string, string>
   milestone: Milestone | null
+  /** Logins assigned to it. */
+  assignees: string[]
 }
 
 export type Milestone = { number: number; title: string }
@@ -56,6 +58,8 @@ export type OpenIssue = {
   /** The last twenty labels put on it, oldest first. */
   labelEvents: LabelEvent[]
   milestone?: Milestone | null
+  /** Logins assigned to it. */
+  assignees?: string[]
   /**
    * The last triage verdict (`**Triage` comment), read only for the issues
    * readRepo's VerdictScope picks: undefined otherwise, or when it has none.
@@ -110,6 +114,8 @@ export interface GitHub {
   closeIssue(repo: string, number: number, reason: 'completed' | 'not_planned'): Promise<void>
   /** Sets an issue's or PR's milestone, by the milestone's number. */
   setMilestone(repo: string, number: number, milestone: number): Promise<void>
+  addAssignee(repo: string, number: number, login: string): Promise<void>
+  removeAssignee(repo: string, number: number, login: string): Promise<void>
 }
 
 /** For commands that read no GitHub: every call fails, naming why. */
@@ -120,6 +126,8 @@ export const noGitHub: GitHub = {
   comment: () => Promise.reject(new Error('no GitHub here')),
   closeIssue: () => Promise.reject(new Error('no GitHub here')),
   setMilestone: () => Promise.reject(new Error('no GitHub here')),
+  addAssignee: () => Promise.reject(new Error('no GitHub here')),
+  removeAssignee: () => Promise.reject(new Error('no GitHub here')),
 }
 
 /** A PR that mentions an issue (its timeline's cross-references). */
@@ -190,7 +198,7 @@ const API = 'https://api.github.com'
 
 const PR_FIELDS = `
   number title body author{login} isDraft headRefOid baseRefName mergeable changedFiles updatedAt
-  milestone{number title}
+  milestone{number title} assignees(first:10){nodes{login}}
   labels(first:30){nodes{name}}
   files(first:30){nodes{path}}
   comments(last:30){nodes{body createdAt author{login}}}
@@ -201,7 +209,7 @@ const PR_FIELDS = `
 
 const ISSUES = (after: boolean) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
-    nodes{number title author{login} milestone{number title} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
+    nodes{number title author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
       timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}}}`
 
 export function repoQuery(lookups: number[]): string {
@@ -261,6 +269,8 @@ export const QUEUE_QUERY = `query($owner:String!,$name:String!,$after:String){re
 const login = (a: J | null | undefined): string => (a && typeof a.login === 'string' ? a.login : '')
 const names = (c: J | null | undefined): string[] =>
   (c?.nodes ?? []).map((n: J) => n.name as string)
+const logins = (c: J | null | undefined): string[] =>
+  (c?.nodes ?? []).map((n: J) => login(n)).filter((l: string) => l !== '')
 const milestoneOf = (m: J | null | undefined): Milestone | null =>
   m && typeof m.number === 'number' ? { number: m.number, title: String(m.title ?? '') } : null
 const events = (c: J | null | undefined): LabelEvent[] =>
@@ -305,6 +315,7 @@ export function parsePr(repo: string, noCI: boolean, n: J): OpenPr {
     labelEvents: events(n.timelineItems),
     reviews,
     milestone: milestoneOf(n.milestone),
+    assignees: logins(n.assignees),
   }
 }
 
@@ -317,6 +328,7 @@ const parseIssue = (repo: string, n: J): OpenIssue => ({
   comments: (n.comments?.nodes ?? []).map((c: J) => ({ author: login(c.author), at: c.createdAt })),
   labelEvents: events(n.timelineItems),
   milestone: milestoneOf(n.milestone),
+  assignees: logins(n.assignees),
 })
 
 /** The latest time a status/* label went on, or '' when none did (in the events read). */
@@ -625,6 +637,16 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
 
   async setMilestone(repo: string, number: number, milestone: number): Promise<void> {
     await this.request('PATCH', `/repos/${repo}/issues/${number}`, { milestone })
+  }
+
+  async addAssignee(repo: string, number: number, login: string): Promise<void> {
+    await this.request('POST', `/repos/${repo}/issues/${number}/assignees`, { assignees: [login] })
+  }
+
+  async removeAssignee(repo: string, number: number, login: string): Promise<void> {
+    await this.request('DELETE', `/repos/${repo}/issues/${number}/assignees`, {
+      assignees: [login],
+    })
   }
 
   async closeIssue(

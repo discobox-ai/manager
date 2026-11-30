@@ -41,13 +41,42 @@ export function runningCounts(
   return { runningWorkers: c.workers, runningTriage: c.triage }
 }
 
+/** The world with the label changes these actions make, for the late rules. */
+export function withLabels(w: World, actions: Action[]): World {
+  const changed = new Map<string, { add: string[]; remove: string[] }>()
+  for (const a of actions) {
+    if (a.kind !== 'label') continue
+    const k = `${a.target.repo}#${a.target.number}`
+    const c = changed.get(k) ?? { add: [], remove: [] }
+    c.add.push(...a.add)
+    c.remove.push(...a.remove)
+    changed.set(k, c)
+  }
+  if (changed.size === 0) return w
+  const relabel = <T extends { repo: string; number: number; labels: string[] }>(x: T): T => {
+    const c = changed.get(`${x.repo}#${x.number}`)
+    if (!c) return x
+    const labels = [...x.labels.filter((l) => !c.remove.includes(l)), ...c.add]
+    return { ...x, labels: [...new Set(labels)] }
+  }
+  const repos = new Map(
+    [...w.repos].map(([n, r]) => [
+      n,
+      { ...r, prs: r.prs.map(relabel), issues: r.issues.map(relabel) },
+    ]),
+  )
+  return { ...w, repos }
+}
+
 /** The plan for a world: every rule, one wake per box, then the gates guard. */
 export function plan(
   w: World,
   rules: readonly Rule[],
   self = '',
 ): { actions: Action[]; refused: Refusal[] } {
-  const all = dedupe(rules.flatMap((r) => r.run(w)))
+  const early = rules.filter((r) => !r.late).flatMap((r) => r.run(w))
+  const late = rules.filter((r) => r.late).flatMap((r) => r.run(withLabels(w, early)))
+  const all = dedupe([...early, ...late])
   const { kept, refused } = enforceGates(all, { config: w.config, ...runningCounts(w, self) })
   return { actions: kept, refused }
 }
