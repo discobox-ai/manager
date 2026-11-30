@@ -1,6 +1,6 @@
 ---
 name: stop
-description: Stop the whole factory so nothing burns tokens — the loop session ends, every worker box the manager leads is stopped (not archived, not cleaned up), nothing new starts, and the chat stays quiet. Use when the owner says /stop, "stop the factory", "stop everything", or wants every agent idle. /resume brings it all back.
+description: Stop the whole factory so nothing burns tokens — the loop session ends, every worker box the manager leads is stopped (not archived, not cleaned up), nothing new starts, and the chat stays quiet. Use when the owner says /stop, "stop the factory", "stop everything", or wants every agent idle. /start brings it all back.
 ---
 
 # Stop the factory
@@ -10,7 +10,7 @@ I want the agents to go completely idle and not burn anymore tokens."
 
 So: **every agent ends, all work is kept**. Nothing is archived, no branch,
 PR, issue, label, tag or credential is touched, nothing is filed or tidied,
-no worker gets a last message. `/resume` puts it all back. Run this in
+no worker gets a last message. `/start` puts it all back. Run this in
 `manager-chat`, yourself, without asking the loop (it may be the thing
 that's stuck), and without asking the owner to confirm: `/stop` is the
 confirmation.
@@ -25,7 +25,7 @@ too.
 Set `workers.stopped: true` in `manager.yaml`, with the time, then commit
 and push (`github`, Pushing to discobox-ai/manager). The flag is what keeps it
 stopped: `scripts/launch` refuses to start a box, `/start` doesn't launch
-the loop, and `start-loop` stops at once, until `/resume` clears it.
+the loop, and `start-loop` stops at once, until `/start` clears it.
 
 ```sh
 sed -i 's/^  stopped: .*/  stopped: true   # owner, '"$(date -u +%FT%RZ)"': \/stop/' manager.yaml
@@ -42,7 +42,7 @@ Don't message it first: a stop is not a hand-off, and whatever it was in
 the middle of stays where it was (GitHub and the boxes' tags still hold the
 state, `docs/state.md`). Its cron safety net and its Monitor stream are
 session-only and end with it. The `discobox-monitor` instances keep queuing
-events, which costs no tokens; the loop reads the queue on `/resume`.
+events, which costs no tokens; the loop reads the queue on `/start`.
 
 A git command cut off by the stop can leave `.git/index.lock` behind in
 `/workspace/manager`: once no `git` process is running, remove it.
@@ -65,13 +65,13 @@ discobox tag <id> factory-stopped          # before the stop: tagging a stopped 
 discobox stop <id>
 ```
 
-The tag tells `/resume` which boxes it stopped, so boxes that were already
-stopped (waiting on the owner, `pauseAfter`) stay stopped on resume. A
+The tag tells `/start` which boxes it stopped, so boxes that were already
+stopped (waiting on the owner, `pauseAfter`) stay stopped on `/start`. A
 worker's own sleep timer (`discobox-power sleep --wake-in`) belongs to a
 sleeping box, not a stopped one; check anyway (§4).
 
 The long-lived boxes (`workers`, `long-lived.md`) and any tag box are
-stopped like the rest; `/resume` re-arms them. A credential request still
+stopped like the rest; `/start` re-arms them. A credential request still
 waiting stays waiting; the box asks again when it starts.
 
 ## 4. Check
@@ -90,7 +90,7 @@ minutes later: a box that came back up (a wake timer, a tag write) gets
 
 One message to the owner: stopped; how many boxes; the owner's boxes left
 running, by ID, and that `/stop all` stops them; anything that was midway
-and worth knowing on resume (a tag box waiting for approval, a validation
+and worth knowing on `/start` (a tag box waiting for approval, a validation
 run cut short, whose timing will need a fresh run). Then say nothing until
 the owner speaks. Don't check, poll, schedule wakeups or watch anything
 while stopped: that's what stopping is for.

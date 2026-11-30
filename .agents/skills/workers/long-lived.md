@@ -23,9 +23,9 @@ Rules for all of them:
   <box>'s credential" on the table. You never approve the owner's
   credential for the merge gate or the merge bot, and never approve any for
   Norm; the owner does.
-- **Every start loses its watches** (a host restart, `/resume`, a stop):
+- **Every start loses its watches** (a host restart, `/start` after a stop):
   type it one line to re-arm its watch per its skill and rescan, and check
-  it acts on it (`recover` §4). Norm sleeps 01:00–16:00 UTC by itself;
+  it acts on it (`start` §4c). Norm sleeps 01:00–16:00 UTC by itself;
   that's normal.
 - **Don't watch twice:** none of them should poll what the manager's own
   monitors already watch at a short interval (`watch`, Intervals).

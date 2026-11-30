@@ -112,7 +112,7 @@ REPOHARNESS=$(awk -v r="$REPO" '$1=="-" && $2=="name:" {cur=$3; next} cur==r && 
 if [ -n "$REPOHARNESS" ]; then HARNESS=$REPOHARNESS; KIND=""; fi
 [ -z "$HARNESSARG" ] || HARNESS=$HARNESSARG
 STOPPED=$(sed -n 's/^  stopped: *\([a-z]*\).*/\1/p' manager.yaml | head -1)
-if [ "$STOPPED" = true ]; then die "workers.stopped is true in manager.yaml: the factory is stopped (/stop); only /resume starts boxes again"; fi
+if [ "$STOPPED" = true ]; then die "workers.stopped is true in manager.yaml: the factory is stopped (/stop); only /start starts boxes again"; fi
 # Pool: local while the host has room, else the overflow pool (owner,
 # 2026-11-23: "if the local load average is higher than 100 ... we launch new
 # boxes on archil. We prefer local default pool as long as there is enough disk

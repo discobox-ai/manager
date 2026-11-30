@@ -15,7 +15,7 @@ again at any time: every step checks before it acts.
 
 **Stopped factory.** If `workers.stopped` is true in `manager.yaml`, the
 owner stopped everything (`stop` skill): arm nothing, start nothing, tell
-`manager-chat` in one line, and end. Only `/resume` relaunches you.
+`manager-chat` in one line, and end. Only `/start` relaunches you.
 
 **One loop.** If `claude agents --json` shows another live session named
 `manager-loop` (not you), tell `manager-chat` and stop: two loops answer

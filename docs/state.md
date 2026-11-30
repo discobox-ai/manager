@@ -21,8 +21,8 @@ On the box, in `~/.local/state/discobox-manager/`:
 - `queue.jsonl` (`scripts/queue`) is the one thing here that is **not** a
   cache: the loop's to-do list of instructions and holds that GitHub doesn't
   record. Keep it; don't rebuild it from memory.
-- `stopped-for-archil.json` lists the boxes a pause stopped, to start again
-  when the owner says (`recover`). Not a cache either.
+- `paused-boxes.json` lists the boxes a pause stopped, to start again
+  when the owner says (`start` §4d). Not a cache either.
 
 The side-pane mod is kept in the repository (`.agents/skills/start/mods/`);
 a session's own copy of it is a copy.

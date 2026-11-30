@@ -141,10 +141,11 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
 - `manager.yaml`: repositories watched, capacity, delegations, the owner.
 - `roles/`: the GitHub credential policy each kind of box is bound at launch.
 - `.agents/skills/` (linked as `.claude/skills`): your own skills:
-  `start` (the chat session), `start-loop` (the loop), `watch`, `workers`,
-  `adopt`, `github`, `table`, `triage-intake`, `stop` / `resume` (the
-  owner's switch that idles every agent and brings them back), and `recover`
-  (after a host restart or crash: start what's down and re-arm it).
+  `start-loop` (the loop), `watch`, `workers`, `adopt`, `github`, `table`,
+  `triage-intake`, and the owner's three controls: `start` (this chat
+  session, and the one entry point, from any state: a new box, a
+  `/stop`, a `/pause`, a host restart), `pause` (no new work) and `stop`
+  (every agent idle).
 - `worker-skills/`: what a worker gets, installed with
   `--skills "$PWD/worker-skills"` from this checkout, never as a repository
   URL (that left a box waiting for its source forever, 2026-11-05;

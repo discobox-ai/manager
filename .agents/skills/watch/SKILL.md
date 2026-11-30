@@ -119,7 +119,7 @@ something changed.
    `long-lived.md`). Norm is left out: it sleeps 01:00–16:00 UTC by itself.
    Each box it lists gets started, one at a time, and a line to re-arm its
    watch (2026-11-24: all of them sat
-   stopped after a resume, and nothing reached in-review).
+   stopped after a restart, and nothing reached in-review).
 9. `scripts/pr-review-labels --apply`, and fix each issue it lists.
 10. `scripts/table sync` and `scripts/table slots` (`table`).
 11. `scripts/queue list` (`start-loop`, The to-do list).

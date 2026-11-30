@@ -91,19 +91,20 @@ workers:
   # true: every new worker box goes to overflowPool, not only past the limits
   # (owner, 2026-11-24). Long-lived boxes and live runs stay local.
   overflowFirst: false
-  # Intake pause: true starts no new triage or delivery boxes except for the
-  # issues in pausedExcept; work in progress carries on. Paused 2026-11-26
+  # Intake pause (`pause` skill; `/start` lifts it): true starts no new triage
+  # or delivery boxes except for the issues in pausedExcept; work in progress
+  # carries on. Paused 2026-11-26
   # (owner: "lets one by one work through the archil related PRs and cpu/mem.
   # stop all other work"): the Archil set, plus 1806 (the Windows flake
   # failing their CI). 219, 231, 235, 237, 239 and 240 are vm issues. Boxes
-  # stopped for it are in ~/.local/state/discobox-manager/stopped-for-archil.json
-  # and scripts/queue; start them again only when the owner says.
+  # stopped for it are in ~/.local/state/discobox-manager/paused-boxes.json;
+  # `/start` starts them again.
   paused: true
   pausedExcept: [1118,1601,1602,1754,1818,1819,1828,1639,1751,1600,219,231,235,237,239,240,1846,1851,1857,1728,1860,1806]
-  # Factory stop (owner, 2026-11-10; `stop` and `resume` skills): true means
-  # every agent is idle on purpose: the loop isn't running, the manager's
-  # boxes are stopped, and nothing starts. Only /resume clears it.
-  stopped: false  # owner, 2026-11-24: /resume
+  # Factory stop (owner, 2026-11-10; `stop` skill): true means every agent is
+  # idle on purpose: the loop isn't running, the manager's boxes are stopped,
+  # and nothing starts. Only /start clears it.
+  stopped: false
   # Workers running at once, triage and delivery together: a
   # box counts only while it's running or starting; suspended, stopped,
   # asleep and archived boxes don't (owner, 2026-11-05).
