@@ -35,7 +35,6 @@ repository is public; `curl` to `api.github.com` with no token):
   (the most recent push run with the most jobs). A run that skipped or never
   created jobs (v0.19.1-rc.1's commit ran 3 of 8, 2026-11-09) is not green:
   tag `blocked` and say which checks are missing.
-
 - **discobox only: the pinned pool VM guest is current** (owner, 2026-11-15:
   v0.19.4 shipped the September `vm/v6` guest after `vm-image/` had moved to
   sid). Find the newest `vm/v*` tag (`GET /repos/$REPO/git/matching-refs/tags/vm/v`).
@@ -45,15 +44,16 @@ repository is public; `curl` to `api.github.com` with no token):
   published for the tree. And `server/providers/guestimage/image.go` at
   `$SHA` must pin that tag's published digest: the "VM image" run for the
   tag prints it. Do the same for the newest `vm-kernel/v*` tag, against
-  `vm-image/kernel/` (Markdown aside) and `libkrun.DefaultKernelImage`. Either one stale:
-  `blocked`, naming the tag to publish or the pin to update.
+  `vm-image/kernel/` (Markdown aside) and `libkrun.DefaultKernelImage`.
+  Either one stale: `blocked`, naming the tag to publish or the pin to
+  update.
 
 Any check fails: tag `blocked`, write one line on the screen saying which and
 why, and stop. Don't pick another commit or name.
 
 **CI still running** (some runs `queued` or `in_progress`, none failed) is not
-a failure (owner, 2026-11-09: approve now, walk away): go on to §2 and ask
-for the credential now, then before §3 wait for every run to complete
+a failure (owner, 2026-11-09: approve now, walk away): ask for the
+credential now (§2), then before §3 wait for every run to complete
 (poll `check-runs` every minute, up to 50 minutes, inside the credential's
 hour). All green: tag. Any failure, or still running at 50 minutes: tag
 nothing, tag the box `blocked`, and say which check and why.

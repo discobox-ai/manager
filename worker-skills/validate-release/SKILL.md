@@ -9,20 +9,22 @@ metadata:
 
 # Validate a release
 
-Your box starts **empty**. First clone **discobox-ai/release-validation**
-(your role reaches it; the manager's doesn't): its notes skill, its baselines
-and a flake of host prerequisites, and nothing of discobox itself. Work from
-that checkout. Nothing of discobox is installed.
+Your box starts **empty**: nothing of discobox is installed. First clone
+**discobox-ai/release-validation** (your role reaches it; the manager's
+doesn't): its notes skill, its baselines, its checks and a flake of host
+prerequisites. Work from that checkout.
 
 ```sh
 FORK=$(jq -r '.tags.fork // empty' ~/.discobox/meta.json)
 git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
   clone https://github.com/discobox-ai/release-validation.git ~/release-validation && cd ~/release-validation
-``` You install it the way a user does, from the
-release site, and check that it installs, onboards, and (in `upgrade` mode)
-upgrades cleanly with real state in it. You never build discobox from source,
-and you never fix anything (a workaround only when told: §4b): what you find goes in the report, and new work as
-an "Issue to file" (`worker`).
+```
+
+You install discobox the way a user does, from the release site, and check
+that it installs, onboards, and (in `upgrade` mode) upgrades cleanly with
+real state in it. You never build discobox from source, and you never fix
+anything (a workaround only when told: §4b). What you find goes in the
+report, and new work as an "Issue to file" (`worker`).
 
 Your tags give the tracking issue (`repo`, `issue`); your prompt gives the
 mode and versions. Follow the `worker` skill for tags, power and comments.
@@ -35,17 +37,16 @@ Read, from that checkout, before anything else (the notes skill is at
 - the **`validate-release-notes`** skill: recipes that worked, environment
   quirks, and differences already explained;
 - the **carried checks**: every file in `checks/` (one check per file; run
-  each, report each on its own line). Until the repository has a `checks/`
-  directory, they're the notes skill's "Checks carried forward" list;
-  Before running a carried check, look at its issue: closed by the owner, or
-  with an owner comment that the behavior is correct, means the check is
-  wrong. Report it SKIP ("<issue> closed by the owner: behavior accepted"),
-  never FAIL, and drop or rewrite the check in your run PR to test what the
-  owner said should hold (for discobox-ai/discobox#521: Esc cancels the copy
-  prompt; a large apparent size is correct). Never reopen it. Your role
-  reaches only release-validation: read a discobox-ai/discobox issue
-  without your token (the repository is public), e.g.
-  `curl -s https://api.github.com/repos/discobox-ai/discobox/issues/<N>/comments`.
+  each, report each on its own line). Before running one, look at its
+  issue: closed by the owner, or with an owner comment that the behavior is
+  correct, means the check is wrong. Report it SKIP ("<issue> closed by the
+  owner: behavior accepted"), never FAIL, and drop or rewrite the check in
+  your run PR to test what the owner said should hold (for
+  discobox-ai/discobox#521: Esc cancels the copy prompt; a large apparent
+  size is correct). Never reopen it. Your role reaches only
+  release-validation: read a discobox-ai/discobox issue without your token
+  (the repository is public), e.g.
+  `curl -s https://api.github.com/repos/discobox-ai/discobox/issues/<N>/comments`;
 - **`baselines/onboarding-<mode>.md`**: the last accepted onboarding record.
   Missing: this run sets the first.
 
@@ -127,13 +128,14 @@ run hit a load of ~300 on 64 CPUs and its times meant nothing). Before each
 run and every 10 s during it, append `date +%s` and `/proc/loadavg` to
 `~/load.log` (the box shares the host's kernel, so this is the host's load),
 and note `nproc`. Log `/proc/pressure/io` (the `some avg10` value) beside
-it: CPU load can be low while the disk is the bottleneck (rc.10: load under 11
-on 64 CPUs, but I/O pressure 12–36%, and cold startup +108%). In the report,
-give each run's peak and mean 1-minute load and I/O pressure next to its
-times. **A run whose 1-minute load went above `nproc`, or whose I/O pressure
-(`some avg10`) went above 10%, is overloaded:** its latency is not compared with the baseline (the 25% check
-is SKIP, "host overloaded: peak <L> on <N> CPUs"), and a timeout in it is
-still reported, but as found under overload, with the load in the evidence.
+it: CPU load can be low while the disk is the bottleneck (rc.10: load under
+11 on 64 CPUs, but I/O pressure 12–36%, and cold startup +108%). In the
+report, give each run's peak and mean 1-minute load and I/O pressure next to
+its times. **A run whose 1-minute load went above `nproc`, or whose I/O
+pressure (`some avg10`) went above 10%, is overloaded:** its latency is not
+compared with the baseline (the 25% check is SKIP, "host overloaded: peak
+<L> on <N> CPUs"), and a timeout in it is still reported, but as found under
+overload, with the load in the evidence.
 Discobox should be slow under load, never fail: a step that fails on a fixed
 deadline while the host is busy is a bug, and is filed as one, but say the
 load. **Never wait for a quiet host** (owner, 2026-11-13: "if timing is off
@@ -167,9 +169,10 @@ On `<from>`, make the state an upgrade must keep:
 - **Pools:** a **container** pool and a **libkrun** pool. libkrun needs
   `/dev/kvm`: if it's missing in this box, record "libkrun: skipped, no
   /dev/kvm" and go on.
-- **Boxes:** one in each pool. In each, write a marker into its data
-  (`sudo` to write `/.discobox/data/validate-<from>.txt`, root-owned by design, with a random value you keep) and
-  into its working tree, then stop one and leave one running.
+- **Boxes:** one in each pool. In each, write a marker with a random value
+  you keep into its data (`sudo` to write
+  `/.discobox/data/validate-<from>.txt`, root-owned by design) and into its
+  working tree, then stop one and leave one running.
 - Run as a fresh local user with an empty `HOME` and no `DISCOBOX_*`
   variables: inside a discobox the CLI otherwise talks to the host's server.
 
@@ -246,7 +249,8 @@ Each a line in the report, PASS / FAIL / SKIP with the evidence:
 
 ## 6. Compare with the baseline
 
-Diff your record against `~/baseline.md`, step by step. For each
+Diff your record against `baselines/onboarding-<mode>.md` (§0), step by
+step. For each
 difference, find whether the release meant it: read the changes between the
 two versions
 
@@ -271,10 +275,10 @@ No baseline: say this run sets the first one.
    tracking issue). The merge-gate box may merge it with no human looking
    (owner, 2026-11-15), and only when it touches nothing outside `runs/`,
    `baselines/` and `checks/`, and holds no credential: keep every token,
-   key and cookie out of what you capture (a sentinel is fine). The two runs of a
-   release open their PRs at the same time and are merged one after the
-   other, so **a run PR only touches files no other run touches** (owner,
-   2026-11-07: every release's second PR conflicted on the notes file):
+   key and cookie out of what you capture (a sentinel is fine). The two
+   runs of a release open their PRs at the same time and are merged one
+   after the other, so **a run PR only touches files no other run touches**
+   (owner, 2026-11-07):
    - your record as `baselines/onboarding-<mode>.md` and your timings as
      `baselines/latency-<mode>.md` (§2b): per mode, so they're yours;
    - your logs, captures and scripts under `runs/<mode>-<to>/`, never at the
@@ -294,10 +298,7 @@ No baseline: say this run sets the first one.
      `runs/<mode>-<to>/notes.md`, and the manager folds it into the skill
      after both runs are merged.
 
-   While the repository has no `checks/` directory yet, still never edit the
-   notes skill: put new and changed checks in `runs/<mode>-<to>/notes.md` for
-   the manager to fold in.
-   Merging that PR is the owner accepting the run.
+   Merging that PR accepts the run.
 2. **One report comment on your tracking issue** (your `issue` tag, in
    discobox-ai/release-validation), in this form:
 
@@ -336,7 +337,7 @@ then the footer. Tag `ready` and power off (`worker`, Power).
 
 ## Done when
 
-The run PR is open with the new record, any check files and notes to fold, and the report
-comment is on the tracking issue: every §5 and carried-forward check
+The run PR is open with the new record, any check files and notes to fold,
+and the report comment is on the tracking issue: every §5 and carried-forward check
 answered, every onboarding difference judged, each finding posted as an Issue
 to file.

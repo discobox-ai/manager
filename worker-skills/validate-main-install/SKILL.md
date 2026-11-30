@@ -9,10 +9,8 @@ metadata:
 
 # Validate a main build installs
 
-The owner (2026-11-18): "we have main releases building now, can we spin up a
-validation box to main sure the main releases actually download and install
-properly. we should test the install of main release hourly if anything has
-changed. just that they install."
+The owner (2026-11-18): "just that they install." The manager starts this
+box hourly when a new main build exists.
 
 `TAG` is the prompt's argument: the main build to check. Read the `worker`
 skill for tags and power. This job has no PR; it reports on GitHub only when
@@ -20,10 +18,9 @@ something is wrong.
 
 ## 0. Wait for a quiet host
 
-The owner (2026-11-20): "add a rule to the main test that it will wait until
-it sees a loadavg that less than the number of cpus/threads? And then run the
-test again." An install on a busy host measures the host, not the build
-(discobox#1513: a 99 MiB download reached 29 MiB while load was 85).
+An install on a busy host measures the host, not the build (owner,
+2026-11-20; discobox#1513: a 99 MiB download reached 29 MiB while load was
+85).
 
 - Read `/proc/loadavg`'s 1-minute figure and `nproc`. **Start only when the
   1-minute load is below `nproc`**, and stays below it for two readings a
@@ -31,7 +28,7 @@ test again." An install on a busy host measures the host, not the build
   with a wake, or `sleep 60` here, since this box is idle) and look again.
 - Give up after **3 hours**: file nothing, write `main install SKIPPED:
   <TAG>, host never below <nproc> (load <L>)` on the screen, tag `ready`,
-  and stop. The manager records it and tries the next build.
+  and stop. The manager tries again the next hour.
 - Log each reading (time, load, `nproc`) in `~/waits.log`; the report
   quotes the first and last.
 
@@ -41,8 +38,8 @@ Use a fresh local user with an empty `HOME`, no discobox on `PATH`, and no
 server running (`useradd -m -G kvm,docker mainchk && sudo -iu mainchk`: the
 server needs both groups, and without them every run hits a group error
 first; or a clean `HOME=$(mktemp -d)`). `discobox ls` is what starts the
-server; `discobox status` only checks it. Then run the documented installer for the main
-channel, as ADR 26-11-16-249 §1 gives it:
+server; `discobox status` only checks it. Then run the documented installer
+for the main channel, as ADR 26-11-16-249 §1 gives it:
 
 ```sh
 curl -fsSL https://main.discobox.ai | sh
