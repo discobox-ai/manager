@@ -586,7 +586,16 @@ anything else the loop does.
   triage-issue, propose-adr, fix-ci, rebase-pr and prototype. Long-lived
   boxes (`long-lived.md`), validation and release boxes, a live run (an
   issue whose Done when says **live**), and anything launched with `--local`
-  stay on this host, and a busy host refuses them. Hold those, tell
+  stay on this host, and a busy host refuses them.
+- **Validation and measurement run on local hardware only** (owner,
+  2026-12-01, discobox#1887: "we should update the manager to only run
+  validation tests on local hardware"). `validate-release` and
+  `validate-main-install` never overflow (`scripts/factory launch` keeps
+  every skill outside its overflow list here). A worker job whose work is a
+  validation or measurement run (a timing or startup measurement, a
+  release-validation follow-up, an end-to-end check its issue asks for on
+  real hardware) launches with `--local` too, as #1887's did: archil can't
+  start containers and its timings aren't this host's. Hold those, tell
   `manager-chat` once ("load <n>, launches held"), and start them as soon as
   the host recovers.
 - **At most `workers.localMax` worker boxes run on this host** (owner,

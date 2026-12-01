@@ -394,3 +394,9 @@ test('a pool refusal is one of the plan’s refusals', () => {
     [['busy', 'Disk below `disk.minFreeGiB`, or load above `disk.maxLoad`']],
   )
 })
+
+test('validation boxes never overflow: validation runs on local hardware only (owner, 2026-12-01)', async () => {
+  const { OVERFLOW_SKILLS } = await import('../src/launch.ts')
+  for (const s of ['validate-release', 'validate-main-install'])
+    assert.ok(!OVERFLOW_SKILLS.includes(s), s)
+})
