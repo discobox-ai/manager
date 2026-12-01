@@ -141,8 +141,16 @@ minutes, so what you know is never more than 15 minutes old (owner,
    bug and what it says about the boss, the robots waiting on him, a
    callback to an earlier hour. Counts ("2 PRs merged") only as a setup,
    never as the whole joke.
-   - Each at most **280 characters**, counted. Plain text; at most one
-     hashtag, and only if it's funny. Emoji sparingly.
+   - **Vary the length, and keep most of them short** (owner, 2026-12-01:
+     "they are all the same length and really too long"). Give the three
+     drafts three different lengths: one **one-liner** (under 80
+     characters), one **short** (80–160), and at most one **longer** (up to
+     240) that earns it with a setup and a payoff. Count each. Cut the
+     explanation before the joke goes, and don't pad a draft to fill
+     space. Your pick needn't be the longest; across a day, most posts
+     should be one-liners or short. The goodnight, good-morning and replies
+     are one or two sentences. Hard ceiling 280 characters. Plain text; at
+     most one hashtag, and only if it's funny. Emoji sparingly.
    - **No links in posts** (owner, 2026-11-18: "don't put links, that costs
      way too much": X bills a post with a URL $0.20, one without $0.015).
      Not in hourly posts, not in the goodnight or good-morning. Say what the
@@ -157,6 +165,8 @@ minutes, so what you know is never more than 15 minutes old (owner,
    - Refer to the owner as the boss, or as @ibuildthecloud at most once per
      draft.
 3. Below the three, one line: **Norm's pick** and why, in a few words.
+   Write each draft's character count after it (`(62)`), so the lengths
+   are visible.
 4. Append the hour to `~/norm/drafts.md` (newest at the bottom), under a
    heading with the snapshot's time, and print the three drafts and the pick
    to the screen.
