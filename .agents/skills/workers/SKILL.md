@@ -587,7 +587,11 @@ pool.
 - **At most `workers.localMax` worker boxes run on this host** (owner,
   2026-11-23). `scripts/factory launch` counts them and overflows past it. With
   `workers.overflowFirst: true`, every new worker box goes to the overflow
-  pool from the start; boxes already here stay.
+  pool from the start; boxes already here stay. **A busy host never holds
+  a worker launch** (owner, 2026-12-01: "aren't we supposed to overflow to
+  archil WTH"): keep running `scripts/factory launch next --apply` on every
+  free `workers.max` slot whatever this host's load or disk; it picks the
+  pool. Only the local-only boxes above wait for the host.
 - **Over load or `localMax`:** stop the newest-started local workers that
   aren't mid-push (stop, never archive) and tag each `held`. Start them
   again oldest first, one at a time, when fewer than `localMax` run here and
