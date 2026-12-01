@@ -5,8 +5,38 @@ the release status issue, and the hourly check that main builds install.
 
 ## Cutting a release
 
-A release is cut in three steps (owner, 2026-11-05). Only the owner starts
-one ("cut v0.19.0-rc.4", "kick off an rc"):
+A release is cut in three steps (owner, 2026-11-05), after a guest step
+when discobox's pool VM guest is stale (step 0). Only the owner starts one
+("cut v0.19.0-rc.4", "kick off an rc"), and that covers step 0 too: no
+separate ask.
+
+0. **Guest images first** (discobox only; owner, 2026-12-01: "if they are
+   stale tag and then bump after release, bake this into the existing
+   tag/cut release flow"). Before step 1, run the `cut-release` skill's
+   guest check (its §1) against the commit you'd tag; a step-1 box that
+   goes `blocked` with `guest stale:` sends you here too. Current: go to
+   step 1. Stale:
+   1. **Tag the guest.** A `cut-release` box as in step 1, with the next
+      tag of each stale line before the sha:
+      `-p '/cut-release discobox-ai/discobox vm/v<n> vm-kernel/v<m> <full sha>'`
+      (only the stale ones). The owner approves its credential, as in
+      step 1; retire it when `ready`.
+   2. **Watch them publish.** The tags start the "VM image" and "VM
+      kernel" workflows; each tag run prints the published digest. A
+      failed run is main CI failing (`docs/gates.md`); a re-tag is a new
+      `<n>`.
+   3. **Bump the pins.** File one discobox issue, "Pin the pool VM guest
+      to vm/v<n> and vm-kernel/v<m>" (`type/chore`, `priority/critical`,
+      `status/ready`, in the release's milestone): `## Today` names the old
+      pins (`server/providers/guestimage/image.go`'s `DefaultVMImage`,
+      `libkrun.DefaultKernelImage`) and the new digests from the runs;
+      `## Done when` is the pins at the new digests, with CI green. It's a
+      blocker, so `scripts/factory launch next --apply` takes it first. Its
+      PR merges as any bot PR does (the merge gate, or the owner).
+   4. **Then step 1**, on the new head of the default branch once its CI
+      is green.
+
+   Put each of these in the release status issue's Next as it happens.
 
 1. **A tag box.** Pick the tag (the next `-rc.<n>` after the newest of that
    version in `gh release list`, or the version the owner names) and the
@@ -19,7 +49,7 @@ one ("cut v0.19.0-rc.4", "kick off an rc"):
      -p '/cut-release discobox-ai/discobox <tag> <full sha>' --apply
    ```
 
-   It asks the owner for a credential that can create that one tag: the bot
+   It asks the owner for a credential that can create tags: the bot
    can't (Triage). **Never approve it yourself**, and never ask for tag
    rights for your own credential. Tell `manager-chat`, which tells the
    owner in one line: "Approve the tag credential for discobox:///<id>".
