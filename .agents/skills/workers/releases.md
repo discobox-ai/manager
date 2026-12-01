@@ -83,8 +83,9 @@ discobox tag <id> repo=discobox-ai/release-validation issue=<N> job=validate for
 **Quiet the host first** (owner, 2026-11-07): validation measures startup
 time, and load skews it. Before launching, suspend every worker that isn't
 on the release's milestone (disk-heavy boxes, such as nested builds and
-image loads, count even when the CPU is quiet), and start no new box until
-both have posted their timing. Launch when `uptime`'s 1-minute load is
+image loads, count even when the CPU is quiet), and start no new box on
+this host until both have posted their timing (overflow-pool launches carry
+on). Launch when `uptime`'s 1-minute load is
 below `nproc` and `/proc/pressure/io` `some avg10` is below 10%, and give
 both figures in the tracking issue.
 

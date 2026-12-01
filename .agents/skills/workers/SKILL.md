@@ -577,6 +577,11 @@ disk on `/` at or above `disk.minFreeGiB`. Past either, it launches on
 With no overflow pool set it refuses. `workers.max` counts boxes on every
 pool.
 
+**This host's load and disk gate only boxes that go to this host** (owner,
+2026-12-01: "the load is only to gate boxes going to local, not to gate the
+entire loop"). They never slow or stop launches on the overflow pool, nor
+anything else the loop does.
+
 - **Only worker jobs overflow** (owner, 2026-11-23): deliver-issue,
   triage-issue, propose-adr, fix-ci, rebase-pr and prototype. Long-lived
   boxes (`long-lived.md`), validation and release boxes, a live run (an
@@ -598,8 +603,10 @@ pool.
   load is under `disk.maxLoad`, removing `held` as you start each.
   The heartbeat doesn't report a `held` box as asleep. Long-lived
   boxes are never stopped for load.
-- **Space launches out** (`workers.localGapSeconds`): a box adds its load a
-  minute or two after it starts, so check the load again before the next.
+- **Space local launches out** (`workers.localGapSeconds`): a box adds its
+  load a minute or two after it starts, so check the load again before the
+  next local one. `scripts/factory launch` enforces it and sends a worker
+  job inside the gap to the overflow pool; overflow launches need no gap.
 - `--pool POOL` picks a pool outright. `--ignore-load` keeps a box here
   whatever the load (a box the owner asked for here by name, or
   validate-main-install, which must test this host).
