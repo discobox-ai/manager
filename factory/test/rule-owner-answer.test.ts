@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ownerAnswer } from '../src/rules/owner-answer.ts'
-import { OWNER, issue, world } from './helpers.ts'
+import { BOT, OWNER, issue, world } from './helpers.ts'
 
 const ev = (label: string, at: string) => ({ label, at })
 const subjects = (w: Parameters<typeof ownerAnswer.run>[0]) =>
@@ -45,7 +45,7 @@ test('an owner comment on a needs-input issue is flagged too', () => {
   assert.equal(ownerAnswer.run(w).length, 1)
 })
 
-test('no flag before the owner answers, once the loop moved it on, or off needs-decision', () => {
+test('no flag before the owner answers, once the loop moved it on or replied after it, or off needs-decision', () => {
   const w = world({
     repo: {
       issues: [
@@ -63,6 +63,15 @@ test('no flag before the owner answers, once the loop moved it on, or off needs-
           labels: ['status/needs-decision'],
           labelEvents: [ev('status/needs-decision', '2026-12-01T14:00:00Z')],
           comments: [{ author: OWNER, at: '2026-12-01T13:49:55Z' }],
+        }),
+        issue({
+          number: 4,
+          labels: ['status/needs-input'],
+          labelEvents: [ev('status/needs-input', '2026-11-18T00:00:00Z')],
+          comments: [
+            { author: OWNER, at: '2026-11-20T19:04:39Z' },
+            { author: BOT, at: '2026-11-30T20:56:10Z' },
+          ],
         }),
         issue({
           number: 3,

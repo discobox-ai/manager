@@ -65,8 +65,12 @@ act on it as if they'd said it in chat: a decision moves the issue to the
 status it implies, with one comment saying what happens next; an answer to
 a worker's question is typed into the worker's box, which is woken; a
 question back gets answered. Never ask them to restate it in another form.
-The heartbeat's `owner-answer` rule flags any such comment until the
-issue's status moves.
+The heartbeat's `owner-answer` rule flags any such comment until you act:
+until the issue's status label or a comment by the bot is newer than it. So
+when the answer leaves the status as it is (relayed to a worker, which asks
+something new), say so in a comment. A worker's report posted under the
+owner's account looks like their answer: comment the question it leaves
+them.
 
 ## Review and merge
 
