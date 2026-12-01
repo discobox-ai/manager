@@ -49,7 +49,7 @@ owner's assignments, every 5 minutes between heartbeats:
 
 ```sh
 discobox-monitor enable command --name pr-labels --update \
-  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention' -o every=5m
+  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer' -o every=5m
 ```
 
 A worker's PR shows up in both `gh-<repo>` and `gh-<repo>-work`; act on an
@@ -78,6 +78,10 @@ Monitor(
 - A comment on an issue carrying `status/waiting-external`: run
   `scripts/factory heartbeat --apply --only waiting-external` then, not at
   the heartbeat, and re-triage the issue or wake its box.
+- A comment by the owner on an issue carrying `status/needs-decision` is
+  their answer (`docs/labels.md`, A decision the owner posts on the
+  issue): act on it now. The heartbeat's `owner-answer` rule flags any you
+  miss, every run, until the issue's status moves.
 - Only one pop at a time: never run a bare `discobox-monitor pop` while the
   stream is up, or it takes events away from the stream.
 - While a box waiting on the owner is due to be paused (`workers`, Power),

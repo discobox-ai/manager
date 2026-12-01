@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { ownerAnswer } from '../src/rules/owner-answer.ts'
+import { OWNER, issue, world } from './helpers.ts'
+
+const ev = (label: string, at: string) => ({ label, at })
+const subjects = (w: Parameters<typeof ownerAnswer.run>[0]) =>
+  ownerAnswer.run(w).map((a) => (a.kind === 'flag' ? a.subject : a.kind))
+
+test('an owner comment newer than needs-decision is flagged for the loop', () => {
+  const w = world({
+    repo: {
+      issues: [
+        issue({
+          number: 1434,
+          labels: ['status/needs-decision'],
+          labelEvents: [ev('status/needs-decision', '2026-11-20T00:00:00Z')],
+          comments: [
+            { author: OWNER, at: '2026-11-19T00:00:00Z' },
+            { author: 'ibuildthecloud-bot', at: '2026-11-23T00:00:00Z' },
+            { author: OWNER, at: '2026-12-01T13:49:55Z' },
+          ],
+        }),
+      ],
+    },
+  })
+  const [a] = ownerAnswer.run(w)
+  assert.equal(a?.kind, 'flag')
+  assert.match(a?.kind === 'flag' ? a.what : '', /2026-12-01T13:49:55Z/)
+})
+
+test('no flag before the owner answers, once the loop moved it on, or off needs-decision', () => {
+  const w = world({
+    repo: {
+      issues: [
+        issue({
+          number: 1,
+          labels: ['status/needs-decision'],
+          labelEvents: [ev('status/needs-decision', '2026-11-20T00:00:00Z')],
+          comments: [
+            { author: OWNER, at: '2026-11-19T00:00:00Z' },
+            { author: 'someone', at: '2026-11-21T00:00:00Z' },
+          ],
+        }),
+        issue({
+          number: 2,
+          labels: ['status/needs-decision'],
+          labelEvents: [ev('status/needs-decision', '2026-12-01T14:00:00Z')],
+          comments: [{ author: OWNER, at: '2026-12-01T13:49:55Z' }],
+        }),
+        issue({
+          number: 3,
+          labels: ['status/ready'],
+          labelEvents: [ev('status/ready', '2026-11-20T00:00:00Z')],
+          comments: [{ author: OWNER, at: '2026-12-01T13:49:55Z' }],
+        }),
+      ],
+    },
+  })
+  assert.deepEqual(subjects(w), [])
+})

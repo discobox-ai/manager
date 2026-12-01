@@ -4,6 +4,7 @@ import { designApproved } from './design-approved.ts'
 import { finished } from './finished.ts'
 import { longlived } from './longlived.ts'
 import { needsInput } from './needs-input.ts'
+import { ownerAnswer } from './owner-answer.ts'
 import { ownerAttention } from './owner-attention.ts'
 import { prInReview } from './pr-in-review.ts'
 import { prMilestone } from './pr-milestone.ts'
@@ -31,6 +32,7 @@ export const RULES: readonly Rule[] = [
   prMilestone,
   needsInput,
   waitingExternal,
+  ownerAnswer,
   ownerAttention,
   staleInProgress,
 ]
