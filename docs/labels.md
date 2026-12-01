@@ -56,13 +56,17 @@ and the owner comes off when none applies. Nobody else is assigned or
 unassigned. Anything needing the owner gets one of those labels, so it
 shows up there; never assign the owner by hand for anything else.
 
-**A decision the owner posts on the issue** (owner, 2026-12-01): the owner
-answers `status/needs-decision` issues from their own UI, as an issue
-comment by ibuildthecloud starting `**Decision:**` and carrying
-`<!-- prr-decision -->`. That comment is the decision: act on it as if
-they'd said it in chat. Post nothing asking again, move the issue to the
-status it implies (`ready`, ADR first, `paused`, closed, or `in-progress`
-for a job you start), and say in one comment what happens next.
+**The owner answers by commenting** (owner, 2026-12-01: "how else would I
+answer something that needs decision or input? I'm just going to add a
+comment ... the comment needs to be read and understood"). A comment by the
+owner on an issue labelled `status/needs-decision` or `status/needs-input`,
+in GitHub or from their own UI, in any words, is their answer. Read it and
+act on it as if they'd said it in chat: a decision moves the issue to the
+status it implies, with one comment saying what happens next; an answer to
+a worker's question is typed into the worker's box, which is woken; a
+question back gets answered. Never ask them to restate it in another form.
+The heartbeat's `owner-answer` rule flags any such comment until the
+issue's status moves.
 
 ## Review and merge
 

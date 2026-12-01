@@ -29,6 +29,22 @@ test('an owner comment newer than needs-decision is flagged for the loop', () =>
   assert.match(a?.kind === 'flag' ? a.what : '', /2026-12-01T13:49:55Z/)
 })
 
+test('an owner comment on a needs-input issue is flagged too', () => {
+  const w = world({
+    repo: {
+      issues: [
+        issue({
+          number: 7,
+          labels: ['status/needs-input'],
+          labelEvents: [ev('status/needs-input', '2026-11-30T00:00:00Z')],
+          comments: [{ author: OWNER, at: '2026-12-01T09:00:00Z' }],
+        }),
+      ],
+    },
+  })
+  assert.equal(ownerAnswer.run(w).length, 1)
+})
+
 test('no flag before the owner answers, once the loop moved it on, or off needs-decision', () => {
   const w = world({
     repo: {

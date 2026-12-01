@@ -78,9 +78,9 @@ Monitor(
 - A comment on an issue carrying `status/waiting-external`: run
   `scripts/factory heartbeat --apply --only waiting-external` then, not at
   the heartbeat, and re-triage the issue or wake its box.
-- A comment by the owner on an issue carrying `status/needs-decision` is
-  their answer (`docs/labels.md`, A decision the owner posts on the
-  issue): act on it now. The heartbeat's `owner-answer` rule flags any you
+- A comment by the owner on an issue carrying `status/needs-decision` or
+  `status/needs-input`, in any words, is their answer (`docs/labels.md`,
+  The owner answers by commenting): read it and act on it now. The heartbeat's `owner-answer` rule flags any you
   miss, every run, until the issue's status moves.
 - Only one pop at a time: never run a bare `discobox-monitor pop` while the
   stream is up, or it takes events away from the stream.
