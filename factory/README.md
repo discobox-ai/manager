@@ -51,6 +51,7 @@ it's unset.
 | `owner-answer` | Flags every open issue labelled `status/needs-decision` or `status/needs-input` with a comment by the owner newer than its status label and than the bot's last comment: their answer, in any words, for the loop to read and act on. Repeats until a new status label or a bot comment shows it was. | (`docs/labels.md`, The owner answers by commenting) |
 | `waiting-external` | A reply from the outside party takes the label off; 30 days with none closes the issue as not planned; nobody @-mentioned is a `check`. | (`docs/labels.md`, status/waiting-external) |
 | `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box (start them with `factory launch next`), unanswered comments, workers asleep mid-job. | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
+| `idle-worker` | `check` lines only: a running worker box (not the owner's) whose agent has been idle or done at its prompt for an hour, by discobox's reported time, with no `ready`, `blocked` or `needs-input` tag. Reads the boxes, so it fires when events go quiet (owner, 2026-12-02). | A worker sits idle at its prompt for an hour with no state tag |
 
 Left to the loop's judgement (printed as `check`, never acted on): anything
 that needs a screen read, a comment's wording, a launch (`factory launch next`

@@ -10,6 +10,7 @@ export const GATES = {
   ciFailed: "A PR's CI fails and its worker is stopped",
   prMerges: 'A PR merges',
   finished: 'A finished worker',
+  idleWorker: 'A worker sits idle at its prompt for an hour with no state tag',
   inProgressNoBox: 'An issue is `status/in-progress` but no box of yours holds it',
   newIssue: 'New issue, no `status/*` label, in a migrated repository',
   readySlot: '`status/ready` and a free slot',

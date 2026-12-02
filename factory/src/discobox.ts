@@ -13,6 +13,8 @@ export type Box = {
   state: string
   display: string
   agent: AgentState
+  /** When the primary session's program state was last reported ('' when unknown). */
+  since: string
   tags: Record<string, string>
   /** The pool's name (`pool.name`), '' when the CLI gives none. */
   pool: string
@@ -70,6 +72,7 @@ export function parseBoxes(text: string): Box[] {
       state: rt.runtimeState ?? rt.state ?? '',
       display: rt.displayState ?? '',
       agent,
+      since: String(primary?.programStatus?.reportedAt ?? ''),
       tags,
       pool: typeof b.pool?.name === 'string' ? b.pool.name : '',
       createdBy: b.createdBySandboxId ?? '',

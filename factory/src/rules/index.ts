@@ -2,6 +2,7 @@ import { ciFailed } from './ci-failed.ts'
 import { conflict } from './conflict.ts'
 import { designApproved } from './design-approved.ts'
 import { finished } from './finished.ts'
+import { idleWorker } from './idle-worker.ts'
 import { longlived } from './longlived.ts'
 import { needsInput } from './needs-input.ts'
 import { ownerAnswer } from './owner-answer.ts'
@@ -35,6 +36,7 @@ export const RULES: readonly Rule[] = [
   ownerAnswer,
   ownerAttention,
   staleInProgress,
+  idleWorker,
 ]
 
 export type { Rule } from './rule.ts'

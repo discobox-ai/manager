@@ -48,6 +48,7 @@ export function box(tags: Record<string, string>, over: Partial<Box> = {}): Box 
     state: 'stopped',
     display: 'stopped',
     agent: 'done',
+    since: '',
     tags: { repo: APP, ...tags },
     pool: '',
     createdBy: 'sbx_testmanager000',
