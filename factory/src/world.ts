@@ -88,7 +88,8 @@ export const isLongLived = (b: Box): boolean =>
   has(LONG_LIVED_JOBS, b.tags.job) || b.tags.job === NORM_JOB
 
 /** Archived, or on its way there: an archiving box never works again (owner, 2026-12-02). */
-export const isArchived = (b: Box): boolean => b.state === 'archived' || b.state === 'archiving'
+export const isArchived = (b: Box): boolean =>
+  [b.state, b.display].some((s) => s === 'archived' || s === 'archiving')
 
 export const isLive = (b: Box): boolean => b.state !== '' && !isArchived(b)
 

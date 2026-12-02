@@ -268,6 +268,9 @@ test('one worker per issue: any live box tagged with it refuses; archived ones d
   // Archiving counts as archived: a box stuck on its way out holds nothing.
   const leaving = [box({ job: 'adr', issue: '5' }, { state: 'archiving' })]
   assert.deepEqual(reasons(deliver(), facts({ boxes: leaving })), [])
+  // A stuck one reports its runtime state ready and shows archiving.
+  const shown = [box({ job: 'adr', issue: '5' }, { state: 'ready', display: 'archiving' })]
+  assert.deepEqual(reasons(deliver(), facts({ boxes: shown })), [])
   const elsewhere = [box({ job: 'deliver', issue: '5', repo: 'example-org/tools' })]
   assert.deepEqual(reasons(deliver(), facts({ boxes: elsewhere })), [])
 })
