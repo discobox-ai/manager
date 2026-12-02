@@ -122,6 +122,14 @@ export async function heartbeat(opts: {
   const { actions, refused } = plan(w, rules, selfId())
   for (const a of actions) print(describe(a))
   for (const r of refused) print(`refused ${describe(r.action)}: ${r.reason}`)
+  // A full applied run is the loop's heartbeat: `factory alive` checks it ran,
+  // and that no flag has gone unhandled for hours. Recorded before acting, so
+  // a long run (many wakes) killed part way still counts.
+  if (opts.apply && rules === RULES && opts.alive)
+    opts.alive.record(
+      w.now,
+      actions.flatMap((a) => (a.kind === 'flag' ? [`${a.rule} ${a.subject}`] : [])),
+    )
   const failures = opts.apply
     ? await executeAll(actions, {
         gh: opts.gh,
@@ -132,12 +140,6 @@ export async function heartbeat(opts: {
       })
     : []
   for (const f of failures) errors.push(`FAILED ${describe(f.action)}: ${f.error}`)
-  // A full applied run is the loop's heartbeat: `factory alive` checks it ran,
-  // and that no flag has gone unhandled for hours.
-  if (opts.apply && rules === RULES && opts.alive)
-    opts.alive.record(
-      w.now,
-      actions.flatMap((a) => (a.kind === 'flag' ? [`${a.rule} ${a.subject}`] : [])),
-    )
+
   return { actions, refused, failures, errors }
 }
