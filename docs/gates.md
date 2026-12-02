@@ -42,7 +42,7 @@ which tells them in one line.
 | A worker waiting on the owner, its screen still for `workers.pauseAfter` | Stops it (`workers`, Power) | "Answer in the box"; opening it starts it |
 | An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due) | Starts it and types one line saying why. Not for a merge | – |
 | A finished worker | Archives it (`discobox rm`) | – |
-| A worker sits idle at its prompt for an hour with no state tag | Reads its screen and types the line that fits (`workers`, Waking a box), or tags it; the heartbeat's `idle-worker` rule flags it, so it doesn't wait for an event (owner, 2026-12-02) | – |
+| A worker stops or sits idle mid-job with no state tag | The heartbeat's `liveness` rule wakes it itself, with the carry-on line: an in-progress issue's worker, stopped or idle at its prompt for an hour, no ready, blocked, needs-input or held tag, no open PR. Once an hour, within `workers.max`, a local box only while this host has room; after 3 wakes in 6 hours it's a `check`: read its screen (owner, 2026-12-02) | – |
 
 When several things wait on the owner, give them in order of how much each
 unblocks downstream (critical path first), then by how hard the decision is to

@@ -68,26 +68,6 @@ test("unanswered: the newest comment isn't the bot's (owner, 2026-11-25), unless
   assert.match(l[0] ?? '', /app#1: unanswered: the-owner/)
 })
 
-test('asleep mid-job: stopped, no state tag, no open PR, not held, not parked', () => {
-  const asleep = box({ issue: '1', job: 'deliver' })
-  const tagged = box({ issue: '2', job: 'deliver', blocked: '' })
-  const held = box({ issue: '3', job: 'deliver', held: '' })
-  const withPr = box({ issue: '4', job: 'deliver', pr: '40' })
-  const parked = box({ issue: '5', job: 'deliver' })
-  const longLived = box({ issue: '6', job: 'pr-check' })
-  const w = world({
-    boxes: [asleep, tagged, held, withPr, parked, longLived],
-    parked: new Set([parked.id]),
-    repo: {
-      prs: [pr({ number: 40 })],
-      issues: [1, 2, 3, 4, 5, 6].map((n) => issue({ number: n, labels: ['status/in-progress'] })),
-    },
-  })
-  const l = lines(w)
-  assert.equal(l.length, 1)
-  assert.match(l[0] ?? '', new RegExp(`${asleep.id}: asleep mid-job`))
-})
-
 test('a tracking issue, ready or untriaged, is no "no box" line: no worker is started for it', () => {
   const w = world({
     repo: {

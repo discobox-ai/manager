@@ -256,6 +256,13 @@ From then on, in this session:
 - **"Stop the loop":** `claude stop <id>` for `manager-loop`, nothing else.
   Boxes and monitors are left as they are; events queue until a loop
   starts again.
+- **Is the loop alive?** (owner, 2026-12-02: workers sat ~11 hours
+  stopped mid-job and nobody outside the loop noticed.) Arm a session cron
+  every 15 minutes that runs `scripts/factory alive`. It prints nothing when
+  the loop ran a full heartbeat in the last 30 minutes and no flag has gone
+  unhandled for 2 hours. Otherwise it prints one line per problem: tell the
+  loop those lines, and tell the owner in one line if the loop doesn't
+  answer or the same lines are back 15 minutes later.
 - **`/start`, `/pause` and `/stop`** (`start`, `pause`, `stop`) run here,
   in `manager-chat`, not in the loop.
 - Never `discobox-monitor pop`, start a Monitor on the queue, or act on a

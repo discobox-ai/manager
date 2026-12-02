@@ -49,7 +49,7 @@ owner's assignments, every 5 minutes between heartbeats:
 
 ```sh
 discobox-monitor enable command --name pr-labels --update \
-  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer' -o every=5m
+  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer,liveness' -o every=5m
 ```
 
 A worker's PR shows up in both `gh-<repo>` and `gh-<repo>-work`; act on an

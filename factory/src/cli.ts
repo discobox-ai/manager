@@ -13,7 +13,8 @@ import { describe, enforceGates, executeAll } from './plan.ts'
 import { RULES } from './rules/index.ts'
 import { startActions } from './rules/longlived.ts'
 import { FileWakeLog } from './state.ts'
-import { readParked, readWorld } from './world.ts'
+import { readHostRoom, readParked, readWorld } from './world.ts'
+import { FileAliveLog, aliveReport } from './commands/alive.ts'
 import { noGitHub } from './github.ts'
 import { triageApply } from './commands/triage.ts'
 import { buildSnapshot, normSend, stateFiles } from './commands/norm.ts'
@@ -31,6 +32,9 @@ const USAGE = `usage: factory <command> [--apply]
   heartbeat [--apply] [--only <rule>[,<rule>]]
       every heartbeat rule over one read of the boxes and GitHub; a dry run
       unless --apply. Rules: ${RULES.map((r) => r.name).join(', ')}
+  alive
+      whether the loop is alive: a full heartbeat in the last 30 minutes,
+      and no flag unhandled for 2 hours. Exits 1 with one line each if not.
   status
       the host, sessions, long-lived boxes, mid-job workers, parked and
       untagged boxes, and credentials (start §3a). Read-only.
@@ -157,6 +161,8 @@ async function main(argv: string[]): Promise<number> {
         wakes,
         only,
         apply: values.apply,
+        host: readHostRoom(),
+        alive: new FileAliveLog(),
         skills: {
           dir: skillsDir,
           read: async (boxes) =>
@@ -167,6 +173,11 @@ async function main(argv: string[]): Promise<number> {
       if (!values.apply && out.actions.length > 0)
         console.error('(dry run: --apply acts on the lines above)')
       return out.errors.length > 0 ? 1 : 0
+    }
+    case 'alive': {
+      const lines = aliveReport(new FileAliveLog().read(), new Date())
+      for (const l of lines) console.log(l)
+      return lines.length > 0 ? 1 : 0
     }
     case 'status': {
       const [boxes, host] = await Promise.all([dbx.list(), readHost()])

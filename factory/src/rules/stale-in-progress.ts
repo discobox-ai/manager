@@ -8,7 +8,8 @@
 //   "An issue is `status/in-progress` but no box of yours holds it" (orphan).
 //   "New issue, no `status/*` label, in a migrated repository" (untriaged).
 //   "`status/ready` and a free slot" (ready-idle).
-//   "An event for a sleeping worker's PR or ADR" (asleep, unanswered).
+//   "An event for a sleeping worker's PR or ADR" (unanswered).
+// A worker asleep mid-job is the liveness rule's: it wakes it.
 //
 // A live box is one not archived. Only boxes tagged with a repo, an issue
 // and a job count. Closed issues' boxes are the finished rule's.
@@ -18,7 +19,7 @@ import type { Box } from '../discobox.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { WORKER_JOBS, isBot, isLive, statusOf } from '../world.ts'
+import { isBot, isLive, statusOf } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'stale-in-progress'
@@ -83,25 +84,6 @@ function run(w: World): Action[] {
           'the newest comment is not the bot',
           GATES.sleepingEvent,
         )
-      }
-      for (const b of live) {
-        const t = b.tags
-        // A box whose PR is open has handed its work over: asleep is right.
-        const waiting = t.pr !== undefined && openPrs.has(t.pr)
-        if (
-          (b.state === 'stopped' || b.state === 'suspended') &&
-          (WORKER_JOBS as readonly string[]).includes(t.job ?? '') &&
-          !waiting &&
-          !['ready', 'blocked', 'needs-input', 'held'].some((k) => k in t) &&
-          !w.parked.has(b.id)
-        ) {
-          flag(
-            `discobox:///${b.id}`,
-            `asleep mid-job (${t.job} ${name}, ${b.state}): start it and wake it on where it was`,
-            'stopped with no state tag and no open PR',
-            GATES.sleepingEvent,
-          )
-        }
       }
     }
   }

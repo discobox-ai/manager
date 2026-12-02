@@ -1,7 +1,8 @@
 // One read of everything the rules decide from: every box (one `discobox
 // ls`), each watched repository's GitHub state (one GraphQL query each), and
 // the local files the owner's switches leave.
-import { readFileSync } from 'node:fs'
+import { readFileSync, statfsSync } from 'node:fs'
+import { loadavg } from 'node:os'
 import { join } from 'node:path'
 import type { Config } from './config.ts'
 import type { Box, Discobox } from './discobox.ts'
@@ -23,6 +24,16 @@ export type World = {
   parked: Set<string>
   /** The long-lived boxes' skills against worker-skills/: read only for the `skills` rule. */
   skills?: SkillsView
+  /** This host's 1-minute load and free disk, when read (the liveness rule holds local starts on it). */
+  host?: Host
+}
+
+export type Host = { load1: number; freeGiB: number }
+
+/** This host's load and free disk now, as `factory launch` reads them. */
+export function readHostRoom(): Host {
+  const fs = statfsSync('/')
+  return { load1: loadavg()[0] ?? 0, freeGiB: Math.floor((fs.bavail * fs.bsize) / 2 ** 30) }
 }
 
 /** The long-lived boxes (workers, long-lived.md), by job tag. */
@@ -160,6 +171,7 @@ export async function readWorld(opts: {
   github?: boolean
   /** Reads the long-lived boxes' skills (only when the `skills` rule runs). */
   skills?: (boxes: Box[]) => Promise<SkillsView>
+  host?: Host
 }): Promise<World> {
   const boxes = await opts.dbx.list()
   const skills = opts.skills ? await opts.skills(boxes) : undefined
@@ -191,6 +203,7 @@ export async function readWorld(opts: {
     wakes: opts.wakes,
     parked: opts.parked ?? readParked(),
     skills,
+    host: opts.host,
   }
 }
 

@@ -12,7 +12,9 @@ import type { SkillsView } from '../skills.ts'
 import type { WakeLog } from '../state.ts'
 import type { World } from '../world.ts'
 import { selfId } from '../discobox.ts'
+import type { Host } from '../world.ts'
 import { capacity, readWorld } from '../world.ts'
+import type { AliveLog } from './alive.ts'
 
 export type Outcome = {
   actions: Action[]
@@ -97,6 +99,10 @@ export async function heartbeat(opts: {
    * and worker-skills/ to copy from (only when the view isn't blocked).
    */
   skills?: { read: (boxes: Box[]) => Promise<SkillsView>; dir: string }
+  /** This host's load and disk; unset, the liveness rule starts no local box. */
+  host?: Host
+  /** Where a full applied run records itself for `factory alive`; unset, nothing is written. */
+  alive?: AliveLog
 }): Promise<Outcome> {
   const print = opts.print ?? ((l: string) => console.log(l))
   const rules = selectRules(opts.only)
@@ -106,6 +112,7 @@ export async function heartbeat(opts: {
     dbx: opts.dbx,
     wakes: opts.wakes,
     now: opts.now,
+    host: opts.host,
     skills: rules.some((r) => r.name === 'skills') ? opts.skills?.read : undefined,
   })
   // Copy only what origin/main has; a long-lived start re-arms without it otherwise.
@@ -125,5 +132,12 @@ export async function heartbeat(opts: {
       })
     : []
   for (const f of failures) errors.push(`FAILED ${describe(f.action)}: ${f.error}`)
+  // A full applied run is the loop's heartbeat: `factory alive` checks it ran,
+  // and that no flag has gone unhandled for hours.
+  if (opts.apply && rules === RULES && opts.alive)
+    opts.alive.record(
+      w.now,
+      actions.flatMap((a) => (a.kind === 'flag' ? [`${a.rule} ${a.subject}`] : [])),
+    )
   return { actions, refused, failures, errors }
 }
