@@ -28,7 +28,7 @@ import { GATES } from '../gates.ts'
 import { normAsleep } from '../rules/longlived.ts'
 import { SNAPSHOT_QUERY, parseSnapItems, renderSnapshot, snapBoxes } from '../snapshot.ts'
 import { MemoryWakeLog, stateDir } from '../state.ts'
-import { NORM_JOB } from '../world.ts'
+import { NORM_JOB, isArchived } from '../world.ts'
 
 /** The :35-:49 slot: the hourly snapshot. */
 export const hourlySlot = (now: Date): boolean =>
@@ -41,7 +41,7 @@ export const isoSecond = (d: Date): string => `${d.toISOString().slice(0, 19)}Z`
 export const stamp = (d: Date): string => `${d.toISOString().slice(0, 16).replace(/[-:]/g, '')}Z`
 
 export const normBox = (boxes: Box[]): Box | undefined =>
-  boxes.find((b) => b.tags.job === NORM_JOB && b.state !== 'archived')
+  boxes.find((b) => b.tags.job === NORM_JOB && !isArchived(b))
 
 /** The snapshot past its first line (the title, which holds the times). */
 const body = (s: string): string => s.split('\n').slice(1).join('\n')

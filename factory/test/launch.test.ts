@@ -265,6 +265,9 @@ test('one worker per issue: any live box tagged with it refuses; archived ones d
   ])
   const gone = [box({ job: 'deliver', issue: '5' }, { state: 'archived' })]
   assert.deepEqual(reasons(deliver(), facts({ boxes: gone })), [])
+  // Archiving counts as archived: a box stuck on its way out holds nothing.
+  const leaving = [box({ job: 'adr', issue: '5' }, { state: 'archiving' })]
+  assert.deepEqual(reasons(deliver(), facts({ boxes: leaving })), [])
   const elsewhere = [box({ job: 'deliver', issue: '5', repo: 'example-org/tools' })]
   assert.deepEqual(reasons(deliver(), facts({ boxes: elsewhere })), [])
 })

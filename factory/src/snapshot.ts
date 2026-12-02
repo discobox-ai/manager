@@ -8,6 +8,7 @@
 // carries its GitHub URL: the project is open source, and a tweet may link it.
 // Was scripts/hourly-snapshot (a jq program); the same output.
 import type { Box } from './discobox.ts'
+import { isArchived } from './world.ts'
 
 export type SnapComment = { author: string; at: string; body: string }
 
@@ -115,7 +116,7 @@ const STATE_TAGS = ['ready', 'blocked', 'needs-input', 'working']
 
 export function snapBoxes(boxes: Box[]): SnapBox[] {
   return boxes
-    .filter((b) => b.state !== 'archived')
+    .filter((b) => !isArchived(b))
     .map((b) => ({
       job: b.tags.job || 'adhoc',
       repo: (b.tags.repo ?? '').split('/').pop() ?? '',
