@@ -37,6 +37,14 @@ box (a long-lived box, a prototype) watch what these already watch at a
 short interval. When the bot runs out again, measure before guessing:
 `x-ratelimit-used` from a cheap GET every 5 minutes.
 
+The dashboard (`dashboard/README.md`) uses the same token and no monitor
+instances. Its watching costs little: two conditional probes per repository
+a minute, free while nothing changed (a 304), then GraphQL. What it spends
+from the REST allowance is its collects: about ten calls per PR that
+changed, plus the files when the head moved. Below 500 calls left, its
+probes stop until the reset, so watching starts no collects then; a page
+the owner opens still collects that one PR.
+
 ```sh
 # Workers: state, primary terminal busy/idle, secret requests.
 discobox-monitor enable discobox-box --name workers -o created-by=me

@@ -2,7 +2,7 @@
 #---
 # name: Format
 # type: file
-# pattern: "factory/**/*.ts"
+# pattern: "{factory/**/*.ts,dashboard/**/*.ts,dashboard/**/*.tsx,dashboard/**/*.js,dashboard/**/*.css}"
 # notify_llm: false
 #---
 

@@ -99,6 +99,10 @@ enforced by `scripts/factory`. These six hold even when no skill is loaded:
   as code: `heartbeat`, `status`, `start-boxes` and `launch`
   (`factory/README.md`).
   TypeScript run by node with no build; `pnpm run ci` checks and tests it.
+- `dashboard/`: the owner's web page of open PRs and issues waiting on them,
+  served from this box by `.discobox/services/30-dashboard.sh` on port 4100
+  (`dashboard/README.md`). It watches GitHub itself, with no monitor
+  instances, so it never takes the loop's events.
 - `docs/gates.md`: what you do alone and what goes to the owner.
 - `docs/labels.md`: the label scheme and who sets each label.
 - `docs/state.md`: how state is kept and rebuilt.

@@ -11,11 +11,11 @@
     }
   },
   "scripts": {
-    "test": "node --test 'factory/test/*.test.ts'",
+    "test": "node --test 'factory/test/*.test.ts' && pnpm --filter manager-dashboard run test",
     "check": "pnpm run check:lint && pnpm run check:types",
-    "check:lint": "oxlint . --max-warnings=0 && oxfmt --check factory oxfmt.config.ts",
-    "check:types": "tsc --noEmit",
-    "fmt": "oxfmt --write factory oxfmt.config.ts",
+    "check:lint": "oxlint . --max-warnings=0 && oxfmt --check factory dashboard oxfmt.config.ts",
+    "check:types": "tsc --noEmit && pnpm --filter manager-dashboard run check:types",
+    "fmt": "oxfmt --write factory dashboard oxfmt.config.ts",
     "generate": "echo 'nothing to generate'",
     "verify": "pnpm run fmt && pnpm run generate && git diff --exit-code",
     "ci": "pnpm run verify && pnpm run check && pnpm run test"

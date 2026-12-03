@@ -158,7 +158,7 @@ in `test/fixtures/` in the shape GitHub answers.
 
 ```sh
 pnpm install
-pnpm run test     # node --test factory/test/*.test.ts
+pnpm run test     # node --test factory/test/*.test.ts, then the dashboard's tests
 pnpm run check    # oxlint, oxfmt --check, tsc (TypeScript 7)
 pnpm run fmt      # oxfmt
 pnpm run ci       # verify, check, test

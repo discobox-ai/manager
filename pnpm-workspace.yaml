@@ -1,0 +1,6 @@
+packages:
+  - dashboard
+
+# esbuild (remix's TypeScript loader) fetches its platform binary on install.
+allowBuilds:
+  esbuild: true

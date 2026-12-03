@@ -28,6 +28,17 @@ On the box, in `~/.local/state/discobox-manager/`:
   so a worker isn't woken for the same event every heartbeat. A cache:
   losing it costs at most one repeated wake.
 
+The dashboard (`dashboard/README.md`) keeps its own, in
+`~/.local/state/manager-dashboard/`:
+
+- `snoozed.json` and `reviewed.json` are the owner's own marks (a PR or
+  issue set aside until it changes; hunks and files read). **Not caches**:
+  GitHub doesn't record them. Keep them.
+- Everything else there (collected PRs, analyses, `issues.json`, the
+  repository checkouts in `repos/`, `bin/sigdiff`) is a cache: the dashboard
+  collects again what is missing, and an analysis lost is a model run to
+  redo the next time its page is opened.
+
 **Converge, don't remember.** Anything that has to follow a change (a
 label after a check, a milestone after the issue's, skills after a push)
 is a heartbeat rule that compares what is with what should be, and acts
