@@ -52,6 +52,18 @@ discobox-monitor enable command --name pr-labels --update \
   -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer,liveness' -o every=5m
 ```
 
+A `heartbeat` command monitor runs the full heartbeat every 15 minutes,
+outside the loop, so a busy or stuck loop can't skip it (owner,
+2026-12-03: heartbeats slipped to 45 minutes while the loop was busy, and
+a cron job fires only when the loop is idle). Its output arrives as
+events: act on its `check` lines (The heartbeat, 4), and on a `FAILED` or
+`refused` line.
+
+```sh
+discobox-monitor enable command --name heartbeat --update \
+  -o cmd='cd /workspace/manager && timeout 840 scripts/factory heartbeat --apply' -o every=15m
+```
+
 A worker's PR shows up in both `gh-<repo>` and `gh-<repo>-work`; act on an
 event once (same `url` and `kind`). Add or drop a pair when `manager.yaml`'s
 repositories change. `discobox-monitor test <monitor> -o … --since 12h`
@@ -98,12 +110,15 @@ is when a lapse goes unnoticed. Create it at start (`start-loop` §5).
 
 ## The heartbeat
 
-Each Monitor expiry, and each cron "watch:" turn, is the heartbeat. Say
-nothing unless something changed.
+The `heartbeat` monitor's output every 15 minutes, each Monitor expiry,
+and each cron "watch:" turn are the heartbeat. Say nothing unless
+something changed.
 
 1. `CronList`: the safety net still exists.
 2. Disk (`workers`, Disk).
-3. `scripts/factory heartbeat --apply` (also after every merge event). One
+3. `scripts/factory heartbeat --apply`: the `heartbeat` monitor runs it
+   every 15 minutes, and its output is what you read here. Run it yourself
+   only after a merge event, or when that monitor is down. One
    read of every box and each repository's GitHub state, then every rule
    (`factory/README.md` maps each to its `docs/gates.md` row). It acts on
    what is mechanical and prints one line per action:
