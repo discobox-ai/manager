@@ -1,0 +1,107 @@
+query ($q: String!, $after: String) {
+  search(query: $q, type: ISSUE, first: 100, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    issueCount
+    nodes {
+      ... on Issue {
+        number
+        title
+        url
+        createdAt
+        updatedAt
+        body
+        repository {
+          nameWithOwner
+        }
+        author {
+          login
+        }
+        labels(first: 20) {
+          nodes {
+            name
+            color
+          }
+        }
+        comments(last: 100) {
+          totalCount
+          nodes {
+            author {
+              login
+            }
+            body
+            createdAt
+          }
+        }
+        timelineItems(
+          last: 100
+          itemTypes: [
+            LABELED_EVENT
+            UNLABELED_EVENT
+            RENAMED_TITLE_EVENT
+            CROSS_REFERENCED_EVENT
+            CLOSED_EVENT
+            REOPENED_EVENT
+          ]
+        ) {
+          nodes {
+            __typename
+            ... on LabeledEvent {
+              createdAt
+              actor {
+                login
+              }
+              label {
+                name
+                color
+              }
+            }
+            ... on UnlabeledEvent {
+              createdAt
+              actor {
+                login
+              }
+              label {
+                name
+                color
+              }
+            }
+            ... on RenamedTitleEvent {
+              createdAt
+              actor {
+                login
+              }
+              previousTitle
+              currentTitle
+            }
+            ... on CrossReferencedEvent {
+              createdAt
+              actor {
+                login
+              }
+              source {
+                __typename
+                ... on PullRequest {
+                  number
+                  title
+                  url
+                }
+                ... on Issue {
+                  number
+                  title
+                  url
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  rateLimit {
+    cost
+    remaining
+  }
+}

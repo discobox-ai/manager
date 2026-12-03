@@ -2,7 +2,7 @@
 #---
 # name: Checks and tests
 # type: file
-# pattern: "factory/**/*.ts"
+# pattern: "{factory/**/*.ts,dashboard/**/*.ts,dashboard/**/*.tsx,dashboard/**/*.js,dashboard/**/*.css}"
 # phase: review
 #---
 

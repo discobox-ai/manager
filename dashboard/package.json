@@ -1,0 +1,28 @@
+{
+  "name": "manager-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "NODE_ENV=production node --import remix/node-tsx server.ts",
+    "dev": "NODE_ENV=development node --watch --import remix/node-tsx server.ts",
+    "test": "node --import remix/node-tsx --import ./test/env.ts --test 'test/*.test.ts'",
+    "check:types": "tsc --noEmit -p .",
+    "sigdiff": "cd tools/sigdiff && GOWORK=off go build -o \"${DASHBOARD_SIGDIFF:-${DASHBOARD_DATA_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/manager-dashboard}/bin/sigdiff}\" ."
+  },
+  "dependencies": {
+    "diff": "8.0.4",
+    "highlight.js": "11.12.0",
+    "marked": "15.0.12",
+    "marked-alert": "2.1.2",
+    "marked-footnote": "1.4.0",
+    "marked-gfm-heading-id": "4.1.4",
+    "mermaid": "11.17.2",
+    "remix": "3.2.0",
+    "sanitize-html": "2.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.9",
+    "@types/sanitize-html": "2.16.1",
+    "typescript": "7.0.2"
+  }
+}
