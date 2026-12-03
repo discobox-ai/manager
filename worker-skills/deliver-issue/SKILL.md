@@ -91,9 +91,12 @@ an ADR first, unless you're on the fast track.
 
 ### Fast track: the ADR and its implementation in one PR
 
-When your prompt says `Fast track` and the issue is labelled
-`adr-fast-track` (owner, 2026-11-30; the manager sets the label, you never
-do), you write the design and build it in one PR:
+When the issue is labelled `adr-fast-track` (owner, 2026-11-30; the
+manager sets the label, you never do), you're on the fast track, whatever
+your prompt says, and you write the design and build it in one PR. Don't ask
+the owner which track to take, or which design option to pick: the ADR names
+your choice and what it rejected, and the owner answers by adding
+`design-approved` or commenting what to change (owner, 2026-12-03):
 
 1. **Write the ADR as `Proposed`**, as `propose-adr` §§1–3 say, as the
    PR's first commit. Then implement it in the same PR.

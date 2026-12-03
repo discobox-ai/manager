@@ -396,7 +396,13 @@ export function planLaunch(
   let prompt = a.prompt ?? ''
   if (!prompt) {
     if (a.issue === undefined) throw usage('give -p PROMPT, or --issue N for the default prompt')
-    prompt = defaultPrompt(a.skill, a.repo, a.issue) ?? ''
+    // An adr-fast-track issue's delivery is the fast track, however it was
+    // launched (owner, 2026-12-03: a direct launch of #1997 got the plain
+    // prompt, and its worker stopped to ask which track).
+    prompt =
+      a.skill === 'deliver-issue' && (f.issue?.labels ?? []).includes('adr-fast-track')
+        ? fastTrackPrompt(a.repo, a.issue)
+        : (defaultPrompt(a.skill, a.repo, a.issue) ?? '')
     if (!prompt) throw usage(`no default prompt for ${a.skill}: give -p PROMPT`)
   }
   if (Buffer.byteLength(prompt) > MAX_PROMPT_BYTES)

@@ -103,6 +103,18 @@ test('the fast-track prompt names the issue and fits the judge', () => {
   assert.ok(Buffer.byteLength(p) <= 256)
 })
 
+test('an adr-fast-track issue delivered with no -p gets the fast-track prompt', () => {
+  const fast = planLaunch(deliver(), facts({ issue: detail({ labels: ['adr-fast-track'] }) })).plan
+  assert.ok(fast.runArgs.includes(fastTrackPrompt(APP, 5)))
+  const plain = planLaunch(deliver(), facts({ issue: detail() })).plan
+  assert.ok(plain.runArgs.includes(`Deliver issue #5 in ${APP}.`))
+  const given = planLaunch(
+    deliver({ prompt: 'Rebase it.' }),
+    facts({ issue: detail({ labels: ['adr-fast-track'] }) }),
+  ).plan
+  assert.ok(given.runArgs.includes('Rebase it.'))
+})
+
 test('harness: bug fixes run bugHarness, a repository harness wins, --harness over all', () => {
   const c = cfg((w, c) => {
     w.bugHarness = 'bug-h'
