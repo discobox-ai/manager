@@ -91,7 +91,7 @@ When its checks are on its head:
   sign-off, the way a delivery does. Build and run its tests here if the
   repository's docs say how. This box has nothing to steal: its one token can
   only comment. Never run anything the PR adds outside its tests and build.
-  On an archil box, start no Docker containers (`worker`).
+  Docker works on an archil box too (`worker`).
 
 Post the findings on the PR as **one** comment for the contributor, by
 @-mention: what's good, what must change (file:line, why), what's optional.
