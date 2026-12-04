@@ -207,6 +207,14 @@ const PR_FIELDS = `
   timelineItems(last:30,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}
   latestOpinionatedReviews(first:20){nodes{state author{login}}}`
 
+// Open PRs come a page at a time: each carries comments, files and
+// timelines, and 100 of them in one query timed out at GitHub's gateway
+// (502 on discobox-ai/discobox at 123 open PRs, 2026-12-04).
+export const PR_PAGE_SIZE = 20
+
+const PR_PAGE = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+  pullRequests(states:OPEN,first:${PR_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS}}}}}`
+
 const ISSUES = (after: boolean) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
     nodes{number title author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
@@ -224,7 +232,7 @@ export function repoQuery(lookups: number[]): string {
   repository(owner:$owner,name:$name){
     labels(first:100){pageInfo{hasNextPage endCursor} nodes{name}}
     defaultBranchRef{target{oid ... on Commit{statusCheckRollup{state}}}}
-    pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{${PR_FIELDS}}}
+    pullRequests(states:OPEN,first:${PR_PAGE_SIZE}){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS}}}
     ${ISSUES(false)}
     ${look}
   }
@@ -377,6 +385,7 @@ export function parseRepo(
   data: J,
   issuePages: J[] = [],
   labelPages: J[] = [],
+  prPages: J[] = [],
 ): RepoState {
   const r = data.repository
   if (!r) throw new Error(`${repo}: no repository in the GraphQL answer`)
@@ -394,8 +403,9 @@ export function parseRepo(
     .flatMap((c: J | undefined) => c?.nodes ?? [])
     .map((n: J) => parseIssue(repo, n))
   const truncated: string[] = []
-  if (r.pullRequests?.pageInfo?.hasNextPage)
-    truncated.push('over 100 open PRs: only the first 100 read')
+  const prConns = [r.pullRequests, ...prPages.map((p) => p.repository?.pullRequests)]
+  if (prConns.at(-1)?.pageInfo?.hasNextPage)
+    truncated.push(`over ${prConns.length * PR_PAGE_SIZE} open PRs: only the first pages read`)
   const labels = [r.labels, ...labelPages.map((p) => p.repository?.labels)].flatMap((c: J) =>
     names(c),
   )
@@ -404,7 +414,9 @@ export function parseRepo(
     labels,
     noCI,
     baseHead: r.defaultBranchRef?.target?.oid ?? '',
-    prs: (r.pullRequests?.nodes ?? []).map((n: J) => parsePr(repo, noCI, n)),
+    prs: prConns
+      .flatMap((c: J | undefined) => c?.nodes ?? [])
+      .map((n: J) => parsePr(repo, noCI, n)),
     issues,
     lookups,
     waiting: (data.waiting?.nodes ?? [])
@@ -546,7 +558,14 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
       labelPages.push(page)
       li = page.repository?.labels?.pageInfo
     }
-    const state = parseRepo(repo, first, pages, labelPages)
+    const prPages: J[] = []
+    let pi = first.repository?.pullRequests?.pageInfo
+    while (pi?.hasNextPage) {
+      const page = await this.graphql(PR_PAGE, { owner, name, after: pi.endCursor })
+      prPages.push(page)
+      pi = page.repository?.pullRequests?.pageInfo
+    }
+    const state = parseRepo(repo, first, pages, labelPages, prPages)
     const wanted = verdicts ? verdictCandidates(state.issues, verdicts) : []
     if (wanted.length > 0) {
       const found = parseVerdicts(await this.graphql(verdictQuery(wanted), { owner, name }))

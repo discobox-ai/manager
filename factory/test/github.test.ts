@@ -133,3 +133,42 @@ test('parseVerdicts takes the last **Triage comment', () => {
   const v = parseVerdicts(JSON.parse(readFixture('graphql-verdicts.json')).data)
   assert.deepEqual([...v.keys()], [42])
 })
+
+test('open PRs are read a page at a time until the last page', async () => {
+  const pr = (n: number) => ({ number: n, author: { login: BOT }, commits: { nodes: [] } })
+  const conn = (ns: number[], next: string | null) => ({
+    pageInfo: { hasNextPage: next !== null, endCursor: next },
+    nodes: ns.map(pr),
+  })
+  const bodies: string[] = []
+  globalThis.fetch = ((_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)) as { query: string; variables: { after?: string } }
+    bodies.push(body.query)
+    const data = body.query.includes('waiting:')
+      ? {
+          repository: {
+            labels: { nodes: [] },
+            defaultBranchRef: null,
+            issues: { nodes: [] },
+            pullRequests: conn([1, 2], 'c1'),
+          },
+          waiting: { nodes: [] },
+        }
+      : {
+          repository: {
+            pullRequests: body.variables.after === 'c1' ? conn([3, 4], 'c2') : conn([5], null),
+          },
+        }
+    return Promise.resolve(new Response(JSON.stringify({ data }), { status: 200 }))
+  }) as typeof fetch
+  const r = await new FetchGitHub('t').readRepo(APP, [])
+  assert.deepEqual(
+    r.prs.map((p) => p.number),
+    [1, 2, 3, 4, 5],
+  )
+  assert.deepEqual(r.truncated, [])
+  assert.equal(bodies.length, 3)
+  assert.ok(
+    bodies.every((q) => !q.includes('first:100){pageInfo{hasNextPage endCursor} nodes{\n  number')),
+  )
+})
