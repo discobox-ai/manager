@@ -109,6 +109,11 @@ Monitor(
 
 **Re-arming.** The Monitor tool expires after 30 minutes. Re-arm it with the
 same command straight away; events that came in meanwhile are still queued.
+But the last event the old stream took can be lost: `pop --follow` holds it
+unwritten until the next one arrives, and the expiry's kill drops it
+(discobox-ai/discobox#2075; four lost on 2026-12-04). So after each re-arm,
+run `scripts/factory heartbeat --apply` once in the background: it rebuilds
+what a lost event would have told you from GitHub and the boxes.
 **A missed re-arm stops the manager silently** (2026-11-09: 15 events sat
 queued and a release validation started only when the owner asked). So the
 loop also keeps a safety net: a CronCreate job every 10 minutes (prompt:
