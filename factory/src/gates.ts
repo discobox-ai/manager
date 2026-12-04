@@ -26,6 +26,7 @@ export const GATES = {
   prMilestone: "github, A PR carries its issue's milestone",
   ownerAttention: 'docs/labels.md, Assigned to the owner',
   ownerAnswer: 'docs/labels.md, The owner answers by commenting',
+  ciApproval: 'docs/labels.md, needs-ci-approval',
 } as const
 
 export type Gate = (typeof GATES)[keyof typeof GATES]

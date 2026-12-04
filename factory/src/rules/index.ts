@@ -1,3 +1,4 @@
+import { ciApproval } from './ci-approval.ts'
 import { ciFailed } from './ci-failed.ts'
 import { conflict } from './conflict.ts'
 import { designApproved } from './design-approved.ts'
@@ -31,6 +32,7 @@ export const RULES: readonly Rule[] = [
   skills,
   prInReview,
   prMilestone,
+  ciApproval,
   needsInput,
   waitingExternal,
   ownerAnswer,
