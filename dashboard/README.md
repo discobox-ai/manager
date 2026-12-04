@@ -27,7 +27,7 @@ forwards.
   `status/needs-input`, no linked PR), and the **decision round**: one card per
   issue, either 3–4 options with the recommended one first, or drafted
   replies, with notes. Sending posts a comment.
-- **Actions**: approve, reapprove, approve CI runs, comment, snooze until it
+- **Actions**: approve, reapprove, approve CI runs (only at the commit the latest community-review safety read covered and called safe), comment, snooze until it
   changes, mark hunks and files reviewed (keyed to their content).
 
 ## How it works
