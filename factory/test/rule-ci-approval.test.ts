@@ -35,6 +35,15 @@ test('waiting with no read, or a read of an older head, or one not by us: flagge
   assert.equal(a?.kind, 'flag')
 })
 
-test('a PR without the label is not looked at', () => {
-  assert.deepEqual(ciApproval.run(world({ repo: { prs: [pr({ ci: 'NONE' })] } })), [])
+test('the label goes on when a read of the head is posted and CI waits', () => {
+  const run = (over: Parameters<typeof pr>[0]) =>
+    ciApproval.run(world({ repo: { prs: [pr(over)] } }))
+  const [a] = run({ ci: 'NONE', comments: [read(HEAD)] })
+  assert.equal(a?.kind, 'label')
+  assert.deepEqual(a?.kind === 'label' ? a.add : [], ['needs-ci-approval'])
+  // no read, a read of another head, one not by us, or CI already started: nothing
+  assert.deepEqual(run({ ci: 'NONE' }), [])
+  assert.deepEqual(run({ ci: 'NONE', comments: [read('abcdef0123456')] }), [])
+  assert.deepEqual(run({ ci: 'NONE', comments: [read(HEAD, 'the-author')] }), [])
+  assert.deepEqual(run({ ci: 'SUCCESS', comments: [read(HEAD)] }), [])
 })

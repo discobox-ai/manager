@@ -167,8 +167,8 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
     run. When the box posts its safety read, label the PR
     `needs-ci-approval` (the owner searches for it, 2026-11-25) and tell
     manager-chat, which tells the owner "Approve CI for P" (or "Read the
-    safety concern first"). The heartbeat's `ci-approval` rule removes it once the PR's checks have started; you
-    put it back on each new head's safety read.
+    safety concern first"). The heartbeat's `ci-approval` rule puts it on when the safety read of the
+    head is posted, and takes it off once the PR's checks have started.
   - **Waiting on the contributor:** `status/waiting-external`, as for any
     outside party; their push or reply wakes the box.
   - **Recommendation "merge it":** that comment at the PR's head stands in
