@@ -100,3 +100,11 @@ test("never the owner's own box", () => {
   const b = box({ pr: '20', job: 'adhoc' })
   assert.deepEqual(stuckDrafts.run(world({ boxes: [b], repo: { prs: [draft()] } })), [])
 })
+
+test('a draft waiting on an outside party is left alone: no wake, no held check (2026-12-04)', () => {
+  const free = box({ issue: '10', pr: '20', job: 'community' })
+  const held = box({ issue: '10', pr: '20', job: 'community', blocked: '' })
+  const waiting = draft({ labels: ['status/waiting-external'], updatedAt: '2026-11-01T00:00:00Z' })
+  for (const b of [free, held])
+    assert.deepEqual(stuckDrafts.run(world({ boxes: [b], repo: { prs: [waiting] } })), [])
+})

@@ -31,6 +31,9 @@ function run(w: World): Action[] {
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       if (!pr.isDraft || !['SUCCESS', 'FAILURE', 'ERROR'].includes(pr.ci)) continue
+      // Waiting on an outside party (a community PR's contributor): their
+      // push or reply wakes the box, never a CI-done nudge (2026-12-04).
+      if (pr.labels.includes('status/waiting-external')) continue
       const b = boxForPr(w, pr)
       if (!b) continue
       if (!mayWake(w, b)) continue
