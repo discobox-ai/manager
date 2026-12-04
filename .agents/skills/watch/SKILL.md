@@ -109,11 +109,15 @@ Monitor(
 
 **Re-arming.** The Monitor tool expires after 30 minutes. Re-arm it with the
 same command straight away; events that came in meanwhile are still queued.
-But the last event the old stream took can be lost: `pop --follow` holds it
-unwritten until the next one arrives, and the expiry's kill drops it
-(discobox-ai/discobox#2075; four lost on 2026-12-04). So after each re-arm,
-run `scripts/factory heartbeat --apply` once in the background: it rebuilds
-what a lost event would have told you from GitHub and the boxes.
+**Pipe nothing after `pop --follow` but real binaries** (2026-12-04,
+discobox-ai/discobox#2075): in Claude Code's shell, `grep` is a shell
+function (a ugrep shim), not GNU grep. It holds back the last line even with
+`--line-buffered`, so each stream's last event was lost when the expiry
+killed it (four on 2026-12-04). A filter stage is `command grep
+--line-buffered …`, which runs `/usr/bin/grep`; check with `type <tool>`.
+After each re-arm, run `scripts/factory heartbeat --apply` once in the
+background anyway: it rebuilds from GitHub and the boxes whatever a lost
+event would have told you.
 **A missed re-arm stops the manager silently** (2026-11-09: 15 events sat
 queued and a release validation started only when the owner asked). So the
 loop also keeps a safety net: a CronCreate job every 10 minutes (prompt:
