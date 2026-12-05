@@ -26,6 +26,13 @@ lease. Nothing else.
 4. Push with an explicit lease on the branch's head on GitHub, and only to
    that branch:
    `git push --force-with-lease=refs/heads/<branch>:<its head on GitHub> "$GH_URL" HEAD:refs/heads/<branch>`.
-5. Comment `Rebased onto <base sha>; CI running.` Drive CI green (`open-pr`
+5. Add a line to the PR body's **Evidence** (`gh pr edit <P> --body-file`),
+   keeping the rest: `Rebased onto <base sha> (head <new sha>). Conflicts:
+   <files, and how each was resolved, or "none">. The reviewed patch is
+   otherwise unchanged.` The process check (`pr-check`, Head) passes a new
+   head only when the Evidence explains it. Items from an earlier review
+   round that the rebase didn't touch aren't yours: leave them for the
+   PR's own worker.
+6. Comment `Rebased onto <base sha>; CI running.` Drive CI green (`open-pr`
    §§3–4) and tag `ready`. A conflict you can't resolve keeping both sides:
    tag `blocked` and say which, in a PR comment.
