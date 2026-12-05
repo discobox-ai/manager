@@ -294,24 +294,16 @@ export function stage(r: Report): Stage {
 
 // Open and draft PRs: those needing approval first (they're what can be acted
 // on), then approved, then the rest; within the green-check stages by merge
-// score, otherwise newest first.
+// score, then oldest first, so old PRs aren't starved (owner, 2026-12-05).
 export function liveReports(): Report[] {
   const live = listReports().filter(isLive)
   const ORDER: Record<string, number> = { ready: 0, approved: 1 }
   const rank = (r: Report) => ORDER[stage(r) ?? ''] ?? 3
   // Green-check PRs: highest merge score first within each stage; unscored last.
   const score = (r: Report) => (stage(r) ? (mergeScoreOf(r)?.score ?? -1) : 0)
-  // then priority (critical first), then newest first
-  return live
-    .map((r, i) => [r, i] as const)
-    .sort(
-      (a, b) =>
-        rank(a[0]) - rank(b[0]) ||
-        score(b[0]) - score(a[0]) ||
-        prPriority(a[0]) - prPriority(b[0]) ||
-        a[1] - b[1],
-    )
-    .map(([r]) => r)
+  return [...live].sort(
+    (a, b) => rank(a) - rank(b) || score(b) - score(a) || a.createdAt.localeCompare(b.createdAt),
+  )
 }
 
 // The discobox that filed a PR: the last discobox:// address in its body (the
@@ -512,10 +504,6 @@ export const prExternallyBlocked = (r: Report) =>
   [...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])].includes(WAITING_EXTERNAL)
 export const issueExternallyBlocked = (i: WaitingIssue) =>
   i.labels.some((l) => l.name === WAITING_EXTERNAL)
-
-// A PR's priority: its own labels, or (usually) the issue it closes.
-export const prPriority = (r: Report) =>
-  priorityRank([...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])])
 
 // A PR whose CI needs a maintainer to approve the run (needs-ci-approval).
 export const NEEDS_CI_APPROVAL = 'needs-ci-approval'
