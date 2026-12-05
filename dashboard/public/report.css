@@ -2982,6 +2982,12 @@ details.igrp[data-k='grp:index:external'] tr {
 html.lb-on {
   overflow: hidden;
 }
+/* lightbox.js closes the overlay with the hidden attribute; .lb's own
+   display: flex would otherwise win over the browser's [hidden] rule, and
+   the overlay could never be closed. */
+.lb[hidden] {
+  display: none;
+}
 .lb {
   position: fixed;
   inset: 0;
