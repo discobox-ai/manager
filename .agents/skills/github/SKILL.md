@@ -164,7 +164,11 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
   2026-11-25; `docs/gates.md`, the `community-review` worker skill): label
   `community`, start a `community-review` box, and act on its comments.
   - **Approve and run:** only the owner approves a community PR's workflow
-    run. When the box posts its safety read, label the PR
+    run. The safety read happens only while GitHub holds the PR's runs for
+    approval (owner, 2026-12-05): once a contributor has had a PR merged,
+    GitHub runs their workflows without approval, and a PR whose CI has
+    started needs no read. Don't wake a box for a safety read then; go
+    straight to the technical review. When the box posts its safety read, label the PR
     `needs-ci-approval` (the owner searches for it, 2026-11-25) and tell
     manager-chat, which tells the owner "Approve CI for P" (or "Read the
     safety concern first"). The heartbeat's `ci-approval` rule puts it on when the safety read of the

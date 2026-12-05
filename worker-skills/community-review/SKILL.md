@@ -29,6 +29,21 @@ there is one before starting you.
 
 ## 1. Safety read (no code is run)
 
+**Only while GitHub holds the PR's runs for approval** (owner,
+2026-12-05). The read exists to protect the owner's "Approve and run". If
+GitHub isn't holding the runs at its head (the contributor has had a PR
+merged before, so their runs start by themselves; or CI has already started
+or run at the head), there's nothing to protect: skip this section and go
+on to §2. Check before reading:
+
+```bash
+gh api "repos/$REPO/actions/runs?head_sha=$(gh api repos/$REPO/pulls/$P --jq .head.sha)&per_page=50" \
+  --jq '[.workflow_runs[] | .status + "/" + (.conclusion // "")]'
+```
+
+No runs, or only `action_required` (or `waiting`) ones: GitHub holds them,
+so do the read. Any run queued, in progress or completed: skip to §2.
+
 Read the PR without checking it out:
 
 ```bash
@@ -71,7 +86,7 @@ Tag `needs-input` with "approve CI for <REPO>#<P>" and wait. The manager
 labels the PR `needs-ci-approval`, which is how the owner finds it. The manager
 wakes you when its checks have run.
 
-## 2. Technical review (after CI ran)
+## 2. Technical review (after CI ran, or with no read needed)
 
 When its checks are on its head:
 
