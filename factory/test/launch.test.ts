@@ -418,3 +418,11 @@ test('validation boxes never overflow: validation runs on local hardware only (o
   for (const s of ['validate-release', 'validate-main-install'])
     assert.ok(!OVERFLOW_SKILLS.includes(s), s)
 })
+
+test('a rebase or CI-fix worker may start beside the issue’s old box, but not beside another of its kind', () => {
+  const rebase = launchArgs({ skill: 'rebase-pr', repo: APP, issue: 5, prompt: 'Rebase PR #50.' })
+  const old = [box({ job: 'deliver', issue: '5' }, { state: 'suspended' })]
+  assert.deepEqual(reasons(rebase, facts({ boxes: old })), [])
+  const twice = [...old, up({ job: 'rebase', issue: '5' })]
+  assert.deepEqual(reasons(rebase, facts({ boxes: twice })), ['held'])
+})

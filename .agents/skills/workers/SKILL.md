@@ -505,13 +505,17 @@ rebase reruns CI, and the next merge makes most of them conflict again.
   `needs-rebase` label, a merge-gate "needs a rebase" refusal, and, after
   every merge to a watched repository's base, a recheck of each ready PR's
   `mergeable_state` there (give GitHub a minute: `unknown` means not yet).
-- **Wake its worker at once, even with every slot full:** `PR #<P>
-  conflicts with <base>; rebase it (deliver-issue §6).` If the box is
-  waiting on a question, add: `Your question stays parked for the owner;
-  don't act on it.` Say nothing about the PR's draft state: "keep it a
-  draft" once made two workers ask for a credential to turn a ready PR back
-  into a draft (2026-11-04). The approval survives a rebase with the same
-  patch.
+- **Launch a new `rebase-pr` worker at once, even with every slot full**
+  (owner, 2026-12-05): `scripts/factory launch rebase-pr --repo <repo>
+  --issue <N> -p 'Rebase PR #<P> in <repo> onto <base>.'`. Don't wake the
+  PR's old box: a rebase is a short job a fresh box does cheaply, on the
+  current harness, and the old box keeps its question or its rest. The
+  launch guard lets a rebase worker run beside the issue's old box, but
+  not beside another rebase worker. A live rebase worker on the PR is
+  woken instead (`PR #<P> conflicts with <base>; rebase it`). Say nothing
+  about the PR's draft state: "keep it a draft" once made two workers ask
+  for a credential to turn a ready PR back into a draft (2026-11-04). The
+  approval survives a rebase with the same patch.
 - **Not** a `status/paused` PR, and **not** a PR that isn't green yet: its
   worker rebases as part of its own work.
 - **One rebase per PR per base.** Don't ask again while it's rebasing or its

@@ -156,6 +156,14 @@ const NO_PUSH = ['github-triage', 'github-labels', 'github-manager', 'none']
 /** Jobs that may hold one issue more than once: the two validation boxes of one run. */
 const SHARED_ISSUE_JOBS = ['validate']
 
+/**
+ * Jobs that work on an issue's open PR beside its own worker: a rebase or a
+ * CI fix is a fresh, short box, so it doesn't wait for the issue's old box
+ * (owner, 2026-12-05: rebase conflicting PRs with new workers, not by waking
+ * their old boxes). Only one of the same job holds an issue at a time.
+ */
+const PR_JOBS = ['rebase', 'fix-ci']
+
 /** The proxy judge clips a prompt at 256 bytes and reads the cut as hidden instructions. */
 export const MAX_PROMPT_BYTES = 256
 
@@ -296,7 +304,11 @@ export function gateRefusals(a: LaunchArgs, f: LaunchFacts, job: string): Launch
   // workers on one issue waste a slot and fight over the branch (workers, Launch).
   if (a.issue !== undefined && !SHARED_ISSUE_JOBS.includes(job)) {
     const holders = f.boxes.filter(
-      (b) => isLive(b) && b.tags.repo === a.repo && b.tags.issue === String(a.issue),
+      (b) =>
+        isLive(b) &&
+        b.tags.repo === a.repo &&
+        b.tags.issue === String(a.issue) &&
+        (!PR_JOBS.includes(job) || b.tags.job === job),
     )
     if (holders.length > 0)
       out.push(

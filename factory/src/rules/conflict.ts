@@ -1,6 +1,10 @@
 // conflict: a PR of ours at review (green, out of draft) that conflicts with
-// its base: wake its worker to rebase at once, whatever its rank, even with
-// every slot full (owner, 2026-11-05: the owner merges in any order).
+// its base is rebased at once, whatever its rank, even with every slot full
+// (owner, 2026-11-05: the owner merges in any order). By a new rebase-pr
+// worker, not by waking the PR's old box (owner, 2026-12-05): a rebase is a
+// short job a fresh box does cheaply, on the current harness, without the
+// old box's context. A live rebase worker for the PR is woken instead, or
+// left alone while it works.
 //
 // gates.md rows:
 //   "A PR conflicts with its base": wakes its worker to rebase.
@@ -8,15 +12,14 @@
 //     rebased until the owner approves it (their latest review is APPROVED),
 //     then at once (owner, 2026-11-20).
 //
-// Not a `status/paused` PR. A box waiting on a question is still woken,
-// told its question stays parked (workers, Rebases: PR 1102 sat
-// conflicting while its box waited). One rebase per PR per base:
+// Not a `status/paused` PR. One wake of a rebase worker per PR per base:
 // factory-wakes.json records `conflict:<repo>#<pr>@<head>:<base head>`.
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { boxForPr, isBot, mayWake, wakeable } from '../world.ts'
+import type { OpenPr } from '../github.ts'
+import { isBot, isLive, mayWake, wakeable } from '../world.ts'
 import { isAdrPr } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
@@ -40,15 +43,15 @@ function run(w: World): Action[] {
       if (isAdrPr(pr) && pr.reviews[w.config.owner] !== 'APPROVED') continue
       const key = `conflict:${repo.name}#${pr.number}@${pr.headOid}:${repo.baseHead}`
       if (w.wakes.has(key)) continue
-      const b = boxForPr(w, pr)
       const name = ref(repo.name, pr.number)
       const gate = GATES.conflict
+      const b = rebaseBox(w, repo.name, pr)
       if (!b) {
         out.push({
           kind: 'flag',
           rule: RULE,
           subject: name,
-          what: `conflicts with ${pr.baseRef} and no box holds it: launch a rebase-pr worker`,
+          what: `conflicts with ${pr.baseRef}: launch a new rebase-pr worker for it (don't wake its old box)`,
           why: 'a green PR with a conflict',
           gate,
         })
@@ -61,7 +64,7 @@ function run(w: World): Action[] {
           kind: 'flag',
           rule: RULE,
           subject: `discobox:///${b.id}`,
-          what: `${name} conflicts but its box can't be typed into (${b.display || b.state}, agent ${b.agent})`,
+          what: `${name} conflicts but its rebase worker can't be typed into (${b.display || b.state}, agent ${b.agent})`,
           why: 'a green PR with a conflict',
           gate,
         })
@@ -71,7 +74,7 @@ function run(w: World): Action[] {
         kind: 'wakeBox',
         rule: RULE,
         box: boxRef(b),
-        line: rebaseLine(pr.number, pr.baseRef, 'needs-input' in b.tags),
+        line: rebaseLine(pr.number, pr.baseRef, false),
         once: key,
         why: `${name} is green and conflicts with ${pr.baseRef}`,
         gate,
@@ -79,6 +82,20 @@ function run(w: World): Action[] {
     }
   }
   return out
+}
+
+/** The live rebase-pr worker on a PR: tagged with the PR, or with the issue it closes. */
+function rebaseBox(w: World, repo: string, pr: OpenPr) {
+  const issues = new Set(
+    pr.closes.filter((c) => !c.repo || c.repo === repo).map((c) => String(c.number)),
+  )
+  return w.boxes.find(
+    (b) =>
+      isLive(b) &&
+      b.tags.job === 'rebase' &&
+      b.tags.repo === repo &&
+      (b.tags.pr === String(pr.number) || (b.tags.issue !== undefined && issues.has(b.tags.issue))),
+  )
 }
 
 export const conflict: Rule = { name: RULE, gates: [GATES.conflict, GATES.adrPrGreen], run }
