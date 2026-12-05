@@ -250,7 +250,9 @@ line, last. When you edit a body, keep the footer last. Leave it off only when
 conflict knows it's being handled. Before every rebase of an open PR,
 whoever asked for it, post one PR comment: `Rebasing onto <base> (<base sha,
 7 chars>) to resolve <the conflict, or "the base moving">. Box:
-discobox:///<this box's id>.` When the push is done, post `Rebased onto
+discobox:///<this box's id>.` The sha is the base on GitHub now (`git
+ls-remote "$UP_URL" "refs/heads/$BASE"`), never your checkout's: a box's
+source can be days old (2026-12-05). When the push is done, post `Rebased onto
 <base sha>; CI running.` If you stop without pushing, say why in a comment
 and tag `blocked`.
 
