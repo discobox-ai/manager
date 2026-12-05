@@ -46,6 +46,7 @@ function busyWorld(c: Config): World {
       box({ issue: '10', pr: '20', job: 'deliver' }),
       box({ issue: '11', pr: '21', job: 'deliver' }),
       box({ issue: '12', pr: '22', job: 'deliver' }),
+      box({ pr: '22', job: 'rebase' }), // PR 22 conflicts: its rebase worker is woken
       box({ issue: '13', pr: '23', job: 'deliver' }),
       box({ issue: '14', job: 'deliver', 'needs-input': '' }),
       box({ job: 'pr-check' }),
