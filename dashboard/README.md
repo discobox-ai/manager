@@ -39,7 +39,7 @@ flowchart LR
   sync -->|collect, issues| pipe[pipeline/*.ts]
   pipe -->|REST, GraphQL, git| gh
   pipe --> data[(data dir)]
-  view[page view] -->|analyse| ai[claude -p]
+  view[page view] -->|analyse| ai[codex exec]
   ai --> data
   data --> app[app/ pages]
   app --> browser
@@ -67,15 +67,19 @@ flowchart LR
   shared); `issues.ts` reads the waiting issues in one GraphQL search;
   `repo-cache.ts` keeps a blobless checkout of each repository's default
   branch, fetched at most every 30 minutes.
-- **AI only on view**: `analyze.ts` (Sonnet, no tools) writes a PR's summary
-  when its page is opened and the head has moved, from the patches and, for
-  Go, the changed declarations (`tools/sigdiff`); `analyze-issue.ts` writes an
-  issue's summary the same way, and its decision or input card with Opus,
-  reading the repository's checkout (ADRs, design docs, the code the thread
-  names), and nothing outside it: `dontAsk` with allow rules scoped to the
-  checkout, and the checkout's own `.claude` settings not loaded. A reply
-  without the shape the pages read is refused (`pipeline/shape.ts`), and a
-  stored one that lacks it counts as missing. Neither reviews code.
+- **AI only on view**: `analyze.ts` gives headless Codex the PR description,
+  patches and, for Go, the changed declarations (`tools/sigdiff`).
+  `analyze-issue.ts` supplies the issue and its thread. Decision and input
+  cards also get bounded excerpts from tracked files named in the thread and
+  from design docs and ADRs, when a checkout is available. The pipeline
+  selects this context before invoking Codex. Codex runs with tools, web
+  search, MCP, and hooks disabled, from a temporary directory with a
+  separate home and an allowlisted environment for inference. The GitHub
+  credential stays with the dashboard's collection and checkout steps.
+  Replies are checked against the shape the pages read (`pipeline/shape.ts`).
+  Changing provider or model refreshes the corresponding analyses on view,
+  as do changes to the PR head or the issue. A failed refresh keeps the
+  previous result and uses the existing retry delay.
 - **Pages** (`app/actions/`) are server-rendered Remix 3 components with
   plain scripts in `public/`; the Remix browser runtime is left out because
   its in-place navigation dropped those scripts. Pages poll `/changes` and
@@ -107,7 +111,11 @@ It needs:
 - **GitHub read access** to every repository in `manager.yaml` in `GH_TOKEN`
   (REST GET, GraphQL queries, and git fetch for the checkouts): the manager's
   `github-manager` role.
-- **`claude`** signed in, for the summaries and cards.
+- **`codex`** on the service's path (verified with CLI 0.174.0), signed in
+  with file-backed auth in `DASHBOARD_CODEX_HOME` or with `OPENAI_API_KEY`
+  in the service environment. Analysis ignores Codex user settings and
+  refuses to start if the CLI lists any MCP servers. Use a dedicated
+  signed-in Codex home if your interactive configuration declares MCP servers.
 
 The git fetch routes came with this dashboard: a running manager has them
 only once it sends `roles/manager-request.json` again and the owner approves
@@ -120,8 +128,9 @@ alone and ADR ids aren't linked.
 | `PORT` | `4100` | |
 | `DASHBOARD_DATA_DIR` | `$XDG_STATE_HOME/manager-dashboard` (`~/.local/state/…`) | Collected PRs, analyses, marks, checkouts. Outside the checkout: the manager launches workers only from a clean one, and this repository is public |
 | `DASHBOARD_GITHUB_CLIENT_ID` | none (the service script sets it) | The OAuth app for sign-in; without it, signing in and so approving are off |
-| `DASHBOARD_REPORT_MODEL` | `claude-sonnet-5-5` | PR reports and issue summaries |
-| `DASHBOARD_CARD_MODEL` | `claude-opus-5-5` | Decision and input cards; a card written by another model is redone on view |
+| `DASHBOARD_REPORT_MODEL` | `gpt-6.2-sol` | PR reports and issue summaries |
+| `DASHBOARD_CARD_MODEL` | `gpt-6.2-astra` | Decision and input cards; a card written by another model is redone on view |
+| `DASHBOARD_CODEX_HOME` | `~/.codex` | Codex auth and runtime state directory |
 | `DASHBOARD_POLL_SECONDS` | `60` | How often each repository is probed |
 | `DASHBOARD_ALLOWED_HOSTS` | none | Host names besides `localhost` the server answers to, for a forward under another name |
 | `DASHBOARD_MANAGER_YAML` | `../manager.yaml` | |

@@ -188,7 +188,7 @@
     fetch('/issues/refresh', { method: 'POST' }).catch(() => {})
   }
 
-  // Lazy cards: a card without its options asks for them when it comes into
+  // Lazy cards: a missing or stale analysis is requested when it comes into
   // view (or within a screen of it), so only what's looked at costs AI.
   const asked = new Set()
   const io = new IntersectionObserver(
@@ -197,8 +197,9 @@
         if (!en.isIntersecting) continue
         const c = en.target
         io.unobserve(c)
-        if (asked.has(c.dataset.dec)) continue
-        asked.add(c.dataset.dec)
+        const key = c.dataset.dec + '|' + c.dataset.analysisMark
+        if (asked.has(key)) continue
+        asked.add(key)
         fetch(`/issue/${c.dataset.short}/${c.dataset.number}/analyse`, { method: 'POST' }).catch(
           () => {},
         )
@@ -207,7 +208,7 @@
     { rootMargin: '0px 0px 100% 0px' },
   )
   const watchPending = () =>
-    document.querySelectorAll('section.dec.pending-dec').forEach((c) => io.observe(c))
+    document.querySelectorAll('section.dec[data-analysis-mark]').forEach((c) => io.observe(c))
 
   // Swap in one card when its issue changes (options written, answered…),
   // unless its note is being typed in: then once the note loses focus.
@@ -228,7 +229,7 @@
     if (!fresh) return
     card.replaceWith(fresh)
     restore()
-    if (fresh.matches('.pending-dec')) io.observe(fresh)
+    if (fresh.hasAttribute('data-analysis-mark')) io.observe(fresh)
     updateBar()
   }
   function updateBar() {
