@@ -68,12 +68,15 @@ focus: []
 
 workers:
   # The harness every new worker box runs (`discobox run -H`; owner,
-  # 2026-11-20). Boxes already running keep theirs. discobox-ai/review's
-  # workers follow it too.
-  harness: claude-code
+  # 2026-11-20; codex since 2026-12-05: "Can we switch to using codex
+  # harness for work now", with the shared Claude account near its weekly
+  # limit). Boxes already running keep theirs. discobox-ai/review's workers
+  # follow it too.
+  harness: codex
   # Bug fixes run this harness instead: deliver-issue on an issue labelled
-  # type/bug or type/flake, and fix-ci (owner, 2026-11-20).
-  bugHarness: claude-code
+  # type/bug or type/flake, and fix-ci (owner, 2026-11-20; codex since
+  # 2026-12-05).
+  bugHarness: codex
   # Where a worker box goes when this host has no room: past localMax, the
   # 1-minute load above disk.maxLoad, or free disk under disk.minFreeGiB
   # (owner, 2026-11-23, 2026-11-25). scripts/factory launch picks it; unset, a busy
