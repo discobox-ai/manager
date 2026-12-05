@@ -55,10 +55,11 @@ export const PORT: number = Number(process.env.PORT || 4100)
 // public; without one, signing in (and so approving) is off.
 export const GITHUB_CLIENT_ID: string = process.env.DASHBOARD_GITHUB_CLIENT_ID || ''
 
-// Sonnet, with no tools, writes the PR reports and plain issue summaries;
-// Opus, with the repository to read, writes the decision and input cards.
-export const REPORT_MODEL: string = process.env.DASHBOARD_REPORT_MODEL || 'claude-sonnet-5-5'
-export const CARD_MODEL: string = process.env.DASHBOARD_CARD_MODEL || 'claude-opus-5-5'
+// Codex writes reports and summaries with the report model. Decision and
+// input cards use the card model and may include curated repository excerpts.
+export const ANALYSIS_PROVIDER = 'codex'
+export const REPORT_MODEL: string = process.env.DASHBOARD_REPORT_MODEL || 'gpt-6.2-sol'
+export const CARD_MODEL: string = process.env.DASHBOARD_CARD_MODEL || 'gpt-6.2-astra'
 
 // The marker on a comment the dashboard posted to answer a decision or input.
 export const DECISION_MARK = '<!-- prr-decision -->'

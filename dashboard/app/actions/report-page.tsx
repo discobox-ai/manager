@@ -526,7 +526,9 @@ export function ReportPage(
             <FilesSection report={r} open={handle.props.open?.includes('changes')} />
 
             <footer>
-              {a.meta.model} · {a.meta.seconds}s · ${a.meta.costUsd.toFixed(2)} · head{' '}
+              {a.meta.provider ? `${a.meta.provider} · ` : ''}
+              {a.meta.model} · {a.meta.seconds}s ·
+              {typeof a.meta.costUsd === 'number' ? ` $${a.meta.costUsd.toFixed(2)} ·` : ''} head{' '}
               {r.headSha.slice(0, 7)}
             </footer>
           </div>

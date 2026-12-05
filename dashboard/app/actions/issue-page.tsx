@@ -5,6 +5,7 @@ import {
   issueHref,
   issueKey,
   issueNeeds,
+  issueNeedsAnalysis,
   issueVersion,
   priorityRank,
   type Report,
@@ -158,8 +159,10 @@ export function IssuePage(
               </div>
             </section>
             <footer>
-              {a?.meta ? `${a.meta.model} · $${a.meta.costUsd.toFixed(2)} · ` : ''}issue updated{' '}
-              {day(i.updatedAt)}
+              {a?.meta?.provider ? `${a.meta.provider} · ` : ''}
+              {a?.meta?.model ? `${a.meta.model} · ` : ''}
+              {typeof a?.meta?.costUsd === 'number' ? `$${a.meta.costUsd.toFixed(2)} · ` : ''}
+              issue updated {day(i.updatedAt)}
             </footer>
           </div>
           <aside class="col right" data-region="pr"></aside>
@@ -179,10 +182,12 @@ export function DecisionCard(handle: Handle<{ issue: WaitingIssue; showTitle?: b
     const d = i.analysis?.decision
     const answered = isAnswered(i)
     const prio = priorityRank(i.labels.map((l) => l.name))
+    const analysisMark = issueNeedsAnalysis(i) ? i.updatedAt : undefined
     if (!d)
       return (
         <section
           class="dec pending-dec"
+          data-analysis-mark={analysisMark}
           data-dec={issueKey(i.repo, i.number)}
           data-repo={i.repo}
           data-number={String(i.number)}
@@ -203,6 +208,7 @@ export function DecisionCard(handle: Handle<{ issue: WaitingIssue; showTitle?: b
     return (
       <section
         class={`dec${answered ? ' answered' : ''}`}
+        data-analysis-mark={analysisMark}
         data-dec={issueKey(i.repo, i.number)}
         data-repo={i.repo}
         data-number={String(i.number)}
@@ -335,6 +341,7 @@ export function InputCard(handle: Handle<{ issue: WaitingIssue; showTitle?: bool
       'data-number': String(i.number),
       'data-short': i.repo.split('/')[1],
       'data-kind': 'input',
+      'data-analysis-mark': issueNeedsAnalysis(i) ? i.updatedAt : undefined,
     }
     if (!q)
       return (

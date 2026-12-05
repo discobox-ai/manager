@@ -6,7 +6,16 @@ import { join } from 'node:path'
 import { adrFileOf, bucketOf, type Bucket } from '../pipeline/classify.ts'
 import { checkIssue, checkReport } from '../pipeline/shape.ts'
 import { priorityRank } from '../../factory/src/next.ts'
-import { BOT, CARD_MODEL, DATA_DIR, DECISION_MARK, OWNER, REPOS } from './config.ts'
+import {
+  ANALYSIS_PROVIDER,
+  BOT,
+  CARD_MODEL,
+  DATA_DIR,
+  DECISION_MARK,
+  OWNER,
+  REPORT_MODEL,
+  REPOS,
+} from './config.ts'
 
 export { priorityRank }
 
@@ -57,7 +66,14 @@ export interface Analysis {
   files: { path: string; role: 'key' | 'mechanical'; why: string }[]
   signatureNotes: { key: string; note: string }[]
   adr?: { status: string; annotations: { quote: string; kind: string; note: string }[] }
-  meta: { model: string; costUsd: number; seconds: number; generatedAt: string; headSha?: string }
+  meta: {
+    provider?: string
+    model: string
+    costUsd?: number
+    seconds: number
+    generatedAt: string
+    headSha?: string
+  }
 }
 
 export interface Issue {
@@ -232,7 +248,10 @@ export function loadReport(repo: string, n: number): Report | null {
 
 // The analysis is missing, or was written for an older head commit.
 export const needsAnalysis = (r: Report) =>
-  !!r.analysis.pending || (!!r.analysis.meta.headSha && r.analysis.meta.headSha !== r.headSha)
+  !!r.analysis.pending ||
+  r.analysis.meta?.headSha !== r.headSha ||
+  r.analysis.meta?.provider !== ANALYSIS_PROVIDER ||
+  r.analysis.meta?.model !== REPORT_MODEL
 
 export const fileAnchor = (path: string) => 'f-' + path.replace(/[^A-Za-z0-9]+/g, '-')
 
@@ -418,7 +437,7 @@ export interface WaitingIssue {
     background?: string
     decision?: Decision
     input?: InputAsk
-    meta?: { generatedAt: string; mark: string; model: string; costUsd: number }
+    meta?: { generatedAt: string; mark: string; provider?: string; model: string; costUsd?: number }
   } | null
 }
 
@@ -463,8 +482,8 @@ export const issueNeedsAnalysis = (i: WaitingIssue) =>
   i.analysis.meta?.mark !== i.updatedAt ||
   (issueNeeds(i).includes('decision') && !(i.analysis as any).decision) ||
   (issueNeeds(i).includes('input') && !(i.analysis as any).input) ||
-  // decision/input cards are written by Opus; redo ones Sonnet wrote
-  (issueNeeds(i).length > 0 && (i.analysis as any).meta?.cardsBy !== CARD_MODEL)
+  i.analysis.meta?.provider !== ANALYSIS_PROVIDER ||
+  i.analysis.meta?.model !== (issueNeeds(i).length ? CARD_MODEL : REPORT_MODEL)
 export const issueVersion = (i: WaitingIssue) =>
   `${i.updatedAt}|${i.analysis?.meta?.generatedAt ?? ''}`
 

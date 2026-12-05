@@ -225,7 +225,7 @@ export default createController(routes, {
       // No AI here: each card asks for its options when it comes into view.
       return context.render(<DecisionsPage issues={waiting} />)
     },
-    // A card came into view without its options: write them (once; queued).
+    // A card with a missing or stale analysis came into view.
     issueAnalyse(context) {
       const repo = repoOf(context.params.repo)
       const i = repo ? loadIssue(repo, Number(context.params.number)) : null
