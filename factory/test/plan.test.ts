@@ -129,6 +129,42 @@ test('execute: a failure is recorded and the rest carry on', async () => {
   assert.ok(wakes.has('k1'), 'a one-shot wake is recorded once it is sent')
 })
 
+test('quick actions run before those that wait on a box, whatever the rules order', async () => {
+  const gh = new FakeGitHub()
+  const dbx = new FakeDiscobox()
+  const order: string[] = []
+  const realLabels = gh.addLabels.bind(gh)
+  gh.addLabels = async (...a: Parameters<typeof gh.addLabels>) => {
+    order.push('label')
+    return realLabels(...a)
+  }
+  const realStart = dbx.start.bind(dbx)
+  dbx.start = async (id: string) => {
+    order.push('wake')
+    return realStart(id)
+  }
+  const acts: Action[] = [
+    wake('sbx_d', 'carry on', 'k2'),
+    {
+      kind: 'label',
+      rule: 'r',
+      target: { type: 'issue', repo: 'example-org/app', number: 1 },
+      add: ['status/ready'],
+      remove: [],
+      why: '',
+      gate: GATES.triageVerdict,
+    },
+  ]
+  await executeAll(acts, {
+    gh,
+    dbx,
+    wakes: new MemoryWakeLog(),
+    gapMs: 0,
+    wakeTiming: { pollMs: 1, tries: 2 },
+  })
+  assert.deepEqual(order, ['label', 'wake'])
+})
+
 test('the heartbeat never executes a launch: it fails loudly, pointing at factory launch', async () => {
   const failures = await executeAll(
     [

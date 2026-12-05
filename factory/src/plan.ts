@@ -369,11 +369,29 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
   }
 }
 
-/** Runs each action in order; a failure is recorded and the rest carry on. */
+/**
+ * Actions that wait on a box (a start, a wake, a copy in, a snapshot): each
+ * can take minutes to time out on a box that won't answer.
+ */
+const waitsOnBox = (a: Action): boolean =>
+  a.kind === 'startBox' ||
+  a.kind === 'wakeBox' ||
+  a.kind === 'refreshSkills' ||
+  a.kind === 'sendSnapshot'
+
+/**
+ * Runs each action, the quick ones first (labels, comments, closes,
+ * assignments, archiving) and then those that wait on a box, each group in
+ * its own order. A box that won't answer can only delay other box actions,
+ * never a label or a triage verdict (2026-12-05: wakes timing out on broken
+ * boxes used up the heartbeat's 840 s, and a verdict sat unapplied).
+ */
+// A failure is recorded and the rest carry on.
 export async function executeAll(actions: Action[], deps: Deps): Promise<Failure[]> {
   const failures: Failure[] = []
   let started = false
-  for (const a of actions) {
+  const ordered = [...actions.filter((a) => !waitsOnBox(a)), ...actions.filter(waitsOnBox)]
+  for (const a of ordered) {
     if (a.kind === 'flag' || a.kind === 'tellOwner') continue
     // Boxes start one at a time, a few seconds apart (start §3c).
     const boxy = a.kind === 'startBox' || a.kind === 'wakeBox' || a.kind === 'refreshSkills'
