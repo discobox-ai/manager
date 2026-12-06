@@ -4,11 +4,23 @@ import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 
 import { join } from 'node:path'
 import { it } from 'node:test'
 
+import { selectAnalysisProvider } from '../app/analysis-provider.ts'
 import { ANALYSIS_PROVIDER, CARD_MODEL, DATA_DIR, REPORT_MODEL } from '../app/config.ts'
 import { issueNeedsAnalysis, needsAnalysis } from '../app/data.ts'
-import { runCodex } from '../pipeline/codex.ts'
+import { runAnalysis } from '../pipeline/analysis.ts'
 import { repoContext } from '../pipeline/repo-context.ts'
 import { issue, report } from './fixtures.ts'
+
+it('selects the Discobox primary harness unless explicitly overridden', () => {
+  assert.equal(selectAnalysisProvider(undefined, 'Codex'), 'codex')
+  assert.equal(selectAnalysisProvider(undefined, 'Claude Code'), 'claude')
+  assert.equal(selectAnalysisProvider(undefined, 'claude'), 'claude')
+  assert.equal(selectAnalysisProvider(undefined, 'mixed'), 'codex')
+  assert.equal(selectAnalysisProvider(undefined, undefined), 'codex')
+  assert.equal(selectAnalysisProvider('claude', 'Codex'), 'claude')
+  assert.equal(selectAnalysisProvider('codex', 'Claude Code'), 'codex')
+  assert.throws(() => selectAnalysisProvider('auto', 'Codex'), /DASHBOARD_ANALYSIS_PROVIDER/)
+})
 
 it('passes only the prompt and inference environment to headless Codex', (t) => {
   const fake = join(DATA_DIR, 'codex')
@@ -44,10 +56,10 @@ fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], prompt)
 `,
     { mode: 0o700 },
   )
-  const { value, meta } = runCodex('```json\n{"ok":true}\n```', REPORT_MODEL)
+  const { value, meta } = runAnalysis('```json\n{"ok":true}\n```', 'gpt-6.2-sol', 'codex')
   assert.deepEqual(value, { ok: true })
-  assert.equal(meta.provider, ANALYSIS_PROVIDER)
-  assert.equal(meta.model, REPORT_MODEL)
+  assert.equal(meta.provider, 'codex')
+  assert.equal(meta.model, 'gpt-6.2-sol', 'codex')
   const launch = JSON.parse(readFileSync(record, 'utf8'))
   assert.equal(launch.hasGitHub, false)
   assert.equal(launch.cwd, launch.home)
@@ -67,13 +79,80 @@ fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], prompt)
     'read-only',
   ])
     assert.ok(launch.args.includes(option), option)
-  assert.throws(() => runCodex('invalid JSON', REPORT_MODEL), SyntaxError)
-  assert.throws(() => runCodex('fail', REPORT_MODEL))
+  assert.throws(() => runAnalysis('invalid JSON', 'gpt-6.2-sol', 'codex'), SyntaxError)
+  assert.throws(() => runAnalysis('fail', 'gpt-6.2-sol', 'codex'))
   assert.equal(existsSync(JSON.parse(readFileSync(record, 'utf8')).cwd), false)
   for (const enabled of [true, false]) {
     writeFileSync(join(DATA_DIR, 'mcp-fixture.json'), JSON.stringify([{ enabled }]))
-    assert.throws(() => runCodex('{"ok":true}', REPORT_MODEL), /without MCP servers/)
+    assert.throws(() => runAnalysis('{"ok":true}', 'gpt-6.2-sol', 'codex'), /without MCP servers/)
   }
+})
+
+it('runs Claude in isolation and refuses quota errors or model substitutions', (t) => {
+  const fake = join(DATA_DIR, 'claude')
+  const record = join(DATA_DIR, 'claude-launch.json')
+  const codex = join(DATA_DIR, 'codex')
+  const fallback = join(DATA_DIR, 'codex-fallback')
+  const env = {
+    PATH: process.env.PATH,
+    GH_TOKEN: process.env.GH_TOKEN,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+  }
+  t.after(() => {
+    for (const [key, value] of Object.entries(env)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  process.env.PATH = `${DATA_DIR}:${env.PATH}`
+  process.env.GH_TOKEN = 'dashboard-test-credential'
+  delete process.env.ANTHROPIC_API_KEY
+  assert.throws(() => runAnalysis('prompt', 'claude-sonnet-5-5', 'claude'), /ANTHROPIC_API_KEY/)
+  process.env.ANTHROPIC_API_KEY = 'claude-test-credential'
+  writeFileSync(
+    codex,
+    `#!${process.execPath}
+require('node:fs').writeFileSync(${JSON.stringify(fallback)}, '')
+`,
+    { mode: 0o700 },
+  )
+  writeFileSync(
+    fake,
+    `#!${process.execPath}
+const fs = require('node:fs')
+const args = process.argv.slice(2)
+const prompt = fs.readFileSync(0, 'utf8')
+fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({
+  args, prompt, cwd: process.cwd(), home: process.env.HOME,
+  config: process.env.CLAUDE_CONFIG_DIR,
+  hasGitHub: 'GH_TOKEN' in process.env,
+  hasClaudeKey: 'ANTHROPIC_API_KEY' in process.env
+}))
+const model = prompt === 'substitution' ? 'other-model' : args[args.indexOf('--model') + 1]
+console.log(JSON.stringify({
+  is_error: prompt === 'quota', result: '{"ok":true}', modelUsage: { [model]: {} }
+}))
+`,
+    { mode: 0o700 },
+  )
+  const { value, meta } = runAnalysis('curated excerpts in prompt', 'claude-opus-5-5', 'claude')
+  assert.deepEqual(value, { ok: true })
+  assert.equal(meta.provider, 'claude')
+  assert.equal(meta.model, 'claude-opus-5-5')
+  const launch = JSON.parse(readFileSync(record, 'utf8'))
+  assert.equal(launch.hasGitHub, false)
+  assert.equal(launch.hasClaudeKey, true)
+  assert.equal(launch.cwd, launch.home)
+  assert.equal(launch.config, join(launch.cwd, 'claude'))
+  assert.equal(launch.prompt, 'curated excerpts in prompt')
+  assert.equal(existsSync(launch.cwd), false)
+  assert.equal(launch.args[launch.args.indexOf('--tools') + 1], '')
+  for (const flag of ['--bare', '--strict-mcp-config', '--no-session-persistence'])
+    assert.ok(launch.args.includes(flag), flag)
+  assert.ok(!launch.args.includes('--fallback-model'))
+  assert.throws(() => runAnalysis('quota', 'claude-sonnet-5-5', 'claude'), /successful analysis/)
+  assert.throws(() => runAnalysis('substitution', 'claude-sonnet-5-5', 'claude'), /requested model/)
+  assert.equal(existsSync(fallback), false)
 })
 
 it('gathers tracked file context and skips symlinks and untracked files', () => {
@@ -103,6 +182,9 @@ it('reuses analyses only for the current provider, model and version', () => {
   })
   assert.equal(needsAnalysis(pr), false)
   assert.equal(needsAnalysis({ ...pr, headSha: 'new' }), true)
+  pr.analysis.meta.provider = ANALYSIS_PROVIDER === 'claude' ? 'codex' : 'claude'
+  assert.equal(needsAnalysis(pr), true)
+  pr.analysis.meta.provider = ANALYSIS_PROVIDER
   pr.analysis.meta.model = 'previous-model'
   assert.equal(needsAnalysis(pr), true)
   const waiting = issue([])
@@ -129,7 +211,7 @@ it('reuses analyses only for the current provider, model and version', () => {
       decision: { question: 'Which?', context: '', options: [], recommended: 0, why: '' },
     },
   })
-  assert.equal(issueNeedsAnalysis(decision), true)
+  if (REPORT_MODEL !== CARD_MODEL) assert.equal(issueNeedsAnalysis(decision), true)
   decision.analysis!.meta!.model = CARD_MODEL
   assert.equal(issueNeedsAnalysis(decision), false)
 })
