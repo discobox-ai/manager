@@ -1,7 +1,7 @@
 // analyze-issue.ts <owner/name> <n>: the structured part of an issue waiting on
 // the owner (a decision, or input), from the issue and its comments alone.
 // Writes <data>/<owner>/<name>/issue-<n>.analysis.json.
-import { runCodex } from './codex.ts'
+import { runAnalysis } from './analysis.ts'
 import { repoContext } from './repo-context.ts'
 import { mkdirSync, readFileSync } from 'node:fs'
 
@@ -119,7 +119,7 @@ ${context}
     : ''
 }
 `
-const { value, meta } = runCodex(prompt, cards ? CARD_MODEL : REPORT_MODEL)
+const { value, meta } = runAnalysis(prompt, cards ? CARD_MODEL : REPORT_MODEL)
 const json = checkIssue(value)
 if (!json || (decision && !json.decision) || (input && !json.input))
   throw new Error(`analysis of ${repo}#${num}: the reply lacks its summary or its card`)

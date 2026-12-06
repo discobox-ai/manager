@@ -39,7 +39,7 @@ flowchart LR
   sync -->|collect, issues| pipe[pipeline/*.ts]
   pipe -->|REST, GraphQL, git| gh
   pipe --> data[(data dir)]
-  view[page view] -->|analyse| ai[codex exec]
+  view[page view] -->|analyse| ai[headless analysis]
   ai --> data
   data --> app[app/ pages]
   app --> browser
@@ -67,12 +67,12 @@ flowchart LR
   shared); `issues.ts` reads the waiting issues in one GraphQL search;
   `repo-cache.ts` keeps a blobless checkout of each repository's default
   branch, fetched at most every 30 minutes.
-- **AI only on view**: `analyze.ts` gives headless Codex the PR description,
+- **AI only on view**: `analyze.ts` gives the selected headless CLI the PR description,
   patches and, for Go, the changed declarations (`tools/sigdiff`).
   `analyze-issue.ts` supplies the issue and its thread. Decision and input
   cards also get bounded excerpts from tracked files named in the thread and
   from design docs and ADRs, when a checkout is available. The pipeline
-  selects this context before invoking Codex. Codex runs with tools, web
+  selects this context before invoking either CLI. Both run with tools, web
   search, MCP, and hooks disabled, from a temporary directory with a
   separate home and an allowlisted environment for inference. The GitHub
   credential stays with the dashboard's collection and checkout steps.
@@ -111,11 +111,25 @@ It needs:
 - **GitHub read access** to every repository in `manager.yaml` in `GH_TOKEN`
   (REST GET, GraphQL queries, and git fetch for the checkouts): the manager's
   `github-manager` role.
-- **`codex`** on the service's path (verified with CLI 0.174.0), signed in
-  with file-backed auth in `DASHBOARD_CODEX_HOME` or with `OPENAI_API_KEY`
-  in the service environment. Analysis ignores Codex user settings and
-  refuses to start if the CLI lists any MCP servers. Use a dedicated
-  signed-in Codex home if your interactive configuration declares MCP servers.
+- **Codex** requires `codex` on the service path (verified with CLI
+  0.174.0), with file-backed auth in `DASHBOARD_CODEX_HOME` or
+  `OPENAI_API_KEY` in the service environment. Analysis ignores Codex user
+  settings and refuses to start if the CLI lists any MCP servers. Use a
+  dedicated signed-in Codex home if your interactive setup declares them.
+- **Claude** requires `claude` on the service path (verified with CLI
+  2.1.337) and `ANTHROPIC_API_KEY` in the service environment. Its bare
+  headless mode uses API-key auth and does not load the interactive Claude
+  login, session, or project settings. Claude model overrides must be full
+  model IDs so the reported model can be checked against the selection.
+
+The service reads the primary harness name from `/etc/discobox/sandbox.json`.
+A `Codex`, `Claude`, or `Claude Code` harness selects the corresponding
+provider, regardless of which CLIs are installed. If the metadata is
+missing, unreadable, or names a custom harness, the default is Codex. Set
+`DASHBOARD_ANALYSIS_PROVIDER=claude` or `=codex` on the service and restart it
+to select explicitly in mixed, custom-harness, or standalone setups.
+The dashboard keeps using the selection when authentication, quota, or
+inference fails. Its usual retry delay applies.
 
 The git fetch routes came with this dashboard: a running manager has them
 only once it sends `roles/manager-request.json` again and the owner approves
@@ -128,8 +142,9 @@ alone and ADR ids aren't linked.
 | `PORT` | `4100` | |
 | `DASHBOARD_DATA_DIR` | `$XDG_STATE_HOME/manager-dashboard` (`~/.local/state/…`) | Collected PRs, analyses, marks, checkouts. Outside the checkout: the manager launches workers only from a clean one, and this repository is public |
 | `DASHBOARD_GITHUB_CLIENT_ID` | none (the service script sets it) | The OAuth app for sign-in; without it, signing in and so approving are off |
-| `DASHBOARD_REPORT_MODEL` | `gpt-6.2-sol` | PR reports and issue summaries |
-| `DASHBOARD_CARD_MODEL` | `gpt-6.2-astra` | Decision and input cards; a card written by another model is redone on view |
+| `DASHBOARD_ANALYSIS_PROVIDER` | Discobox primary harness, otherwise `codex` | Set to `claude` or `codex` to override |
+| `DASHBOARD_REPORT_MODEL` | Codex `gpt-6.2-sol`, Claude `claude-sonnet-5-5` | PR reports and issue summaries |
+| `DASHBOARD_CARD_MODEL` | Codex `gpt-6.2-astra`, Claude `claude-opus-5-5` | Decision and input cards; a card written by another model is redone on view |
 | `DASHBOARD_CODEX_HOME` | `~/.codex` | Codex auth and runtime state directory |
 | `DASHBOARD_POLL_SECONDS` | `60` | How often each repository is probed |
 | `DASHBOARD_ALLOWED_HOSTS` | none | Host names besides `localhost` the server answers to, for a forward under another name |

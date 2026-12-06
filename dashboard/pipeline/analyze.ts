@@ -1,6 +1,6 @@
-// analyze.ts <n>: hand the collected PR to headless Codex with a fixed
+// analyze.ts <n>: hand the collected PR to headless analysis with a fixed
 // prompt and JSON shape; write <data>/<owner>/<repo>/<n>.analysis.json.
-import { runCodex } from './codex.ts'
+import { runAnalysis } from './analysis.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { DATA_DIR, REPORT_MODEL } from '../app/config.ts'
 import { checkReport } from './shape.ts'
@@ -94,7 +94,7 @@ Files:
 ${files}
 `
 writeFileSync(`${dataDir}${num}.prompt.txt`, prompt)
-const { value, meta } = runCodex(prompt, REPORT_MODEL)
+const { value, meta } = runAnalysis(prompt, REPORT_MODEL)
 const json = checkReport(value)
 if (!json) throw new Error(`analysis of ${repoArg}#${num}: the reply has no usable summary`)
 
