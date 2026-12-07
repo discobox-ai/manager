@@ -57,3 +57,15 @@ test('no box holds the PR: the loop is told to launch one', () => {
     ['flag'],
   )
 })
+
+test("the owner's approval of a fast-track PR adds design-approved", () => {
+  const w = world({ repo: { prs: [fastTrack({ labels: [], labelEvents: [], reviews: {} })] } })
+  const owner = w.config.owner
+  assert.deepEqual(designApproved.run(w), [])
+  const approved = fastTrack({ labels: [], labelEvents: [], reviews: { [owner]: 'APPROVED' } })
+  const [a] = designApproved.run(world({ repo: { prs: [approved] } }))
+  assert.ok(a?.kind === 'label')
+  assert.deepEqual(a.add, ['design-approved'])
+  const other = pr({ number: 51, reviews: { [owner]: 'APPROVED' } })
+  assert.deepEqual(designApproved.run(world({ repo: { prs: [other] } })), [])
+})

@@ -2,6 +2,11 @@
 // closes an `adr-fast-track` issue) while its worker sleeps: wake it to mark
 // the ADR Accepted (deliver-issue, Fast track, step 4) and rebase if needed.
 //
+// The owner's approval of a fast-track PR approves its design too (owner,
+// 2026-12-07: "If I approve the PR i treat that as approving both the design
+// and implementation"): an owner APPROVED review on a fast-track PR without
+// the label gets the label here, and the wake follows on the next run.
+//
 // gates.md rows: "A fast-track PR (it closes an `adr-fast-track` issue) is
 // green" and "The owner adds `design-approved` to a fast-track PR".
 //
@@ -13,7 +18,7 @@
 //      worker pushes doesn't wake it again. Re-adding the label is a new key.
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
-import { boxRef, ref } from '../plan.ts'
+import { boxRef, prTarget, ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import { boxForPr, mayWake, wakeable } from '../world.ts'
 import { isFastTrack } from './pr-in-review.ts'
@@ -29,7 +34,20 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
-      if (!pr.labels.includes(LABEL) || !isFastTrack(pr)) continue
+      if (!isFastTrack(pr)) continue
+      if (!pr.labels.includes(LABEL)) {
+        if (pr.reviews[w.config.owner] === 'APPROVED')
+          out.push({
+            kind: 'label',
+            rule: RULE,
+            target: prTarget(pr),
+            add: [LABEL],
+            remove: [],
+            why: `${ref(repo.name, pr.number)}: the owner approved it, which approves its design too`,
+            gate: GATES.designApproved,
+          })
+        continue
+      }
       const at = pr.labelEvents
         .filter((e) => e.label === LABEL)
         .map((e) => e.at)

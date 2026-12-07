@@ -104,7 +104,9 @@ your choice and what it rejected, and the owner answers by adding
    its body opens with a `## Design` section: the ADR's id, its decision in a
    few lines, then what it rejected. The owner reads that first.
 3. **Stop at green**, as any delivery does. The owner approves the design by
-   adding `design-approved` to the PR, or comments what to change. Change the
+   adding `design-approved` to the PR, or by approving the PR, which
+   approves design and code at once and gets the label added for you
+   (owner, 2026-12-07); or comments what to change. Change the
    ADR and the code together, in this PR.
 4. **Once `design-approved` is on**, add one commit marking the ADR
    `Accepted`, with a line under its date: `Accepted by the owner's design
