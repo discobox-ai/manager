@@ -78,6 +78,7 @@ focus:
   - discobox#1944   # unbounded power-lock holder on a hung stop
   - discobox#1330   # vz guest CPU#0 lockups under pool-agent load
   - discobox#1581   # ls lists archived boxes until purged
+  - discobox#2108   # PR fixing #1630, approved; the owner asked it merged (2026-12-07)
 
 workers:
   # The harness every new worker box runs (`discobox run -H`; owner,
