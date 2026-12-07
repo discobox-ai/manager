@@ -9,6 +9,7 @@
 #   checks not all green                                          -> wait
 #   every commit already on its base                              -> comment once
 #   conflicts with its base                                       -> label needs-rebase (once)
+#   clean, but its commits don't rebase cleanly                   -> merge it (merge commit)
 #   otherwise                                                     -> merge it (rebase)
 #
 # The approval holds when the owner's latest review is APPROVED and either it
@@ -116,12 +117,15 @@ for repo in $REPOS; do
     [ "$green" = true ] || { why "checks not all green"; continue; }
 
     ms=$(jq -r .mergeable_state <<<"$j")
+    method=rebase
     # GitHub's mergeable_state is about a merge commit; a rebase merge also
     # needs every commit to replay cleanly (`rebaseable`). Clean but not
-    # rebaseable is a rebase too, not a merge to try every run (2026-11-25,
-    # PRs 1629 and 1684).
+    # rebaseable: merge it with a merge commit instead, which GitHub says
+    # applies (owner, 2026-12-07: "can we identify this situation and have
+    # the merge bot do a merge commit?"; vm#270 and five discobox PRs sat
+    # approved and green for hours). Only a real conflict needs a rebase.
     if [ "$(jq -r .rebaseable <<<"$j")" = false ]; then
-      ms=dirty
+      method=merge
       # Not rebaseable because every commit is already on the base (a merge
       # that landed while GitHub answered 500 and left the PR open,
       # 2026-11-25: PRs 1629, 1684). Say so once; the manager closes it.
@@ -145,12 +149,16 @@ for repo in $REPOS; do
           act gh api -X POST "repos/$repo/issues/$pr/labels" -f 'labels[]=needs-rebase'
         fi ;;
       clean|unstable|has_hooks|behind)
-        say "$repo#$pr: approved, green, no conflict: merging ${head:0:7}"
+        say "$repo#$pr: approved, green, no conflict: merging ${head:0:7}$([ $method = merge ] && echo ' with a merge commit (its commits do not rebase cleanly)')"
         if [ $apply = 1 ]; then
-          if gh api -X PUT "repos/$repo/pulls/$pr/merge" -f merge_method=rebase -f sha="$head" >/dev/null 2>"$work/err"; then
+          if gh api -X PUT "repos/$repo/pulls/$pr/merge" -f merge_method=$method -f sha="$head" >/dev/null 2>"$work/err"; then
             gh api -X DELETE "repos/$repo/issues/$pr/labels/needs-rebase" >/dev/null 2>&1 || true
           else
             say "$repo#$pr: merge refused: $(tr '\n' ' ' <"$work/err" | cut -c1-200)"
+            # A merge commit the repository doesn't allow: it needs a rebase after all.
+            if [ $method = merge ] && ! jq -e '[.labels[].name] | index("needs-rebase")' <<<"$j" >/dev/null; then
+              gh api -X POST "repos/$repo/issues/$pr/labels" -f 'labels[]=needs-rebase' >/dev/null 2>&1 || true
+            fi
           fi
         fi
         # No waiting and no ordering: every PR that qualifies is merged in

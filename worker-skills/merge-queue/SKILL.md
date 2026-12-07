@@ -69,6 +69,7 @@ approved:
 | A check not finished or not green | Nothing yet |
 | Every commit already on its base (GitHub missed a merge) | One `Merge bot: already on <base>` comment; the manager closes it |
 | Conflicts with its base | Label `needs-rebase` (once); the manager wakes the PR's worker to rebase |
+| Approved, green, GitHub mergeable, but its commits don't rebase cleanly | Merge it with a merge commit, pinned to the head sha (owner, 2026-12-07); a repository that refuses merge commits gets `needs-rebase` |
 | Approved, green, no conflict | Merge it (rebase, pinned to the head sha); remove `needs-rebase`. Every PR that qualifies merges in the same run: no waiting, no ordering, and main's own CI isn't waited on (owner, 2026-11-25: "I don't want it to serialize things") |
 
 **Only the focus merges** (owner, 2026-12-07: "do not merge any approved
