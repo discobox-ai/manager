@@ -25,6 +25,7 @@ import { routes } from '../routes.ts'
 import {
   analyse,
   analyseIssue,
+  analysisError,
   assignedTo,
   bus,
   changesSince,
@@ -32,6 +33,7 @@ import {
   collect,
   isBusy,
   isIssueBusy,
+  issueAnalysisError,
   refreshIssues,
 } from '../sync.ts'
 import { DiffPage } from './diff-page.tsx'
@@ -121,6 +123,7 @@ export default createController(routes, {
           others={liveReports()}
           issues={listIssues()}
           analysing={isBusy(report)}
+          failed={analysisError(report)}
         />,
       )
     },
@@ -210,6 +213,7 @@ export default createController(routes, {
           reports={liveReports()}
           issues={listIssues()}
           analysing={isIssueBusy(issue)}
+          failed={issueAnalysisError(issue)}
         />,
       )
     },

@@ -21,6 +21,7 @@ export function IssuePage(
     reports: Report[]
     issues: WaitingIssue[]
     analysing?: boolean
+    failed?: string
   }>,
 ) {
   return () => {
@@ -105,13 +106,23 @@ export function IssuePage(
             </div>
             <script src={asset('actions.js')} defer></script>
             <script src={asset('decisions.js')} defer></script>
-            {!a ? (
+            {!a && handle.props.failed ? (
+              <p class="pending failed">
+                The summary failed: {handle.props.failed}. It is tried again in 30 minutes, or when
+                the issue changes.
+              </p>
+            ) : !a ? (
               <p class="pending">
                 <span class="spin"></span>Summarizing this issue… the page fills in by itself in a
                 few seconds.
               </p>
             ) : (
               <>
+                {handle.props.failed ? (
+                  <div class="pending small failed">
+                    Updating the summary failed: {handle.props.failed}
+                  </div>
+                ) : null}
                 {handle.props.analysing ? (
                   <div class="pending small">
                     <span class="spin"></span>Updating the summary for the latest changes…

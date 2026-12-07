@@ -1,18 +1,39 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { ANALYSIS_PROVIDER } from '../app/config.ts'
 import { codexAnswer } from './codex.ts'
 
+// The credential for the headless run: an API key, else the Claude Code
+// OAuth token, from the environment or the harness's own credentials file (a
+// discobox puts a placeholder there that its proxy swaps for the token).
+export function claudeAuth(
+  env: NodeJS.ProcessEnv = process.env,
+  credentialsFile = join(homedir(), '.claude', '.credentials.json'),
+): NodeJS.ProcessEnv {
+  if (env.ANTHROPIC_API_KEY) return { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY }
+  if (env.CLAUDE_CODE_OAUTH_TOKEN) return { CLAUDE_CODE_OAUTH_TOKEN: env.CLAUDE_CODE_OAUTH_TOKEN }
+  try {
+    const token = JSON.parse(readFileSync(credentialsFile, 'utf8')).claudeAiOauth?.accessToken
+    if (typeof token === 'string' && token) return { CLAUDE_CODE_OAUTH_TOKEN: token }
+  } catch {}
+  throw new Error(
+    'dashboard Claude needs ANTHROPIC_API_KEY or a Claude Code OAuth token for headless analysis',
+  )
+}
+
 function claudeAnswer(prompt: string, model: string, cwd: string, commonEnv: NodeJS.ProcessEnv) {
-  if (!process.env.ANTHROPIC_API_KEY)
-    throw new Error('dashboard Claude requires ANTHROPIC_API_KEY for isolated headless analysis')
+  const auth = claudeAuth()
   const raw = execFileSync(
     'claude',
     [
-      '--bare',
+      // --bare reads only an API key. With the OAuth token the run stays
+      // isolated without it: an empty config dir and cwd, no setting
+      // sources, tools or MCP servers.
+      ...(auth.ANTHROPIC_API_KEY ? ['--bare'] : []),
+      '--disable-slash-commands',
       '-p',
       '--model',
       model,
@@ -36,7 +57,7 @@ function claudeAnswer(prompt: string, model: string, cwd: string, commonEnv: Nod
       env: {
         ...commonEnv,
         CLAUDE_CONFIG_DIR: join(cwd, 'claude'),
-        ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+        ...auth,
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
         CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1',
         CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK: '1',

@@ -7,7 +7,8 @@ import { it } from 'node:test'
 import { selectAnalysisProvider } from '../app/analysis-provider.ts'
 import { ANALYSIS_PROVIDER, CARD_MODEL, DATA_DIR, REPORT_MODEL } from '../app/config.ts'
 import { issueNeedsAnalysis, needsAnalysis } from '../app/data.ts'
-import { runAnalysis } from '../pipeline/analysis.ts'
+import { failureReason } from '../app/sync.ts'
+import { claudeAuth, runAnalysis } from '../pipeline/analysis.ts'
 import { repoContext } from '../pipeline/repo-context.ts'
 import { issue, report } from './fixtures.ts'
 
@@ -20,6 +21,28 @@ it('selects the Discobox primary harness unless explicitly overridden', () => {
   assert.equal(selectAnalysisProvider('claude', 'Codex'), 'claude')
   assert.equal(selectAnalysisProvider('codex', 'Claude Code'), 'codex')
   assert.throws(() => selectAnalysisProvider('auto', 'Codex'), /DASHBOARD_ANALYSIS_PROVIDER/)
+})
+
+it('runs Claude on an API key, else the Claude Code OAuth token', () => {
+  const creds = join(DATA_DIR, 'claude-credentials.json')
+  const missing = join(DATA_DIR, 'no-credentials.json')
+  writeFileSync(creds, JSON.stringify({ claudeAiOauth: { accessToken: 'from-file' } }))
+  assert.deepEqual(claudeAuth({ ANTHROPIC_API_KEY: 'k', CLAUDE_CODE_OAUTH_TOKEN: 'o' }, creds), {
+    ANTHROPIC_API_KEY: 'k',
+  })
+  assert.deepEqual(claudeAuth({ CLAUDE_CODE_OAUTH_TOKEN: 'o' }, creds), {
+    CLAUDE_CODE_OAUTH_TOKEN: 'o',
+  })
+  assert.deepEqual(claudeAuth({}, creds), { CLAUDE_CODE_OAUTH_TOKEN: 'from-file' })
+  assert.throws(() => claudeAuth({}, missing), /ANTHROPIC_API_KEY or a Claude Code OAuth token/)
+})
+
+it('reports why an analysis failed from the script’s error line', () => {
+  const e = Object.assign(new Error('Command failed: node pipeline/analyze.ts\nat …'), {
+    stderr: 'file:///x.ts:11\n    throw new Error(…)\n\nError: no credential\n    at f (x.ts:1)\n',
+  })
+  assert.equal(failureReason(e), 'no credential')
+  assert.equal(failureReason(new Error('spawn node ENOENT')), 'spawn node ENOENT')
 })
 
 it('passes only the prompt and inference environment to headless Codex', (t) => {
@@ -97,6 +120,8 @@ it('runs Claude in isolation and refuses quota errors or model substitutions', (
     PATH: process.env.PATH,
     GH_TOKEN: process.env.GH_TOKEN,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+    CLAUDE_CODE_OAUTH_TOKEN: process.env.CLAUDE_CODE_OAUTH_TOKEN,
+    HOME: process.env.HOME,
   }
   t.after(() => {
     for (const [key, value] of Object.entries(env)) {
@@ -107,6 +132,8 @@ it('runs Claude in isolation and refuses quota errors or model substitutions', (
   process.env.PATH = `${DATA_DIR}:${env.PATH}`
   process.env.GH_TOKEN = 'dashboard-test-credential'
   delete process.env.ANTHROPIC_API_KEY
+  delete process.env.CLAUDE_CODE_OAUTH_TOKEN
+  process.env.HOME = join(DATA_DIR, 'no-home') // no ~/.claude/.credentials.json
   assert.throws(() => runAnalysis('prompt', 'claude-sonnet-5-5', 'claude'), /ANTHROPIC_API_KEY/)
   process.env.ANTHROPIC_API_KEY = 'claude-test-credential'
   writeFileSync(
@@ -126,7 +153,8 @@ fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({
   args, prompt, cwd: process.cwd(), home: process.env.HOME,
   config: process.env.CLAUDE_CONFIG_DIR,
   hasGitHub: 'GH_TOKEN' in process.env,
-  hasClaudeKey: 'ANTHROPIC_API_KEY' in process.env
+  hasClaudeKey: 'ANTHROPIC_API_KEY' in process.env,
+  hasOAuth: 'CLAUDE_CODE_OAUTH_TOKEN' in process.env
 }))
 const model = prompt === 'substitution' ? 'other-model' : args[args.indexOf('--model') + 1]
 console.log(JSON.stringify({
@@ -153,6 +181,22 @@ console.log(JSON.stringify({
   assert.throws(() => runAnalysis('quota', 'claude-sonnet-5-5', 'claude'), /successful analysis/)
   assert.throws(() => runAnalysis('substitution', 'claude-sonnet-5-5', 'claude'), /requested model/)
   assert.equal(existsSync(fallback), false)
+
+  // No API key: the Claude Code OAuth token, which --bare would not read.
+  delete process.env.ANTHROPIC_API_KEY
+  process.env.CLAUDE_CODE_OAUTH_TOKEN = 'claude-test-oauth'
+  runAnalysis('curated excerpts in prompt', 'claude-opus-5-5', 'claude')
+  const oauth = JSON.parse(readFileSync(record, 'utf8'))
+  assert.equal(oauth.hasClaudeKey, false)
+  assert.equal(oauth.hasOAuth, true)
+  assert.ok(!oauth.args.includes('--bare'))
+  for (const flag of [
+    '--strict-mcp-config',
+    '--no-session-persistence',
+    '--disable-slash-commands',
+  ])
+    assert.ok(oauth.args.includes(flag), flag)
+  assert.equal(oauth.config, join(oauth.cwd, 'claude'))
 })
 
 it('gathers tracked file context and skips symlinks and untracked files', () => {

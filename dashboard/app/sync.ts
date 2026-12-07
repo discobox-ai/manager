@@ -115,10 +115,22 @@ export function collect(repo: string, n: number, why: string, now = false) {
 // An analysis that failed is not tried again for 30 minutes for the same
 // input (the PR's head, the issue's last update): every live update of an
 // open page asks again, and each try is a model run. New input tries at once.
-const analysisFailed = new Map<string, { input: string; at: number }>()
+// The page shows the failure in place of its spinner until then.
+const analysisFailed = new Map<string, { input: string; at: number; error: string }>()
 const failedRecently = (key: string, input: string) => {
   const f = analysisFailed.get(key)
   return !!f && f.input === input && Date.now() - f.at < FAIL_PAUSE
+}
+const failure = (key: string, input: string) =>
+  failedRecently(key, input) ? analysisFailed.get(key)!.error : undefined
+// The script's own `Error:` line from its stderr, else the exec error's first line.
+export function failureReason(e: unknown) {
+  const err = e as Error & { stderr?: string }
+  const line = String(err.stderr ?? '')
+    .split('\n')
+    .reverse()
+    .find((l) => /^\w*Error: /.test(l))
+  return (line ?? err.message.split('\n')[0]).replace(/^\w*Error: /, '').slice(0, 300)
 }
 async function runAnalysis(key: string, input: string, script: string, args: string[]) {
   try {
@@ -126,7 +138,7 @@ async function runAnalysis(key: string, input: string, script: string, args: str
     analysisFailed.delete(key)
     console.log(`[sync] ${stdout.trim()}`)
   } catch (e) {
-    analysisFailed.set(key, { input, at: Date.now() })
+    analysisFailed.set(key, { input, at: Date.now(), error: failureReason(e) })
     throw e
   }
 }
@@ -135,12 +147,18 @@ export function analyse(r: Report) {
   const key = `analyse ${r.repo}#${r.number}`
   if (!needsAnalysis(r) || failedRecently(key, r.headSha)) return
   enqueue(key, async () => {
-    await runAnalysis(key, r.headSha, 'pipeline/analyze.ts', [r.repo, String(r.number)])
-    changed(r.repo, r.number)
+    // Failed or not, an open page reloads: a failure replaces its spinner.
+    try {
+      await runAnalysis(key, r.headSha, 'pipeline/analyze.ts', [r.repo, String(r.number)])
+    } finally {
+      changed(r.repo, r.number)
+    }
   })
 }
 
 export const isBusy = (r: Report) => inflight.has(`analyse ${r.repo}#${r.number}`)
+export const analysisError = (r: Report) =>
+  isBusy(r) ? undefined : failure(`analyse ${r.repo}#${r.number}`, r.headSha)
 
 // --- issues waiting on the owner ------------------------------------------------
 // One GraphQL search: on start, on any issue event (at most once a minute),
@@ -167,12 +185,17 @@ export function analyseIssue(i: WaitingIssue) {
   const key = `analyse issue ${i.repo}#${i.number}`
   if (!issueNeedsAnalysis(i) || failedRecently(key, i.updatedAt)) return
   enqueue(key, async () => {
-    await runAnalysis(key, i.updatedAt, 'pipeline/analyze-issue.ts', [i.repo, String(i.number)])
-    bus.emit('change', issueKey(i.repo, i.number))
-    bus.emit('change', 'issues') // the decision round lists every issue's card
+    try {
+      await runAnalysis(key, i.updatedAt, 'pipeline/analyze-issue.ts', [i.repo, String(i.number)])
+    } finally {
+      bus.emit('change', issueKey(i.repo, i.number))
+      bus.emit('change', 'issues') // the decision round lists every issue's card
+    }
   })
 }
 export const isIssueBusy = (i: WaitingIssue) => inflight.has(`analyse issue ${i.repo}#${i.number}`)
+export const issueAnalysisError = (i: WaitingIssue) =>
+  isIssueBusy(i) ? undefined : failure(`analyse issue ${i.repo}#${i.number}`, i.updatedAt)
 
 // --- watching GitHub -----------------------------------------------------------
 // app/watch.ts: conditional probes per repository, GraphQL only when one

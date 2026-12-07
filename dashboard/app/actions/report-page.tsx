@@ -363,6 +363,7 @@ export function ReportPage(
     others?: Report[]
     issues?: WaitingIssue[]
     analysing?: boolean
+    failed?: string
   }>,
 ) {
   return () => {
@@ -472,6 +473,11 @@ export function ReportPage(
               </>
             ) : null}
             <MergeScoreBox r={r} />
+            {!a.pending && handle.props.failed ? (
+              <div class="pending small failed">
+                Updating the summary failed: {handle.props.failed}
+              </div>
+            ) : null}
             {!a.pending && handle.props.analysing ? (
               <div class="pending small">
                 <span class="spin"></span>Updating the summary for the new commits…
@@ -491,7 +497,12 @@ export function ReportPage(
                 }
               />
             ) : null}
-            {a.pending ? (
+            {a.pending && handle.props.failed ? (
+              <p class="pending failed">
+                The summary failed: {handle.props.failed}. It is tried again in 30 minutes, or when
+                the PR changes.
+              </p>
+            ) : a.pending ? (
               <p class="pending">
                 <span class="spin"></span>Summarizing this PR… the page fills in by itself in about
                 10 seconds.
