@@ -57,7 +57,7 @@ owner's assignments, every 5 minutes between heartbeats:
 
 ```sh
 discobox-monitor enable command --name pr-labels --update \
-  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer,liveness,ci-approval,design-approved' -o every=5m
+  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer,liveness,ci-approval' -o every=5m
 ```
 
 A `heartbeat` command monitor runs the full heartbeat every 15 minutes,
@@ -149,9 +149,8 @@ something changed.
    - `stuck-drafts`: wakes the box of a draft PR of ours whose checks have
      all finished, with the CI-done nudge (`workers`, Power; 2026-11-15:
      four green drafts sat 90 minutes after a lost sleep timer).
-   - `conflict`, `ci-failed`, `design-approved`: wake a sleeping worker
-     whose green PR conflicts, whose checks failed, or whose fast-track PR
-     the owner just design-approved. Once per head (or per label), kept in
+   - `conflict`, `ci-failed`: wake a sleeping worker whose green PR
+     conflicts, or whose checks failed. Once per head, kept in
      `~/.local/state/discobox-manager/factory-wakes.json`.
    - `longlived`: starts each long-lived box that is down, one at a time,
      and types it the re-arm line (2026-11-24: all of them sat stopped

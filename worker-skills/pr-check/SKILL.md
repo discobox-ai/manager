@@ -90,9 +90,9 @@ as `owner/repo#N`), and the PR's commits and files.
   reviewer, but an item "met" by a file the PR doesn't touch isn't met.
 - **ADR:** if the issue needed one, its PR merged, and this PR marks it
   Accepted as its first commit. On a PR closing an `adr-fast-track` issue,
-  the ADR is in this PR, `Proposed` until the owner adds `design-approved`:
-  report it as `ADR <id>: Proposed, waiting on design approval` (not
-  missing), or `Accepted (design-approved)` once the worker has marked it.
+  the ADR is in this PR and already `Accepted`, since the PR's merge is its
+  acceptance (owner, 2026-12-07): report it as `ADR <id>: Accepted, in this
+  PR`. A fast-track ADR still `Proposed` is a miss: the worker marks it.
 
 ## 4. Comment
 

@@ -5,7 +5,6 @@ export const GATES = {
   adrPrGreen: "An ADR PR is green (a conflict doesn't matter)",
   implPrGreen: 'An implementation PR is green, with no conflict',
   fastTrackGreen: 'A fast-track PR (it closes an `adr-fast-track` issue) is green',
-  designApproved: 'The owner adds `design-approved` to a fast-track PR',
   conflict: 'A PR conflicts with its base',
   ciFailed: "A PR's CI fails and its worker is stopped",
   prMerges: 'A PR merges',

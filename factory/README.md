@@ -41,7 +41,6 @@ it's unset.
 | `finished` | Archives a worker whose PR merged or closed, or whose issue closed with no open PR. Closes an issue its PR merged without closing, naming the PR. An issue still open with another PR of ours on it, or after a `Part of` PR, is a `check`, not a retire. | A PR merges; A finished worker |
 | `stuck-drafts` | Wakes the box of a draft whose checks all finished (asleep, or idle at its prompt) with the CI-done nudge. A `blocked`/`needs-input` draft still for 2 hours is a `check`. | An event for a sleeping worker's PR or ADR |
 | `conflict` | A green, out-of-draft PR of ours that conflicts with its base: a `check` to launch a new `rebase-pr` worker, never a wake of its old box (owner, 2026-12-05); a live rebase worker on the PR is woken instead, or left alone while it works. Never an ADR PR the owner hasn't approved. Once per head and base. | A PR conflicts with its base; An ADR PR is green |
-| `design-approved` | Adds `design-approved` to a fast-track PR the owner approved (an approval approves the design too; owner, 2026-12-07). Wakes the worker of a fast-track PR that got `design-approved` after its head commit, to mark the ADR Accepted. | The owner adds `design-approved` to a fast-track PR; A fast-track PR ... is green |
 | `ci-failed` | Wakes the worker of an out-of-draft PR of ours whose checks failed, on fix-ci. Once per head. | A PR's CI fails and its worker is stopped |
 | `longlived` | Starts each long-lived box that is down, copies the skills on main in, and types it the re-arm line. Not Norm, not `held`. | (`workers`, long-lived.md; `start` §3c) |
 | `skills` | For each running long-lived box whose `SKILL.md` files differ from `worker-skills/`: copies them in and types it to re-read them (Norm: copied, nothing typed). Only when `worker-skills/` is exactly `origin/main`'s, else a `check`. Reads the boxes only when this rule runs. | (`workers`, long-lived.md, Keeping skills current) |
@@ -59,11 +58,9 @@ Left to the loop's judgement (printed as `check`, never acted on): anything
 that needs a screen read, a comment's wording, a launch (`factory launch next`
 makes it), or a choice between two readings of the state.
 
-**Already woken.** `conflict`, `ci-failed` and `design-approved` wake once
-per event. `design-approved` first asks GitHub: a head commit newer than the
-label means the worker has acted. Each also records its wake in
-`~/.local/state/discobox-manager/factory-wakes.json` (a cache, kept 30
-days), keyed by the PR and its head, base or label time.
+**Already woken.** `conflict` and `ci-failed` wake once per event. Each
+records its wake in `~/.local/state/discobox-manager/factory-wakes.json` (a
+cache, kept 30 days), keyed by the PR and its head or base.
 
 ## Launch
 

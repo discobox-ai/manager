@@ -95,23 +95,20 @@ When the issue is labelled `adr-fast-track` (owner, 2026-11-30; the
 manager sets the label, you never do), you're on the fast track, whatever
 your prompt says, and you write the design and build it in one PR. Don't ask
 the owner which track to take, or which design option to pick: the ADR names
-your choice and what it rejected, and the owner answers by adding
-`design-approved` or commenting what to change (owner, 2026-12-03):
+your choice and what it rejected, and the owner answers by approving the
+PR, which approves design and code together, or by commenting what to
+change (owner, 2026-12-03; 2026-12-07):
 
-1. **Write the ADR as `Proposed`**, as `propose-adr` §§1–3 say, as the
-   PR's first commit. Then implement it in the same PR.
+1. **Write the ADR as `Accepted`**, not `Proposed`: merging this PR is what
+   accepts it (owner, 2026-12-07: "in a fast track ADR it seems we should just put the PR in with the ADR accept since it will be merged as accepted"). Follow `propose-adr` §§1–3 for its content, with a
+   line under its date: `Accepted with #<this PR>`, and update any ADR it
+   supersedes. It's the PR's first commit; then implement it in the same PR.
 2. **The PR** says `Closes #N` (that link is what makes it fast-track), and
    its body opens with a `## Design` section: the ADR's id, its decision in a
    few lines, then what it rejected. The owner reads that first.
-3. **Stop at green**, as any delivery does. The owner approves the design by
-   adding `design-approved` to the PR, or by approving the PR, which
-   approves design and code at once and gets the label added for you
-   (owner, 2026-12-07); or comments what to change. Change the
-   ADR and the code together, in this PR.
-4. **Once `design-approved` is on**, add one commit marking the ADR
-   `Accepted`, with a line under its date: `Accepted by the owner's design
-   approval on #<this PR>, <date>`, and update any ADR it supersedes. Never
-   mark it Accepted before the label is on.
+3. **Stop at green**, as any delivery does. The owner approves the PR, or
+   comments what to change: change the ADR and the code together, in this
+   PR. A PR that closes without merging leaves no ADR behind.
 
 Run the tests of what you touched and the repository's own checks (lint,
 generated files, hooks) as it says.

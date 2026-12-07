@@ -1,7 +1,6 @@
 import { ciApproval } from './ci-approval.ts'
 import { ciFailed } from './ci-failed.ts'
 import { conflict } from './conflict.ts'
-import { designApproved } from './design-approved.ts'
 import { finished } from './finished.ts'
 import { liveness } from './liveness.ts'
 import { longlived } from './longlived.ts'
@@ -26,7 +25,6 @@ export const RULES: readonly Rule[] = [
   triageVerdict,
   stuckDrafts,
   conflict,
-  designApproved,
   ciFailed,
   longlived,
   skills,

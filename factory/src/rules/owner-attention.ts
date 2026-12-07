@@ -4,8 +4,8 @@
 // me. So both issues and PRs"). `state:open assignee:<owner>` is their
 // to-do list. It follows the labels that already say so:
 //
-//   status/in-review       a PR to review and merge (or design-review, for a
-//                          fast-track PR without design-approved)
+//   status/in-review       a PR to review and merge (a fast-track PR's
+//                          ADR and code together)
 //   status/needs-input     a worker's question, answered in its box
 //   status/needs-decision  a decision the issue states
 //   needs-ci-approval      a community PR's workflow run to approve

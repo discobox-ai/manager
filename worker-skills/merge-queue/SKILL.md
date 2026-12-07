@@ -63,7 +63,7 @@ approved:
 
 | State | Action |
 |---|---|
-| Draft, or it closes an `adr-fast-track` issue and the PR lacks `design-approved` | Nothing yet |
+| Draft | Nothing yet (a fast-track PR needs only the approval: its ADR is `Accepted` in it; owner, 2026-12-07) |
 | A focus is set and the PR isn't in it (below) | Nothing yet |
 | The approval doesn't hold: a later review, or the head changes the patch (below) | One comment asking the owner to re-approve at the head |
 | A check not finished or not green | Nothing yet |

@@ -46,8 +46,8 @@ needs input or review should be assigned to me. So both issues and PRs").
 `owner-attention` rule keeps it: an open issue or PR is assigned to the
 owner exactly while it carries one of
 
-- `status/in-review`: review and merge (design review for a fast-track PR
-  without `design-approved`);
+- `status/in-review`: review and merge (a fast-track PR's ADR and code
+  together);
 - `status/needs-input`: answer the worker in its box;
 - `status/needs-decision`: the decision the issue states;
 - `needs-ci-approval`: approve a community PR's workflow run,
@@ -78,8 +78,7 @@ them.
 |---|---|---|
 | `community` | A PR (or the issue filed for it) from outside the team, in the community review lane (owner, 2026-11-25; `community-review` worker skill) | manager |
 | `needs-ci-approval` | A community PR whose workflow run waits on the owner's "Approve and run" (only while GitHub holds its runs; a contributor whose runs start by themselves never gets it, owner 2026-12-05). Set when its safety read is posted (a "safe" verdict, or a concern for the owner to read first), removed once its checks have started (owner, 2026-11-25: "I'd prefer a label I can search for on the PRs"). The heartbeat's `ci-approval` rule takes it off when CI starts, and flags a labelled PR whose head no read covers (owner, 2026-12-04) | manager |
-| `adr-fast-track` | On an **issue**: its ADR is written and implemented in one PR (owner, 2026-11-30; who qualifies: `docs/gates.md`, Triage verdict). Set at triage when the issue needs an ADR; the owner can take it off to send it back to an ADR PR alone. The PR that closes it is fast-track through it: neither the merge gate nor the merge bot merges that PR without `design-approved` | manager |
-| `design-approved` | On a **PR** closing an `adr-fast-track` issue: the owner approved its design (the ADR). The owner adds it, or approves the PR, which approves the design too: the heartbeat's `design-approved` rule then adds it (owner, 2026-12-07). The worker then marks the ADR Accepted; the code still needs the owner's approval | owner only |
+| `adr-fast-track` | On an **issue**: its ADR is written and implemented in one PR (owner, 2026-11-30; who qualifies: `docs/gates.md`, Triage verdict). Set at triage when the issue needs an ADR; the owner can take it off to send it back to an ADR PR alone. The PR that closes it is fast-track through it: its ADR goes in `Accepted`, and the owner's approval approves design and code together (owner, 2026-12-07); the merge gate never merges it (an ADR is sensitive) | manager |
 | `no-automerge` | The merge gate (`worker-skills/merge-gate`) leaves the PR alone; the owner reviews and merges it. Set by the manager when a PR the gate could take shouldn't merge without the owner (e.g. a low merge score), removed only when the owner says | manager |
 | `needs-rebase` | On a PR the owner approved: it conflicts with its base. The manager wakes its worker to rebase (`workers`, The merge bot) | the merge bot (`merge-queue`) |
 | `auto-merged` | On a PR: the merge-gate box merged it, for the owner's audit (`manager.yaml` `autoMerge.label`) | the merge-gate box |

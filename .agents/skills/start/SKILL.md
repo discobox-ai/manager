@@ -243,8 +243,8 @@ From then on, in this session:
   them in one line: "Review and merge", "Design review", "Look at it",
   "Answer in the box", a credential or a decision. A PR is "Review and
   merge" only when every check on its head is green, it's out of draft, and
-  it has its Process check ("Design review" for a fast-track PR without
-  `design-approved`; "Look at it" only for one its worker can't make green).
+  it has its Process check (a fast-track PR too: its ADR and code are
+  reviewed together; "Look at it" only for one its worker can't make green).
   A green draft whose worker is done goes back to it to be marked ready
   first (owner, 2026-11-07). Before
   asking the owner anything about an issue, read its comments: they often

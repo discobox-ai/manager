@@ -454,9 +454,8 @@ skill, Power). You do the parts they can't:
   for the worker's own `--wake-in` (a server restart once lost it: four
   green drafts sat 90 minutes, 2026-11-15). The heartbeat's `stuck-drafts`
   rule (`scripts/factory heartbeat --apply`) sweeps for the same (`watch`),
-  and its `ci-failed`, `conflict` and `design-approved` rules wake a
-  sleeping worker for a red head, a conflict or the owner's design
-  approval.
+  and its `ci-failed` and `conflict` rules wake a sleeping worker for a
+  red head or a conflict.
 - **Wake a sleeping worker when its work needs it**: a review or comment on
   its PR, a failing check on its head, Evidence missing (`github`, The
   process comment), a rebase it's due (Rebases). **Never for a merge or

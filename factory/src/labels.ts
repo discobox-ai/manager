@@ -73,12 +73,7 @@ export const LABELS: readonly LabelSpec[] = [
     name: 'adr-fast-track',
     color: '5319e7',
     description:
-      'On an issue: its ADR and implementation go in one PR; the PR needs design-approved too',
-  },
-  {
-    name: 'design-approved',
-    color: '0e8a16',
-    description: 'On a PR: the owner approved the design (ADR) of an adr-fast-track issue',
+      'On an issue: its ADR (Accepted) and implementation go in one PR; approving the PR approves both',
   },
   {
     name: 'tracking',

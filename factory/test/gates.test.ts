@@ -63,7 +63,6 @@ function busyWorld(c: Config): World {
         pr({ number: 22, mergeable: 'CONFLICTING' }),
         pr({
           number: 23,
-          labels: ['design-approved'],
           closes: [
             {
               number: 13,
@@ -72,7 +71,6 @@ function busyWorld(c: Config): World {
               milestone: { number: 2, title: 'v1.0' },
             },
           ],
-          labelEvents: [{ label: 'design-approved', at: '2026-11-29T10:00:00Z' }],
         }),
         pr({ number: 25, isDraft: true }),
       ],
@@ -125,7 +123,7 @@ test('the action set has no merge, no push and no credential approval', () => {
 test('the busy world exercises the wake rules (so the gates tests below mean something)', () => {
   const acts = all(busyWorld(config()))
   const rules = new Set(acts.filter((a) => a.kind === 'wakeBox').map((a) => a.rule))
-  for (const r of ['stuck-drafts', 'ci-failed', 'conflict', 'design-approved', 'longlived']) {
+  for (const r of ['stuck-drafts', 'ci-failed', 'conflict', 'longlived']) {
     assert.ok(rules.has(r), `${r} woke nothing`)
   }
   // The triage verdict's: labels, the owner told (a decision, a critical), its box retired.
