@@ -66,19 +66,8 @@ release:
 # Only the owner adds or removes a stream. While it lists anything, the merge
 # bot merges only PRs in it (owner, 2026-12-07); a change here is copied to
 # worker-skills/merge-queue/focus (a factory test checks).
-# Now (owner, 2026-12-07: "can you prioritize getting those done, put that as
-# our focus"): server performance, with the local instance slow.
-focus:
-  - discobox#1955   # skills out of the sandbox row, SQLite freelist (PR #1963)
-  - discobox#1994   # oversized sandbox reads, ListSandboxes cost
-  - discobox#2104   # planner tests for the composite index (follow-up of #1954)
-  - discobox#1997   # console follows the event stream, no 5 s re-list
-  - discobox#2065   # sandbox events carry the sandbox
-  - discobox#2085   # pool-agent calls with no deadline
-  - discobox#1944   # unbounded power-lock holder on a hung stop
-  - discobox#1330   # vz guest CPU#0 lockups under pool-agent load
-  - discobox#1581   # ls lists archived boxes until purged
-  - discobox#2108   # PR fixing #1630, approved; the owner asked it merged (2026-12-07)
+# None now (owner, 2026-12-07: "can we remove the focus at this point").
+focus: []
 
 workers:
   # The harness every new worker box runs (`discobox run -H`; owner,
