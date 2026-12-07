@@ -14,6 +14,7 @@ focus: []
 workers:
   harness: claude-code
   bugHarness: claude-code
+  processHarness: process-h
   overflowPool: overflow
   localMax: 12
   localPool: Default

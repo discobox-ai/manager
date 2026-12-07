@@ -17,6 +17,11 @@ track is open.
 Rules for all of them:
 
 - **Never retire one.** None counts against `workers.max`.
+- **They run Claude Code** (owner, 2026-12-07: "all workers to run codex
+  harness, but we want manager and facotry process boxes to be claude"):
+  `scripts/factory launch` gives them `workers.processHarness`, whatever
+  `workers.harness` is. One running another harness is archived and
+  relaunched.
 - **They stay on this host** (owner, 2026-11-23): never the overflow pool,
   and never stopped for load (`workers`, Load and disk).
 - **Gone, or its credential lapsed:** relaunch it, or tell `manager-chat`,

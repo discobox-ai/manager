@@ -19,6 +19,8 @@ export type Config = {
   workers: {
     harness: string
     bugHarness: string
+    /** The harness the factory's own boxes run: the long-lived ones and Norm (owner, 2026-12-07). */
+    processHarness: string
     overflowPool: string
     localMax: number
     localPool: string
@@ -130,6 +132,7 @@ export function parseConfig(text: string): Config {
     workers: {
       harness: str(w, 'harness', 'workers'),
       bugHarness: str(w, 'bugHarness', 'workers'),
+      processHarness: str(w, 'processHarness', 'workers'),
       overflowPool: str(w, 'overflowPool', 'workers'),
       localMax: num(w, 'localMax', 'workers'),
       localPool: str(w, 'localPool', 'workers'),

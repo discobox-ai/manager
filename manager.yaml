@@ -77,6 +77,11 @@ workers:
   # type/bug or type/flake, and fix-ci (owner, 2026-11-20; codex since
   # 2026-12-05).
   bugHarness: codex
+  # The harness the factory's own boxes run: merge-gate, merge-queue,
+  # merge-score, pr-check and Norm (owner, 2026-12-07: "We want all workers
+  # to run codex harness, but we want manager and facotry process boxes to
+  # be claude"). Boxes already running keep theirs: relaunch to switch.
+  processHarness: claude-code
   # Where a worker box goes when this host has no room: past localMax, the
   # 1-minute load above disk.maxLoad, or free disk under disk.minFreeGiB
   # (owner, 2026-11-23, 2026-11-25). scripts/factory launch picks it; unset, a busy

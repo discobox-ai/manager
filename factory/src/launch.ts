@@ -11,7 +11,7 @@ import type { Box } from './discobox.ts'
 import type { Gate } from './gates.ts'
 import { GATES } from './gates.ts'
 import type { IssueDetail } from './github.ts'
-import { capacity, CAPACITY_JOBS, isLive } from './world.ts'
+import { capacity, CAPACITY_JOBS, LONG_LIVED_JOBS, NORM_JOB, isLive } from './world.ts'
 
 export type LaunchArgs = {
   skill: string
@@ -401,6 +401,14 @@ export function planLaunch(
   if (a.harness) harness = a.harness
 
   const job = a.job || JOBS[a.skill] || a.skill
+  // The factory's own boxes (the long-lived ones and Norm) run
+  // workers.processHarness whatever the workers run; --harness still wins
+  // (owner, 2026-12-07: "all workers to run codex harness, but ... manager
+  // and factory process boxes to be claude").
+  if (!a.harness && [...LONG_LIVED_JOBS, NORM_JOB].includes(job)) {
+    harness = c.workers.processHarness
+    bugFix = false
+  }
   const role = a.role || skillRole
   if (!role) throw usage(`worker-skills/${a.skill} names no discobox.role; pass --role`)
   // Role `none` (cut-release): the box is bound nothing and asks the owner itself.

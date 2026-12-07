@@ -134,6 +134,18 @@ test('harness: bug fixes run bugHarness, a repository harness wins, --harness ov
   assert.equal(planLaunch({ ...tools, harness: 'mine' }, facts({}, c)).plan.harness, 'mine')
 })
 
+test('harness: the factory boxes run processHarness, whatever the workers run', () => {
+  const c = cfg((w) => {
+    w.harness = 'codex'
+  })
+  for (const skill of ['merge-gate', 'merge-queue', 'pr-check', 'merge-score', 'norm']) {
+    const a = launchArgs({ skill, repo: APP, noSource: true, prompt: `/${skill}` })
+    const f = facts({ skillRole: (k) => (k === skill ? 'github-triage' : undefined) }, c)
+    assert.equal(planLaunch(a, f).plan.harness, 'process-h', skill)
+  }
+  assert.equal(planLaunch(deliver(), facts({ issue: detail() }, c)).plan.harness, 'codex')
+})
+
 test('a feature track whose epic lists the issue gives the base; #50 is not #5', () => {
   const c = cfg((_, c) => {
     c.tracks = [{ repo: APP, branch: 'track/console', epic: 9 }]
