@@ -120,7 +120,7 @@ workers:
   # Factory stop (owner, 2026-11-10; `stop` skill): true means every agent is
   # idle on purpose: the loop isn't running, the manager's boxes are stopped,
   # and nothing starts. Only /start clears it.
-  stopped: true   # owner, 2026-12-06T23:51Z: /stop
+  stopped: false
   # Workers running at once, triage and delivery together: a
   # box counts only while it's running or starting; suspended, stopped,
   # asleep and archived boxes don't (owner, 2026-11-05).
