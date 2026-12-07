@@ -307,7 +307,9 @@ export function stage(r: Report): Stage {
   // An approval stands on its own, whatever the checks are doing (a new
   // commit re-runs them); "ready" needs everything green.
   if (!r.status || r.status.merged || r.status.closed) return null
-  if (isApproved(r)) return 'approved'
+  // An approval the merge bot asked to be renewed (the head changed code that
+  // runs) doesn't stand: the PR waits on the owner again (owner, 2026-12-07).
+  if (isApproved(r) && !needsReapproval(r)) return 'approved'
   return readiness(r).ready ? 'ready' : null
 }
 
@@ -552,6 +554,13 @@ export function mergeBotHold(r: Report): string | null {
   const approvedSince = conv.some((c) => ownerApproval(c) && c.createdAt > asked.createdAt)
   return approvedSince ? null : 'asks for a re-approval at the head'
 }
+
+/** The merge bot asked for a re-approval at the head, and none has come since. */
+export const needsReapproval = (r: Report) =>
+  mergeBotHold(r) === 'asks for a re-approval at the head'
+
+/** Approved by the owner, and the approval still stands for the merge bot. */
+export const approvalHolds = (r: Report) => isApproved(r) && !needsReapproval(r)
 
 export interface Decision {
   question: string

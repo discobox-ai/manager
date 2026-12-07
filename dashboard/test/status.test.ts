@@ -250,6 +250,22 @@ describe('groupsOf', () => {
       approved: ['pr4'],
     })
   })
+  it('puts a PR the merge bot asks to re-approve back in ready for approval', () => {
+    const asked: ConversationItem = {
+      kind: 'comment',
+      author: OWNER,
+      createdAt: '2026-12-07T01:00:00Z',
+      body: '**Merge bot: re-approve at abcdef1.**',
+    }
+    const r = report(
+      { number: 9, headSha: 'abcdef1234', conversation: [asked] },
+      { review: 'approved', approvedBy: [OWNER] },
+    )
+    assert.equal(stage(r), 'ready')
+    const g = where(groupsOf([r], []))
+    assert.deepEqual(g.ready, ['pr9'])
+    assert.deepEqual(g.approved, [])
+  })
 })
 
 describe('mergeScoreOf', () => {

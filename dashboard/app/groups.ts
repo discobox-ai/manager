@@ -1,8 +1,8 @@
 // The index's groups, in the order the page shows them. Every open PR and
 // waiting issue lands in exactly one; what can be acted on comes first.
 import {
+  approvalHolds,
   isAnswered,
-  isApproved,
   issueExternallyBlocked,
   needsCiApproval,
   prExternallyBlocked,
@@ -20,9 +20,10 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
     reports.filter(test).map((r) => ({ kind: 'pr', r }))
   const iss = (test: (i: WaitingIssue) => boolean): Entry[] =>
     issues.filter(test).map((i) => ({ kind: 'issue', i }))
-  // In play: not approved, not snoozed, not waiting on someone outside.
+  // In play: not approved (or the merge bot asks for a re-approval), not
+  // snoozed, not waiting on someone outside.
   const live = (r: Report) =>
-    !isApproved(r) && !isSnoozed(r) && !prExternallyBlocked(r) && !needsCiApproval(r)
+    !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r) && !needsCiApproval(r)
   const liveIssue = (i: WaitingIssue) =>
     !isIssueSnoozed(i) && !issueExternallyBlocked(i) && !isAnswered(i)
   return [
@@ -43,7 +44,7 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
       key: 'snoozed',
       title: 'Snoozed · back when they change',
       entries: [
-        ...pr((r) => !isApproved(r) && isSnoozed(r) && !prExternallyBlocked(r)),
+        ...pr((r) => !approvalHolds(r) && isSnoozed(r) && !prExternallyBlocked(r)),
         ...iss((i) => isIssueSnoozed(i) && !issueExternallyBlocked(i)),
       ],
     },
@@ -56,7 +57,7 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
       key: 'external',
       title: 'Externally blocked',
       entries: [
-        ...pr((r) => !isApproved(r) && prExternallyBlocked(r)),
+        ...pr((r) => !approvalHolds(r) && prExternallyBlocked(r)),
         ...iss(issueExternallyBlocked),
       ],
     },
@@ -64,7 +65,8 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
       key: 'approved',
       title: 'Approved',
       entries: pr(
-        (r) => isApproved(r) && !(needsCiApproval(r) && !isSnoozed(r) && !prExternallyBlocked(r)),
+        (r) =>
+          approvalHolds(r) && !(needsCiApproval(r) && !isSnoozed(r) && !prExternallyBlocked(r)),
       ),
     },
   ]
