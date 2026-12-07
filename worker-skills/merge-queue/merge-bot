@@ -4,6 +4,7 @@
 # (below) that ibuildthecloud has approved:
 #
 #   draft, or adr-fast-track without design-approved              -> wait
+#   a focus is set and the PR isn't in it                         -> wait
 #   approval doesn't hold (a later review, or new content since) -> comment once
 #   checks not all green                                          -> wait
 #   every commit already on its base                              -> comment once
@@ -38,6 +39,12 @@ OWNER=ibuildthecloud
 # credential (SKILL.md §1).
 REPOS=${MERGE_BOT_REPOS:-"discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review"}
 work=${MERGE_BOT_DIR:-$HOME/merge-bot}
+# The focus (owner, 2026-12-07: "do not merge any approved PRs that aren't in
+# our focus"): one owner/repo#N per line, a copy of manager.yaml's focus kept
+# next to this script. While it lists anything, only a PR that is itself
+# listed, or that closes or is "Part of" a listed issue, merges. Empty or
+# missing: no focus, every approved PR may merge.
+FOCUS=${MERGE_BOT_FOCUS:-$(dirname "$0")/focus}
 mkdir -p "$work"
 
 say() { echo "$(date -u +%H:%M:%SZ) $*"; }
@@ -71,6 +78,13 @@ for repo in $REPOS; do
     state=${review% *}; approved=${review#* }
     [ "$state" = APPROVED ] || continue
     [ "$(jq -r .draft <<<"$j")" = false ] || { why "draft"; continue; }
+    if grep -q '#' "$FOCUS" 2>/dev/null; then
+      infocus=false
+      for r in "$repo#$pr" $(jq -r '.body // ""' <<<"$j" | grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?|part of):? +#[0-9]+' | grep -oE '[0-9]+$' | sed "s|^|$repo#|"); do
+        grep -qxF "$r" "$FOCUS" && { infocus=true; break; }
+      done
+      [ $infocus = true ] || { why "not in the focus (manager.yaml focus)"; continue; }
+    fi
     # An ADR and its implementation in one PR merges only once the owner has
     # approved the design too (owner, 2026-11-30: design approval, then the
     # actual approval). A PR is fast-track when an issue it closes is labelled

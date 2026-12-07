@@ -64,11 +64,20 @@ approved:
 | State | Action |
 |---|---|
 | Draft, or it closes an `adr-fast-track` issue and the PR lacks `design-approved` | Nothing yet |
+| A focus is set and the PR isn't in it (below) | Nothing yet |
 | The approval doesn't hold: a later review, or the head changes the patch (below) | One comment asking the owner to re-approve at the head |
 | A check not finished or not green | Nothing yet |
 | Every commit already on its base (GitHub missed a merge) | One `Merge bot: already on <base>` comment; the manager closes it |
 | Conflicts with its base | Label `needs-rebase` (once); the manager wakes the PR's worker to rebase |
 | Approved, green, no conflict | Merge it (rebase, pinned to the head sha); remove `needs-rebase`. Every PR that qualifies merges in the same run: no waiting, no ordering, and main's own CI isn't waited on (owner, 2026-11-25: "I don't want it to serialize things") |
+
+**Only the focus merges** (owner, 2026-12-07: "do not merge any approved
+PRs that aren't in our focus"). `focus`, next to the script, is a copy of
+`manager.yaml`'s `focus`, one `owner/repo#N` per line, and reaches this box
+with the skills. While it lists anything, a PR merges only if it is listed
+itself, or closes or is `Part of` a listed issue; the rest wait, approved,
+until the focus changes. An empty `focus` means no focus: every approved PR
+may merge.
 
 The approval stands unless code that runs changed (owner, 2026-11-25: "I
 simple rebase or CI fix should not invalidate the approval"). The script
