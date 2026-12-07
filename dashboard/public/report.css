@@ -2313,6 +2313,21 @@ body.commenting {
 .top a.box:hover {
   color: var(--accent);
 }
+.top .box-copy {
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.top .box-copy:hover,
+.top .box-copy:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
 
 /* merge score: the box on a report, the number in the lists */
 .mscore {

@@ -424,9 +424,19 @@ export function ReportPage(
                 {r.author}
               </span>
               {r.box ? (
-                <a class="box" href={r.box.address} title={`filed from ${r.box.address}`}>
-                  {r.box.id}
-                </a>
+                <>
+                  <a class="box" href={r.box.address} title={`filed from ${r.box.address}`}>
+                    {r.box.id}
+                  </a>
+                  <button
+                    type="button"
+                    class="box-copy"
+                    data-copy={r.box.id}
+                    title={`copy ${r.box.id}`}
+                  >
+                    copy
+                  </button>
+                </>
               ) : null}
               <label for="t-pr" class="tg tg-pr" title="show/hide the PR">
                 PR #{r.number} ◨

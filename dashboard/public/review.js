@@ -86,3 +86,20 @@
     } else recount(file)
   })
 })()
+
+// The copy button beside the box id in a report's header: puts the id on the
+// clipboard.
+;(() => {
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest?.('[data-copy]')
+    if (!b) return
+    e.preventDefault()
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy)
+      b.textContent = 'copied'
+    } catch {
+      b.textContent = 'select it'
+    }
+    setTimeout(() => (b.textContent = 'copy'), 1500)
+  })
+})()
