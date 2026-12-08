@@ -11,6 +11,7 @@ import { ownerAttention } from './owner-attention.ts'
 import { ownerPrComment } from './owner-pr-comment.ts'
 import { prInReview } from './pr-in-review.ts'
 import { prMilestone } from './pr-milestone.ts'
+import { prReview } from './pr-review.ts'
 import { processMissing } from './process-missing.ts'
 import { processUnchecked } from './process-unchecked.ts'
 import type { Rule } from './rule.ts'
@@ -35,6 +36,7 @@ export const RULES: readonly Rule[] = [
   longlived,
   skills,
   prInReview,
+  prReview,
   prMilestone,
   ciApproval,
   needsInput,

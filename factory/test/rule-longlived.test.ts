@@ -18,9 +18,9 @@ test('a long-lived box that is down: start it and type the re-arm line (start §
 })
 
 test('found by job tag: every long-lived job, not archived ones', () => {
-  const boxes = ['merge-gate', 'merge-queue', 'pr-check', 'merge-score'].map((job) => box({ job }))
-  boxes.push(box({ job: 'merge-score' }, { state: 'archived' }), box({ job: 'deliver' }))
-  assert.equal(longlived.run(world({ boxes })).length, 4)
+  const boxes = ['merge-gate', 'merge-queue', 'pr-check'].map((job) => box({ job }))
+  boxes.push(box({ job: 'pr-check' }, { state: 'archived' }), box({ job: 'deliver' }))
+  assert.equal(longlived.run(world({ boxes })).length, 3)
 })
 
 test('a held box is never started (2026-11-26)', () => {

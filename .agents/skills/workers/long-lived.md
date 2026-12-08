@@ -8,7 +8,6 @@ retired:
 | Merge gate (Auto-merge) | `scripts/factory launch merge-gate --repo discobox-ai/discobox --no-source -p '/merge-gate' --apply` | `job=merge-gate` | asks the owner for theirs |
 | Merge bot | `scripts/factory launch merge-queue --repo discobox-ai/discobox --no-source -p '/merge-queue' --apply` | `job=merge-queue` | asks the owner for theirs |
 | pr-check, one for every watched repository workers open PRs in: discobox, vm, hooks, repostd, review, site, tour, release-validation (owner, 2026-12-08; add one when another starts getting bot PRs) | `scripts/factory launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check' --apply` | `job=pr-check` | `github-triage`, bound at launch |
-| merge-score, one each for discobox and vm; name it `Merge score: <repo>` | `scripts/factory launch merge-score --repo discobox-ai/<repo> --job merge-score --no-source -p '/merge-score' --apply` | `job=merge-score` | `github-triage`, bound at launch |
 | Norm; name it `Norm: hourly update` | `scripts/factory launch norm --repo discobox-ai/discobox --no-source -p '/norm' --apply` | `job=norm` | none, ever |
 
 A feature track's merge box (`tracks.md`) follows the same rules while its
@@ -113,26 +112,24 @@ comment).
   missing**` with what the worker must fix. It skips ADR PRs.
 - **Your part** is in `github`, The process comment.
 
-## The merge-score boxes (owner, 2026-11-19)
+## PR reviews replace the merge-score boxes (owner, 2026-12-08)
 
-They score in-review PRs the merge gate refused, so the owner knows what to
-read first. Bound `github-triage`, so you launch them without the owner. A
-relaunched one backfills what it missed.
+The long-lived merge-score boxes are gone. Each time a PR is labelled
+`status/in-review`, a `pr-review` box (`worker-skills/pr-review`) reviews
+it once, posts its `**Merge score** at <sha>: **<n>/100 · <verdict>**`
+comment, and powers off. The heartbeat's `pr-review` rule asks you to launch
+it (`scripts/factory launch pr-review --repo R --pr P -p "/pr-review R#P"
+--apply`) and retires these boxes when their PR closes or a newer review of
+it is done.
 
-- **It watches by itself.** It scores a bot PR that's in review and that the
-  merge gate refused at its current head, once per head, and on start every
-  such PR already open. It posts `**Merge score** at <sha>: **<n>/100 ·
-  <verdict>** (concern: …)` with the justification. It merges, labels and
-  decides nothing.
-- **Your part:** the score isn't a gate, and it changes nothing you do.
-  When the owner asks about the PR, give it after the gate's refusal
-  reason: `score <n>/100 <verdict>, <concern>: <its first sentence>`, the
-  latest one if it was amended. To rescore a PR when the owner asks, type `Rescore #<P>` into its
-  repository's box.
-- **Below 30 (don't merge as is):** wake the PR's worker with one line,
-  "merge-score says don't merge as is; answer it (deliver-issue §6)". That's
-  all: the worker answers on the PR, and the box amends its own score (its
-  §5b; owner, 2026-11-19: keep this off the loop).
+- **Your part:** the score isn't a gate. When the owner asks about the PR,
+  give it after the gate's refusal reason: `score <n>/100 <verdict>,
+  <concern>: <its first sentence>`. To review again when the owner asks,
+  launch another `pr-review` box for it.
+- **Don't merge as is (below 60):** wake the PR's worker with one line,
+  "the PR review says don't merge as is; answer it (deliver-issue §6)". A
+  push it makes goes back through the Process check to `status/in-review`,
+  which starts a fresh review.
 
 ## Norm's hourly update (owner, 2026-11-18)
 

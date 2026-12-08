@@ -17,6 +17,8 @@ export type LaunchArgs = {
   skill: string
   repo: string
   issue?: number
+  /** --pr N: the PR the box works on, tagged `pr` at launch (a pr-review box has no issue). */
+  pr?: number
   job?: string
   prompt?: string
   role?: string
@@ -134,6 +136,7 @@ const JOBS: Record<string, string> = {
   'cut-release': 'tag',
   'merge-track': 'merge',
   'community-review': 'community',
+  'pr-review': 'pr-review',
 }
 
 /**
@@ -149,6 +152,7 @@ export const OVERFLOW_SKILLS: readonly string[] = [
   'rebase-pr',
   'prototype',
   'community-review',
+  'pr-review',
 ]
 
 /** Roles that don't push take no fork. */
@@ -507,6 +511,7 @@ export function planLaunch(
 
   const tags: Record<string, string> = { repo: a.repo, job }
   if (a.issue !== undefined) tags.issue = String(a.issue)
+  if (a.pr !== undefined) tags.pr = String(a.pr)
   if (fork) tags.fork = fork
   tags.base = base
   if (pool.pool) tags.pool = pool.pool

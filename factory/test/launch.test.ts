@@ -138,7 +138,7 @@ test('harness: the factory boxes run processHarness, whatever the workers run', 
   const c = cfg((w) => {
     w.harness = 'codex'
   })
-  for (const skill of ['merge-gate', 'merge-queue', 'pr-check', 'merge-score', 'norm']) {
+  for (const skill of ['merge-gate', 'merge-queue', 'pr-check', 'norm']) {
     const a = launchArgs({ skill, repo: APP, noSource: true, prompt: `/${skill}` })
     const f = facts({ skillRole: (k) => (k === skill ? 'github-triage' : undefined) }, c)
     assert.equal(planLaunch(a, f).plan.harness, 'process-h', skill)

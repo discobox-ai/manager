@@ -17,8 +17,9 @@ This skill has three companion files in this folder, read when their topic
 comes up:
 
 - [`long-lived.md`](long-lived.md): the boxes that never retire: the merge
-  gate (Auto-merge), the merge bot, the pr-check boxes, the merge-score
-  boxes, Norm's hourly update, and Keeping skills current.
+  gate (Auto-merge), the merge bot, the pr-check boxes, Norm's hourly
+  update, Keeping skills current, and the per-PR `pr-review` boxes that
+  replaced merge-score.
 - [`releases.md`](releases.md): Cutting a release, Release validation boxes,
   Release docs, and Main builds install.
 - [`tracks.md`](tracks.md): Feature tracks (none open today).

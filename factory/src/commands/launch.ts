@@ -17,7 +17,7 @@ import { blocked, missingLabels, rank, route } from '../next.ts'
 import { stateDir } from '../state.ts'
 import { capacity } from '../world.ts'
 
-export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--job JOB] [-p PROMPT]
+export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--pr N] [--job JOB] [-p PROMPT]
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
                 [-i OWNER/REPO[@REF]]... [--no-source] [--no-label] [--pool POOL] [--local]
                 [--ignore-load] [--ignore-pause] [--apply]
@@ -152,6 +152,12 @@ export function parseLaunchArgv(argv: string[]): {
         a.issue = Number(v)
         break
       }
+      case '--pr': {
+        const v = value(f)
+        if (!/^\d+$/.test(v)) throw new LaunchUsageError(`--pr takes a number, not ${v}`)
+        a.pr = Number(v)
+        break
+      }
       case '--job':
         a.job = value(f)
         break
@@ -210,6 +216,7 @@ export function parseLaunchArgv(argv: string[]): {
       skill: positional[0]!,
       repo: a.repo ?? '',
       issue: a.issue,
+      ...(a.pr !== undefined ? { pr: a.pr } : {}),
       job: a.job,
       prompt: a.prompt,
       role: a.role,

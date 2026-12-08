@@ -83,7 +83,7 @@ workers:
   # 2026-12-05; claude-code since 2026-12-08).
   bugHarness: claude-code
   # The harness the factory's own boxes run: merge-gate, merge-queue,
-  # merge-score, pr-check and Norm (owner, 2026-12-07: "We want all workers
+  # pr-check and Norm (owner, 2026-12-07: "We want all workers
   # to run codex harness, but we want manager and facotry process boxes to
   # be claude"). Boxes already running keep theirs: relaunch to switch.
   processHarness: claude-code
@@ -108,7 +108,7 @@ workers:
   # 2026-12-08: "do not start any box on the default pool and launch no new
   # box on the default pool"). Workers launch on overflowPool; live runs
   # aren't launched or started; boxes already running there carry on. The
-  # long-lived boxes (merge-gate, merge-queue, merge-score, pr-check, Norm)
+  # long-lived boxes (merge-gate, merge-queue, pr-check, Norm)
   # may start and launch there (owner, 2026-12-08: "can we launch any
   # machine on the default pool that is a long running task, like
   # merge-gate"). scripts/factory refuses the rest (CliDiscobox.start,

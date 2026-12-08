@@ -17,6 +17,7 @@ export const GATES = {
   triageVerdict: 'Triage verdict',
   sleepingEvent:
     "An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due)",
+  prInReviewReview: 'A PR is labelled `status/in-review`',
   processMissing: "A PR's Process check says missing at its head",
   processUnchecked: 'A ready PR has had no Process check for its head for 2 hours',
   blockedStale: 'An issue has sat `status/blocked` for 3 days',

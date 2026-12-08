@@ -1,6 +1,6 @@
 // factory refresh-skills [<box>...]: copy this checkout's worker-skills/
 // into running boxes, so a long-lived box (merge-gate, merge-queue,
-// merge-score, pr-check, Norm) follows the skills as pushed, not as they were
+// pr-check, Norm) follows the skills as pushed, not as they were
 // at its launch (2026-11-25: the merge-queue box ran a 4-day-old skill and
 // fed the queue one PR at a time). Was scripts/refresh-skills.
 //

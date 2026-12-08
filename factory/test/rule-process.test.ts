@@ -5,6 +5,7 @@ import { ciFailed } from '../src/rules/ci-failed.ts'
 import { missingLine, processMissing } from '../src/rules/process-missing.ts'
 import { ownerPrComment } from '../src/rules/owner-pr-comment.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
+import { prReview } from '../src/rules/pr-review.ts'
 import { MemoryWakeLog } from '../src/state.ts'
 import { BOT, OWNER, box, config, issue, pr, processCheck, world } from './helpers.ts'
 
@@ -145,4 +146,57 @@ test("owner-pr-comment: on a contributor's PR, an unanswered owner comment is a 
   )
   assert.ok(f?.kind === 'flag')
   assert.match(f.what, /community PR .*take over this PR/)
+})
+
+test('pr-review: each in-review labelling with no review since asks for a pr-review box (owner, 2026-12-08)', () => {
+  const inReview = (over = {}) =>
+    pr({
+      labels: ['status/in-review'],
+      labelEvents: [{ label: 'status/in-review', at: '2026-11-29T10:00:00Z' }],
+      ...over,
+    })
+  const [f] = prReview.run(world({ repo: { prs: [inReview()] } }))
+  assert.ok(f?.kind === 'flag')
+  assert.match(f.what, /factory launch pr-review --repo .* --pr 100/)
+  // a Merge score after the labelling, or a review box made after it: done
+  const scored = {
+    author: BOT,
+    at: '2026-11-29T10:30:00Z',
+    body: '**Merge score** at `1234567`: **80/100 · Merge after small fixes** (concern: tests)',
+  }
+  assert.deepEqual(prReview.run(world({ repo: { prs: [inReview({ comments: [scored] })] } })), [])
+  const reviewing = box(
+    { job: 'pr-review', pr: '100' },
+    { state: 'running', agent: 'working', createdAt: '2026-11-29T10:05:00Z' },
+  )
+  assert.deepEqual(prReview.run(world({ boxes: [reviewing], repo: { prs: [inReview()] } })), [])
+  // relabelled after the last review: a new one
+  const older = { ...scored, at: '2026-11-29T09:00:00Z' }
+  assert.equal(
+    prReview.run(world({ repo: { prs: [inReview({ comments: [older] })] } }))[0]?.kind,
+    'flag',
+  )
+  // not in review: nothing
+  assert.deepEqual(prReview.run(world({ repo: { prs: [pr()] } })), [])
+})
+
+test('pr-review: retires a review box whose PR closed, and an older one once a newer is done', () => {
+  const gone = box({ job: 'pr-review', pr: '999' }, { createdAt: '2026-11-29T08:00:00Z' })
+  const old = box({ job: 'pr-review', pr: '100' }, { createdAt: '2026-11-29T08:00:00Z' })
+  const newer = box({ job: 'pr-review', pr: '100' }, { createdAt: '2026-11-29T10:00:00Z' })
+  const acts = prReview.run(world({ boxes: [gone, old, newer], repo: { prs: [pr()] } }))
+  assert.deepEqual(
+    acts
+      .filter((a) => a.kind === 'retireBox')
+      .map((a) => (a.kind === 'retireBox' ? a.box.id : ''))
+      .sort(),
+    [gone.id, old.id].sort(),
+  )
+  const working = { ...newer, state: 'running', agent: 'working' as const }
+  assert.deepEqual(
+    prReview
+      .run(world({ boxes: [old, working], repo: { prs: [pr()] } }))
+      .filter((a) => a.kind === 'retireBox'),
+    [],
+  )
 })

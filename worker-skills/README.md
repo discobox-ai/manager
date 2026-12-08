@@ -37,7 +37,7 @@ and skills (`verify-recipes`; `discobox-review` is in every box).
 | Labels | `migrate-labels` | The repository has the `status/*` and `type/*` labels and every open issue is relabelled, after the owner approved the plan in the box; tagged `ready` |
 | Tag | `cut-release` | One annotated tag on the commit in its prompt, with a credential the owner approved for that alone; tagged `ready` and powered off |
 | Process check | `pr-check` | Long-lived, one per repository: posts the Process check (or what's missing) on each bot PR once it's green with no conflict; never merges or labels |
-| Merge score | `merge-score` | Long-lived, one per repository: scores each in-review PR the merge gate refused (0–100 confidence it can merge as is, with the concern: complexity or risk), backfilling those already open; never merges or labels |
+| PR review | `pr-review` | One box each time a PR is labelled `status/in-review`: reviews it as a second reader, rates its mergeability out of 100, leaves draft findings in tuicr in the box, posts a Merge score comment with a short review guide, and powers off; never merges, pushes or labels |
 | Norm | `norm` | Long-lived: each hour, draft tweets in Norm's voice from the manager's snapshot of the factory's hour; posts its pick and answers mentions as @ibuildthebot, within its skill's limits |
 | Community review | `community-review` | A safety read of a community PR's diff, then, once the owner approved its CI and it's green, a technical review posted for its author, ending in a recommendation; never merges, pushes or approves CI |
 | Release validation | `validate-release` | One verdict comment on the release's tracking issue, from a fresh install or an upgrade in an empty box |

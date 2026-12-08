@@ -37,7 +37,7 @@ export function readHostRoom(): Host {
 }
 
 /** The long-lived boxes (workers, long-lived.md), by job tag. */
-export const LONG_LIVED_JOBS = ['merge-gate', 'merge-queue', 'pr-check', 'merge-score'] as const
+export const LONG_LIVED_JOBS = ['merge-gate', 'merge-queue', 'pr-check'] as const
 export const NORM_JOB = 'norm'
 /** The owner's own boxes: touched only to tell the owner (start §3). */
 export const OWNER_JOBS = ['adhoc', 'prototype'] as const
@@ -50,6 +50,7 @@ export const WORKER_JOBS = [
   'rebase',
   'prototype',
   'community',
+  'pr-review',
 ] as const
 
 /**

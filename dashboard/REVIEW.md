@@ -19,7 +19,7 @@
 - **Read only what this repository's own boxes write, and cite the writer.**
   The dashboard reads text other boxes leave on PRs: the merge bot's
   `Merge bot: re-approve at <sha7>` (`worker-skills/merge-queue/merge-bot`)
-  and the merge score's `**Merge score** at` (`worker-skills/merge-score`).
+  and the merge score's `**Merge score** at` (`worker-skills/pr-review`).
   Say where each string is written next to the code that matches it, match
   its writer's login too (`BOT`, `OWNER` in `app/config.ts`: text alone is
   anyone's, and a stranger's look-alike comment must count for nothing). The

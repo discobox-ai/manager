@@ -355,7 +355,7 @@ export function listVersion(
 
 // The merge-score box's assessment: the latest PR comment that starts
 // "**Merge score** at `<sha>`: **NN/100 · verdict** (concern: …)", as
-// worker-skills/merge-score/SKILL.md writes it, posted by the bot account
+// worker-skills/pr-review/SKILL.md writes it, posted by the bot account
 // (dashboard/REVIEW.md). Anyone else's comment in that form is ignored.
 export interface MergeScore {
   score: number
@@ -379,7 +379,7 @@ export function mergeScoreOf(r: Report): MergeScore | null {
   const body = c.body
     .slice(m[0].length)
     .replace(/<sub>\s*From[\s\S]*?<\/sub>\s*$/i, '')
-    .replace(/^Advisory, from the merge-score box.*$/im, '')
+    .replace(/^Advisory, from (?:the merge-score|a pr-review) box.*$/im, '')
     .trim()
   return {
     sha: m[1],
