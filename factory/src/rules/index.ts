@@ -8,6 +8,7 @@ import { longlived } from './longlived.ts'
 import { needsInput } from './needs-input.ts'
 import { ownerAnswer } from './owner-answer.ts'
 import { ownerAttention } from './owner-attention.ts'
+import { ownerPrComment } from './owner-pr-comment.ts'
 import { prInReview } from './pr-in-review.ts'
 import { prMilestone } from './pr-milestone.ts'
 import { processMissing } from './process-missing.ts'
@@ -30,6 +31,7 @@ export const RULES: readonly Rule[] = [
   conflict,
   ciFailed,
   processMissing,
+  ownerPrComment,
   longlived,
   skills,
   prInReview,

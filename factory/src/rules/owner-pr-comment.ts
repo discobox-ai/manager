@@ -1,0 +1,83 @@
+// owner-pr-comment: the owner commented on a bot PR and nothing answered:
+// no bot comment and no new commit since, 10 minutes on. The loop's GitHub
+// watch should have woken the PR's worker; when that event is lost, nothing
+// else did (2026-12-08: the owner's change request on #2231 sat
+// unanswered; owner-answer only covers issues). Wakes the PR's worker with
+// the comment quoted, once per comment, whatever its tag: the owner
+// speaking is the answer to a needs-input or blocked worker too. No worker,
+// or one down on a closed Default pool, is a flag to launch one.
+//
+// The merge gate posts its verdict under the owner's account (`**Merge
+// gate** at …`): such machine comments aren't the owner speaking.
+//
+// gates.md row: "An event for a sleeping worker's PR or ADR".
+import { GATES } from '../gates.ts'
+import type { Comment, OpenPr } from '../github.ts'
+import type { Action } from '../plan.ts'
+import { boxRef, ref } from '../plan.ts'
+import type { World } from '../world.ts'
+import { closedHere, isBot, mayWake, prWorker, wakeable } from '../world.ts'
+import type { Rule } from './rule.ts'
+
+const RULE = 'owner-pr-comment'
+const GRACE_MS = 10 * 60 * 1000
+/** A machine verdict posted under the owner's account: `**Merge gate** at …`. */
+const MACHINE = /^\*\*[^*\n]+\*\* at `/
+
+/** The owner's latest comment on the PR that nothing has answered yet. */
+export function unanswered(pr: OpenPr, owner: string, bot: string): Comment | undefined {
+  const mine = pr.comments.filter((c) => c.author === owner && !MACHINE.test(c.body.trimStart()))
+  const last = mine.at(-1)
+  if (!last) return undefined
+  const at = Date.parse(last.at)
+  const answered =
+    pr.comments.some((c) => c.author === bot && Date.parse(c.at) > at) ||
+    Date.parse(pr.headCommittedAt) > at
+  return answered ? undefined : last
+}
+
+export const ownerLine = (pr: number, c: Comment): string =>
+  `Manager here: the owner commented on PR #${pr} at ${c.at}: "${c.body.replace(/\s+/g, ' ').trim().slice(0, 600)}". Act on it: make the change (drop your ready tag while you work), and reply on the PR saying what you're doing.`
+
+function run(w: World): Action[] {
+  const out: Action[] = []
+  const bot = w.config.github.forkOwner
+  for (const repo of w.repos.values()) {
+    for (const pr of repo.prs) {
+      if (!isBot(w, pr.author) || pr.labels.includes('status/paused')) continue
+      const c = unanswered(pr, w.config.owner, bot)
+      if (!c || w.now.getTime() - Date.parse(c.at) < GRACE_MS) continue
+      const key = `owner-pr-comment:${repo.name}#${pr.number}@${c.at}`
+      if (w.wakes.has(key)) continue
+      const name = ref(repo.name, pr.number)
+      const b = prWorker(w, pr)
+      if (!b || closedHere(w, b)) {
+        out.push({
+          kind: 'flag',
+          rule: RULE,
+          subject: name,
+          what: b
+            ? `the owner's comment of ${c.at} is unanswered and its worker discobox:///${b.id} is down on ${w.config.workers.localPool} (workers.localClosed): launch a worker for it`
+            : `the owner's comment of ${c.at} is unanswered and no box holds it: launch a worker for it`,
+          why: 'an owner comment on a PR',
+          gate: GATES.sleepingEvent,
+        })
+        continue
+      }
+      if (!mayWake(w, b) || !wakeable(b)) continue
+      if (b.state === 'running' && b.agent === 'working') continue
+      out.push({
+        kind: 'wakeBox',
+        rule: RULE,
+        box: boxRef(b),
+        line: ownerLine(pr.number, c),
+        once: key,
+        why: `${name}: the owner commented at ${c.at} and nothing answered`,
+        gate: GATES.sleepingEvent,
+      })
+    }
+  }
+  return out
+}
+
+export const ownerPrComment: Rule = { name: RULE, gates: [GATES.sleepingEvent], run }

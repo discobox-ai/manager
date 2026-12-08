@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { blockedStale } from '../src/rules/blocked-stale.ts'
 import { ciFailed } from '../src/rules/ci-failed.ts'
 import { missingLine, processMissing } from '../src/rules/process-missing.ts'
+import { ownerPrComment } from '../src/rules/owner-pr-comment.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import { BOT, box, config, issue, pr, processCheck, world } from './helpers.ts'
+import { BOT, OWNER, box, config, issue, pr, processCheck, world } from './helpers.ts'
 
 const HEAD = '1234567890abcdef1234567890abcdef12345678'
 const missing = (sha = HEAD) => ({
@@ -102,4 +103,36 @@ test('process-missing: a worker down on a closed Default pool is flagged for a n
   )
   assert.ok(f?.kind === 'flag')
   assert.match(f.what, /down on Default .*launch a new worker/)
+})
+
+test('owner-pr-comment: an owner comment on a bot PR unanswered for 10 minutes wakes its worker, ready or held, once (2026-12-08, #2231)', () => {
+  const say = {
+    author: OWNER,
+    at: '2026-11-29T11:00:00Z',
+    body: 'Can we list every credential instead?',
+  }
+  const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const p = pr({ comments: [say] })
+  const [a] = ownerPrComment.run(world({ boxes: [ready], repo: { prs: [p] } }))
+  assert.ok(a?.kind === 'wakeBox')
+  assert.match(a.line, /Can we list every credential instead\?/)
+  const asking = box({ issue: '7', pr: '100', job: 'deliver', 'needs-input': '' })
+  assert.equal(
+    ownerPrComment.run(world({ boxes: [asking], repo: { prs: [p] } }))[0]?.kind,
+    'wakeBox',
+  )
+  const wakes = new MemoryWakeLog([`owner-pr-comment:${p.repo}#100@${say.at}`])
+  assert.deepEqual(ownerPrComment.run(world({ wakes, boxes: [ready], repo: { prs: [p] } })), [])
+})
+
+test('owner-pr-comment: answered by a bot comment or a new commit, too recent, or a merge-gate verdict: nothing', () => {
+  const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const say = { author: OWNER, at: '2026-11-29T11:00:00Z', body: 'please change it' }
+  for (const p of [
+    pr({ comments: [say, { author: BOT, at: '2026-11-29T11:05:00Z', body: 'on it' }] }),
+    pr({ comments: [say], headCommittedAt: '2026-11-29T11:30:00Z' }),
+    pr({ comments: [{ ...say, at: '2026-11-29T11:55:00Z' }] }),
+    pr({ comments: [{ ...say, body: '**Merge gate** at `1234567`: **not auto-merged**' }] }),
+  ])
+    assert.deepEqual(ownerPrComment.run(world({ boxes: [ready], repo: { prs: [p] } })), [])
 })
