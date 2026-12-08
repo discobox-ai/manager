@@ -104,3 +104,10 @@ test('a box in error is flagged, not woken', () => {
     `flag discobox:///${b.id}`,
   ])
 })
+
+test('a box being purged after its archive (stopped, display deleting) is never woken (2026-12-08)', () => {
+  for (const display of ['deleting', 'deleted']) {
+    const b = asleep(1, { display })
+    assert.deepEqual(acts(world({ boxes: [b], host: ROOM, repo: { issues: inProgress(1) } })), [])
+  }
+})
