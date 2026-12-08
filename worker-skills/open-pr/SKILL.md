@@ -58,7 +58,17 @@ gh api -X POST repos/$REPO/pulls -f base=$BASE -f head=$FORK:<branch> -F draft=t
 ```
 
 One PR per branch: if one is open, update its body instead (`gh api -X PATCH
-repos/$REPO/pulls/<pr> -F body=@…`). It stays a draft until green, so nobody
+repos/$REPO/pulls/<pr> -F body=@…`).
+
+**Only capital `-F body=@<file>` reads the file.** Lowercase `-f body=@…`
+and `gh pr create/edit --body @…` post the literal text `@/tmp/…` as the
+whole body (2026-12-08: PRs #2156 and #2180); `gh pr edit --body-file
+<file>` is the other form that works. After every open or edit, read the
+body back and fix it if it starts with `@`:
+
+```bash
+gh pr view <pr> --repo $REPO --json body --jq '.body[0:60]'
+``` It stays a draft until green, so nobody
 reviews what CI hasn't passed. Tag the box `pr=<pr>` (`worker`, Tags), and
 add the PR to its name (`worker`, Name the box).
 
