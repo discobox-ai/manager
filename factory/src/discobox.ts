@@ -3,7 +3,7 @@
 import { basename, dirname } from 'node:path'
 
 import { loadConfig } from './config.ts'
-import { isLongLived, isUp } from './world.ts'
+import { isLocalOnlyJob, isLongLived, isUp, localUp } from './world.ts'
 import type { ExecResult } from './exec.ts'
 import { run, runOk, sleep } from './exec.ts'
 
@@ -117,13 +117,17 @@ export class CliDiscobox implements Discobox, BoxLauncher {
    * started five Default workers through send).
    */
   private async guardClosed(id: string, always: boolean): Promise<void> {
-    const w = loadConfig().workers
+    const c = loadConfig()
+    const w = c.workers
     if (!w.localClosed) return
-    const box = (await this.list()).find((b) => b.id === id)
+    const boxes = await this.list()
+    const box = boxes.find((b) => b.id === id)
     if (box && (isLongLived(box) || (box.pool || w.localPool) !== w.localPool)) return
     if (box && !always && isUp(box)) return
+    // A local-only job (validation, main-install) may start there under the cap.
+    if (box && isLocalOnlyJob(box) && (isUp(box) || localUp(boxes, c) < w.localOnlyMax)) return
     throw new Error(
-      `${id} is on ${box?.pool || w.localPool} and not up, and workers.localClosed is true: no box starts there`,
+      `${id} is on ${box?.pool || w.localPool} and not up, and workers.localClosed is true: only long-lived boxes and up to ${w.localOnlyMax} local-only jobs (workers.localOnlyMax) start there`,
     )
   }
 

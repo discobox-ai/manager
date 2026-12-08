@@ -114,6 +114,14 @@ workers:
   # merge-gate"). scripts/factory refuses the rest (CliDiscobox.start,
   # choosePool).
   localClosed: true
+  # While localClosed: jobs that only run on this host (validate-main-install,
+  # validate-release, cut-release, live runs) launch and start on localPool,
+  # at most this many up at once there; long-lived boxes aren't counted, and
+  # worker jobs still go to overflowPool (owner, 2026-12-08: "can we open
+  # local but only put jobs dedicated to local like the main-install. And
+  # then limit local to 2 running boxes, ignore the long running boxes like
+  # merge queue").
+  localOnlyMax: 2
   # Intake pause (`pause` skill; `/start` lifts it): true starts no new triage
   # or delivery boxes except for the issues in pausedExcept; work in progress
   # carries on. Lifted by /start 2026-11-30 (owner: "I'd like to start back

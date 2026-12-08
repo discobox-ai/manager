@@ -393,7 +393,7 @@ test('pool: overflowFirst sends every worker box to the overflow pool, but not l
   assert.equal(pool(pr, facts({}, c)), 'local')
 })
 
-test('pool: localClosed sends worker jobs to the overflow pool and launches only long-lived boxes local', () => {
+test('pool: localClosed sends worker jobs to the overflow pool; long-lived and local-only jobs launch local', () => {
   const c = cfg((w) => (w.localClosed = true))
   assert.equal(pool(deliver(), facts({}, c)), 'overflow')
   assert.equal(pool(deliver({ ignoreLoad: true }), facts({}, c)), 'overflow')
@@ -406,8 +406,26 @@ test('pool: localClosed sends worker jobs to the overflow pool and launches only
     noSource: true,
     prompt: '/validate-release fresh v1.0.0',
   })
-  assert.match(pool(live, facts({}, c)), /refused closed: .*only runs on this host's pool/)
-  assert.match(pool(deliver({ pool: 'Default' }), facts({}, c)), /refused closed: .*on Default/)
+  // a local-only job runs here, up to workers.localOnlyMax (2) besides long-lived boxes
+  assert.equal(pool(live, facts({}, c)), 'local')
+  const two = [
+    up({ job: 'validate', issue: '3' }),
+    up({ job: 'deliver', issue: '9' }),
+    up({ job: 'merge-queue' }),
+  ]
+  assert.match(
+    pool(live, facts({ boxes: two }, c)),
+    /refused busy: 2 boxes besides the long-lived ones run on Default, and workers.localOnlyMax is 2/,
+  )
+  const elsewhere = [
+    up({ job: 'validate', issue: '3' }),
+    up({ job: 'deliver', issue: '9' }, { pool: 'overflow' }),
+  ]
+  assert.equal(pool(live, facts({ boxes: elsewhere }, c)), 'local')
+  assert.match(
+    pool(deliver({ pool: 'Default' }), facts({}, c)),
+    /refused closed: .*no worker job launches on Default/,
+  )
   assert.equal(pool(deliver({ pool: 'other' }), facts({}, c)), 'other')
   const none = cfg((w) => {
     w.localClosed = true

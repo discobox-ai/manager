@@ -220,9 +220,28 @@ export async function readWorld(opts: {
  * starts it (owner, 2026-12-08).
  */
 export function closedHere(w: World, b: Box): boolean {
-  const { localClosed, localPool } = w.config.workers
-  return localClosed && !isLongLived(b) && !isUp(b) && (b.pool || localPool) === localPool
+  const { localClosed, localPool, localOnlyMax } = w.config.workers
+  if (!localClosed || isLongLived(b) || isUp(b) || (b.pool || localPool) !== localPool) return false
+  // A local-only job may start there while fewer than localOnlyMax run.
+  return !(isLocalOnlyJob(b) && localUp(w.boxes, w.config) < localOnlyMax)
 }
+
+/**
+ * A box whose job only runs on this host (validation, main-install, a
+ * release): not a worker job, not the owner's, not long-lived. While
+ * workers.localClosed, these may run on localPool, up to localOnlyMax
+ * (owner, 2026-12-08: "open local but only put jobs dedicated to local like
+ * the main-install. And then limit local to 2 running boxes, ignore the long
+ * running boxes like merge queue").
+ */
+export const isLocalOnlyJob = (b: Box): boolean =>
+  !isLongLived(b) && !has(CAPACITY_JOBS, b.tags.job) && (b.tags.job ?? '') !== ''
+
+/** Boxes up on localPool, every job but the long-lived ones (the localOnlyMax count). */
+export const localUp = (boxes: Box[], c: Config): number =>
+  boxes.filter(
+    (b) => isUp(b) && !isLongLived(b) && (b.pool || c.workers.localPool) === c.workers.localPool,
+  ).length
 
 export function mayWake(w: World, b: Box): boolean {
   const { stopped, paused, pausedExcept } = w.config.workers

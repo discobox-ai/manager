@@ -99,7 +99,9 @@ anything. While `workers.localClosed` is true (owner, 2026-12-08: "do not start
 any box on the default pool and launch no new box on the default pool"),
 start no worker on `workers.localPool`: `scripts/factory` refuses, and a
 worker there that is down stays down; list them for the owner instead. The
-long-lived boxes (3c) still start there (owner, 2026-12-08). Touch the owner's own boxes (`adhoc`, `prototype`) only to tell
+long-lived boxes (3c) still start there, and so do local-only jobs
+(main-install, validation, a release), at most `workers.localOnlyMax` up at
+once besides the long-lived ones (owner, 2026-12-08). Touch the owner's own boxes (`adhoc`, `prototype`) only to tell
 the owner they're down.
 
 ### 3a. Look

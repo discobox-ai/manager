@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { conflict, rebaseLine } from '../src/rules/conflict.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import { mayWake } from '../src/world.ts'
+import { closedHere, mayWake } from '../src/world.ts'
 import { OWNER, box, config, pr, world } from './helpers.ts'
 
 const conflicting = (o: Parameters<typeof pr>[0] = {}) =>
@@ -107,4 +107,19 @@ test('localClosed: mayWake refuses a stopped Default worker, never a long-lived 
   assert.equal(mayWake(w, box({ job: 'deliver', issue: '7' }, { pool: 'overflow' })), true)
   assert.equal(mayWake(w, box({ job: 'merge-gate' })), true)
   assert.equal(mayWake(world(), box({ job: 'deliver', issue: '7' })), true)
+})
+
+test('localClosed: a stopped local-only job on Default may start under localOnlyMax; a worker never', () => {
+  const c = config((x) => (x.workers.localClosed = true))
+  const validate = box({ job: 'validate', issue: '3' })
+  assert.equal(closedHere(world({ config: c, boxes: [validate] }), validate), false)
+  const busy = [
+    validate,
+    box({ job: 'validate', issue: '4' }, { state: 'running', display: 'running' }),
+    box({ job: 'main-install' }, { state: 'running', display: 'running' }),
+    box({ job: 'merge-queue' }, { state: 'running', display: 'running' }),
+  ]
+  assert.equal(closedHere(world({ config: c, boxes: busy }), validate), true)
+  const worker = box({ job: 'deliver', issue: '7' })
+  assert.equal(closedHere(world({ config: c, boxes: [worker] }), worker), true)
 })

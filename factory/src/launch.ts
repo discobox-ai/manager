@@ -11,7 +11,7 @@ import type { Box } from './discobox.ts'
 import type { Gate } from './gates.ts'
 import { GATES } from './gates.ts'
 import type { IssueDetail } from './github.ts'
-import { capacity, CAPACITY_JOBS, LONG_LIVED_JOBS, NORM_JOB, isLive } from './world.ts'
+import { capacity, CAPACITY_JOBS, LONG_LIVED_JOBS, NORM_JOB, isLive, localUp } from './world.ts'
 
 export type LaunchArgs = {
   skill: string
@@ -203,7 +203,8 @@ export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
   const overflow = w.overflowPool
   // Long-lived and live-run boxes never overflow: only worker jobs do.
   let local = a.local || !OVERFLOW_SKILLS.includes(a.skill)
-  if (!local && f.issue && f.issue.body.includes('**live**')) local = true
+  const live = !!f.issue && f.issue.body.includes('**live**')
+  if (!local && live) local = true
   let pool = a.pool ?? ''
   let why = ''
   const busy = (msg: string): PoolChoice => ({
@@ -218,20 +219,38 @@ export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
   // machine on the default pool that is a long running task, like
   // merge-gate").
   const longLived = (LONG_LIVED_JOBS as readonly string[]).includes(a.skill) || a.skill === NORM_JOB
+  // Local-only jobs (main-install, validation, a release, a live run) may
+  // run here, at most workers.localOnlyMax at once besides the long-lived
+  // boxes (owner, 2026-12-08: "open local but only put jobs dedicated to
+  // local like the main-install. And then limit local to 2 running boxes").
   if (w.localClosed && !longLived && (!pool || pool === w.localPool)) {
     const closed = (msg: string): PoolChoice => ({
       pool: '',
       why: 'workers.localClosed is true',
       refusal: new LaunchRefusal('closed', 'manager.yaml workers.localClosed', msg),
     })
-    if (pool) return closed(`workers.localClosed is true: nothing launches on ${pool}`)
-    if (local)
-      return closed(
-        `workers.localClosed is true, and a ${a.skill} box only runs on this host's pool: not launched`,
-      )
-    if (!overflow)
-      return closed('workers.localClosed is true and workers.overflowPool is unset: not launched')
-    return { pool: overflow, why: 'workers.localClosed is true' }
+    const workerJob = OVERFLOW_SKILLS.includes(a.skill) && !live
+    if (workerJob) {
+      if (pool) return closed(`workers.localClosed is true: no worker job launches on ${pool}`)
+      if (!overflow)
+        return closed('workers.localClosed is true and workers.overflowPool is unset: not launched')
+      return { pool: overflow, why: 'workers.localClosed is true' }
+    }
+    const here = localUp(f.boxes, f.config)
+    if (here >= w.localOnlyMax)
+      return {
+        pool: '',
+        why: 'workers.localOnlyMax reached',
+        refusal: new LaunchRefusal(
+          'busy',
+          'manager.yaml workers.localOnlyMax',
+          `${here} boxes besides the long-lived ones run on ${w.localPool}, and workers.localOnlyMax is ${w.localOnlyMax}: a ${a.skill} box waits until one finishes`,
+        ),
+      }
+    return {
+      pool: '',
+      why: `a local-only job (${here + 1} of ${w.localOnlyMax} on ${w.localPool})`,
+    }
   }
   if (!pool && !a.ignoreLoad) {
     // At most workers.localMax worker boxes run here at once (owner,

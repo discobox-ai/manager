@@ -28,6 +28,8 @@ export type Config = {
     overflowFirst: boolean
     /** No box starts, and none launches, on localPool (owner, 2026-12-08). */
     localClosed: boolean
+    /** While localClosed: local-only jobs running on localPool at once, long-lived boxes not counted. */
+    localOnlyMax: number
     paused: boolean
     pausedExcept: number[]
     stopped: boolean
@@ -141,6 +143,7 @@ export function parseConfig(text: string): Config {
       localGapSeconds: num(w, 'localGapSeconds', 'workers'),
       overflowFirst: bool(w, 'overflowFirst', 'workers'),
       localClosed: w.localClosed === undefined ? false : bool(w, 'localClosed', 'workers'),
+      localOnlyMax: w.localOnlyMax === undefined ? 2 : num(w, 'localOnlyMax', 'workers'),
       paused: bool(w, 'paused', 'workers'),
       pausedExcept,
       stopped: bool(w, 'stopped', 'workers'),
