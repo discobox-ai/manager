@@ -108,3 +108,9 @@ test('a draft waiting on an outside party is left alone: no wake, no held check 
   for (const b of [free, held])
     assert.deepEqual(stuckDrafts.run(world({ boxes: [b], repo: { prs: [waiting] } })), [])
 })
+
+test("a contributor's draft is never nudged, even with its community reviewer idle (2026-12-08, PR #2163)", () => {
+  const reviewer = box({ issue: '10', pr: '20', job: 'community' })
+  const theirs = draft({ author: 'a-contributor', updatedAt: '2026-11-01T00:00:00Z' })
+  assert.deepEqual(stuckDrafts.run(world({ boxes: [reviewer], repo: { prs: [theirs] } })), [])
+})

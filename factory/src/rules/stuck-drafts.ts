@@ -17,7 +17,7 @@ import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { boxForPr, heldBy, mayWake, wakeable } from '../world.ts'
+import { boxForPr, heldBy, isBot, mayWake, wakeable } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'stuck-drafts'
@@ -34,6 +34,10 @@ function run(w: World): Action[] {
       // Waiting on an outside party (a community PR's contributor): their
       // push or reply wakes the box, never a CI-done nudge (2026-12-04).
       if (pr.labels.includes('status/waiting-external')) continue
+      // Only the bot's own drafts: a contributor's draft can't be marked
+      // ready by its community reviewer, who was nudged every heartbeat
+      // (2026-12-08, PR #2163).
+      if (!isBot(w, pr.author)) continue
       const b = boxForPr(w, pr)
       if (!b) continue
       if (!mayWake(w, b)) continue
