@@ -246,6 +246,8 @@ export type ScreenState = 'prompt' | 'dialog' | 'shell' | 'unknown'
  * prompt, and a line typed there runs as a command.
  */
 const SHELL = /^[\w.-]+@[\w.-]+:\S*[$#]\s*$/
+/** A harness still starting under its prompt (Codex). */
+const STARTING = /Waiting for startup|Resuming session/i
 /** What `discobox capture` says for a box whose terminal is gone. */
 export const NO_TERMINAL = /terminal had ended|exec has ended|has no terminal/i
 
@@ -259,6 +261,9 @@ export function screenState(screen: string): ScreenState {
   const bottom = screenBottom(screen)
   if (bottom.some((l) => DIALOG.some((re) => re.test(l)))) return 'dialog'
   if (SHELL.test(bottom.at(-1) ?? '')) return 'shell'
+  // Codex draws its prompt before it can take input: a line typed while it
+  // says this sits in the composer unsent (2026-12-08, the #2084 rebase box).
+  if (bottom.some((l) => STARTING.test(l))) return 'unknown'
   if (bottom.some((l) => PROMPT.some((re) => re.test(l)))) return 'prompt'
   return 'unknown'
 }

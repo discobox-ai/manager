@@ -71,6 +71,15 @@ test('wake starts the box, waits for the prompt, types one line and Enter', asyn
   ])
 })
 
+test('screen state: Codex still starting under its prompt is not ready', () => {
+  const starting = [
+    '• Resuming session…',
+    '› Ask Codex to do anything',
+    '  Waiting for startup · esc cancel',
+  ].join('\n')
+  assert.equal(screenState(starting), 'unknown')
+})
+
 test('screen state: a bare shell is not a prompt (a Codex harness that exited)', () => {
   assert.equal(screenState(screen('shell')), 'shell')
   assert.ok(!atPrompt(screen('shell')))
