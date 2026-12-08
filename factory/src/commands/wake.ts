@@ -31,7 +31,14 @@ const CODEX_PROMPT = /^\s*› /
 export type WakePlan = { action: Action } | { refused: string }
 
 /** The wake, or why not (pure: the box, and its live screen when it runs). */
-export function planWake(b: Box | undefined, id: string, line: string, screen: string): WakePlan {
+export function planWake(
+  b: Box | undefined,
+  id: string,
+  line: string,
+  screen: string,
+  /** Why the live screen couldn't be read, when it couldn't. */
+  readError?: string,
+): WakePlan {
   if (!b) return { refused: `${id} is not a box \`discobox ls\` shows` }
   if (!isLive(b)) return { refused: `discobox:///${id} is archived` }
   if (line.trim() === '') return { refused: 'nothing to type' }
@@ -40,6 +47,12 @@ export function planWake(b: Box | undefined, id: string, line: string, screen: s
   // prompt (2026-12-08, after an interrupted turn): there, Codex's own prompt
   // at the bottom of the screen decides. Any other blocked agent is refused,
   // whatever the screen shows.
+  // A blocked agent whose screen couldn't be read: say that, not "a dialog"
+  // (2026-12-08: a pool 502 read as an open dialog on two Codex boxes).
+  if (isUp(b) && b.agent === 'blocked' && readError !== undefined)
+    return {
+      refused: `discobox:///${id}: its agent is blocked and its screen couldn't be read (${readError}); nothing typed: try again shortly`,
+    }
   const shown = screenState(screen)
   const codexPrompt = shown === 'prompt' && screenBottom(screen).some((l) => CODEX_PROMPT.test(l))
   if (up && (shown === 'dialog' || (b.agent === 'blocked' && !codexPrompt)))
@@ -74,8 +87,15 @@ export async function wakeCommand(deps: {
   const id = boxIdOf(deps.boxArg)
   const boxes = await deps.dbx.list()
   const b = boxes.find((x) => x.id === id)
-  const screen = b && isUp(b) ? await deps.dbx.screen(id).catch(() => '') : ''
-  const p = planWake(b, id, deps.line, screen)
+  let readError: string | undefined
+  const screen =
+    b && isUp(b)
+      ? await deps.dbx.screen(id).catch((e: Error) => {
+          readError = e.message.split('\n')[0]?.slice(0, 200) ?? 'unreadable'
+          return ''
+        })
+      : ''
+  const p = planWake(b, id, deps.line, screen, readError)
   if ('refused' in p) {
     deps.print(`refused wake ${deps.boxArg}: ${p.refused}`)
     return 1

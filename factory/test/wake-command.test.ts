@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boxIdOf, wakeCommand } from '../src/commands/wake.ts'
+import { boxIdOf, planWake, wakeCommand } from '../src/commands/wake.ts'
 import type { Box } from '../src/discobox.ts'
 import { FakeDiscobox, box, config, readFixture } from './helpers.ts'
 
@@ -112,4 +112,12 @@ test('while paused: a running worker is typed into; a sleeping one outside pause
 test('an unknown or archived box is refused', async () => {
   assert.equal((await wake([], '', { arg: 'sbx_nope' })).code, 1)
   assert.equal((await wake([box({ job: 'deliver' }, { state: 'archived' })], '')).code, 1)
+})
+
+test("a blocked agent whose screen can't be read is refused as unreadable, not as a dialog (2026-12-08)", () => {
+  const b = box({ job: 'deliver', issue: '5' }, { state: 'running', agent: 'blocked' })
+  const p = planWake(b, b.id, 'carry on', '', '502 the pool could not be reached')
+  assert.ok('refused' in p)
+  assert.match(p.refused, /couldn't be read \(502 the pool could not be reached\)/)
+  assert.doesNotMatch(p.refused, /dialog/)
 })
