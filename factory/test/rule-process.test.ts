@@ -136,3 +136,13 @@ test('owner-pr-comment: answered by a bot comment or a new commit, too recent, o
   ])
     assert.deepEqual(ownerPrComment.run(world({ boxes: [ready], repo: { prs: [p] } })), [])
 })
+
+test("owner-pr-comment: on a contributor's PR, an unanswered owner comment is a flag for the loop (2026-12-08, vm#263)", () => {
+  const say = { author: OWNER, at: '2026-11-29T11:00:00Z', body: 'Can we take over this PR?' }
+  const reviewer = box({ pr: '100', job: 'community', ready: '' })
+  const [f] = ownerPrComment.run(
+    world({ boxes: [reviewer], repo: { prs: [pr({ author: 'a-contributor', comments: [say] })] } }),
+  )
+  assert.ok(f?.kind === 'flag')
+  assert.match(f.what, /community PR .*take over this PR/)
+})

@@ -7,6 +7,8 @@
 // speaking is the answer to a needs-input or blocked worker too. No worker,
 // or one down on a closed Default pool, is a flag to launch one.
 //
+// On a community PR (not the bot's) it's a flag for the loop instead.
+//
 // The merge gate posts its verdict under the owner's account (`**Merge
 // gate** at …`): such machine comments aren't the owner speaking.
 //
@@ -44,12 +46,26 @@ function run(w: World): Action[] {
   const bot = w.config.github.forkOwner
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
-      if (!isBot(w, pr.author) || pr.labels.includes('status/paused')) continue
+      if (pr.labels.includes('status/paused')) continue
       const c = unanswered(pr, w.config.owner, bot)
       if (!c || w.now.getTime() - Date.parse(c.at) < GRACE_MS) continue
       const key = `owner-pr-comment:${repo.name}#${pr.number}@${c.at}`
       if (w.wakes.has(key)) continue
       const name = ref(repo.name, pr.number)
+      // A community PR: what the owner asks there (take it over, close it,
+      // a decision for the reviewer) is the loop's to act on, not a worker's
+      // (2026-12-08: vm#263's takeover request sat queued, unstarted).
+      if (!isBot(w, pr.author)) {
+        out.push({
+          kind: 'flag',
+          rule: RULE,
+          subject: name,
+          what: `the owner commented on this community PR at ${c.at} and nothing answered: "${c.body.replace(/\s+/g, ' ').trim().slice(0, 300)}": act on it and reply on the PR`,
+          why: 'an owner comment on a community PR',
+          gate: GATES.sleepingEvent,
+        })
+        continue
+      }
       const b = prWorker(w, pr)
       if (!b || closedHere(w, b)) {
         out.push({
