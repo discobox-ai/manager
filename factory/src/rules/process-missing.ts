@@ -12,7 +12,7 @@ import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { heldBy, isBot, mayWake, prWorker, wakeable } from '../world.ts'
+import { closedHere, heldBy, isBot, mayWake, prWorker, wakeable } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'process-missing'
@@ -54,7 +54,20 @@ function run(w: World): Action[] {
         })
         continue
       }
-      if (heldBy(b) || !mayWake(w, b) || !wakeable(b)) continue
+      if (heldBy(b)) continue
+      // Its worker is down on a closed Default pool: a new one goes to archil.
+      if (closedHere(w, b)) {
+        out.push({
+          kind: 'flag',
+          rule: RULE,
+          subject: name,
+          what: `its Process check says missing at ${pr.headOid.slice(0, 7)} and its worker discobox:///${b.id} is down on ${w.config.workers.localPool} (workers.localClosed): launch a new worker for it`,
+          why: 'Process check missing',
+          gate: GATES.processMissing,
+        })
+        continue
+      }
+      if (!mayWake(w, b) || !wakeable(b)) continue
       if (b.state === 'running' && b.agent === 'working') continue
       out.push({
         kind: 'wakeBox',

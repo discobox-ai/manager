@@ -5,7 +5,7 @@ import { ciFailed } from '../src/rules/ci-failed.ts'
 import { missingLine, processMissing } from '../src/rules/process-missing.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import { BOT, box, issue, pr, processCheck, world } from './helpers.ts'
+import { BOT, box, config, issue, pr, processCheck, world } from './helpers.ts'
 
 const HEAD = '1234567890abcdef1234567890abcdef12345678'
 const missing = (sha = HEAD) => ({
@@ -92,4 +92,14 @@ test('blocked-stale: blocked for 3 days with no comment since is flagged; a rece
   assert.deepEqual(blockedStale.run(world({ repo: { issues: [fresh] } })), [])
   const talked = { ...old, comments: [{ author: BOT, at: '2026-11-28T00:00:00Z' }] }
   assert.deepEqual(blockedStale.run(world({ repo: { issues: [talked] } })), [])
+})
+
+test('process-missing: a worker down on a closed Default pool is flagged for a new launch, not skipped', () => {
+  const b = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const closed = config((c) => (c.workers.localClosed = true))
+  const [f] = processMissing.run(
+    world({ config: closed, boxes: [b], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.ok(f?.kind === 'flag')
+  assert.match(f.what, /down on Default .*launch a new worker/)
 })
