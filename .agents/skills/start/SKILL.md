@@ -122,12 +122,15 @@ Read it before starting anything.
   new workers go to `workers.overflowPool`. A server that doesn't answer
   (`discobox ls` fails) is a different problem: tell the owner.
 - **A CLI older than the server** (a decode error such as "unexpected
-  field"): install the matching main build with `curl -fsSL
-  https://main.discobox.ai | sh`. It installs to `~/.local/bin`, keeping the
-  old binary as `.bak`. If the server is a dev build ahead of every published
-  one, build the client at the server's commit instead (`go tool task
-  build:cli` in a discobox checkout) and install `build/discobox` the same
-  way.
+  field" or "invalid value"): the `CLI from main` service
+  (`scripts/cli-follow-main.sh`, owner, 2026-12-08) keeps
+  `~/.local/bin/discobox` built from discobox's `main`: `go tool task
+  dev:cli` in a clone under `~/.local/state/discobox-manager/`, pulled
+  every 5 minutes. Check it's running (`pgrep -f cli-follow-main`; its log
+  is `~/.local/state/discobox-manager/cli-follow-main.log`), and start it
+  if not: `setsid nohup scripts/cli-follow-main.sh >…log 2>&1 &`. A
+  server built from a commit not yet on `main` is usually still read by
+  `main`'s CLI.
 
 ### 3b. Lift the stop and the pause
 
