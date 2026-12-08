@@ -307,10 +307,13 @@ export async function executeLaunch(p: LaunchPlan, deps: LaunchDeps): Promise<st
   // the box images carry no tuicr: copy this box's static binary in
   // (2026-12-08: the first review fell back to the comment). Best effort: a
   // box that can't take it still posts its review.
+  // The destination is absolute: discobox cp doesn't resolve a relative one
+  // against the box's home, and the box runs as this same user.
   const tuicr = join(homedir(), '.local', 'bin', 'tuicr')
   if (p.job === 'pr-review' && existsSync(tuicr)) {
     try {
-      await deps.dbx.cp([tuicr], `${id}:.local/bin/`)
+      await deps.dbx.exec(id, ['mkdir', '-p', dirname(tuicr)])
+      await deps.dbx.cp([tuicr], `${id}:${tuicr}`)
     } catch (e) {
       deps.printErr(`could not copy tuicr into ${id}: ${(e as Error).message}`)
     }
