@@ -62,7 +62,16 @@ test('refused: a running box with a dialog open, from its live screen or its ls 
   assert.match(r.out[0] ?? '', /dialog open/)
   assert.deepEqual(r.calls, [])
   const blocked = box({ job: 'deliver', issue: '5' }, { state: 'running', agent: 'blocked' })
-  assert.equal((await wake([blocked], screen('idle'))).code, 1)
+  assert.equal((await wake([blocked], screen('booting'))).code, 1)
+})
+
+test('a Claude Code box its ls state calls blocked, at its plain prompt after a suspend, is typed into (2026-12-08)', async () => {
+  const blocked = box({ job: 'community', pr: '70' }, { state: 'running', agent: 'blocked' })
+  const r = await wake([blocked], screen('idle'))
+  assert.equal(r.code, 0)
+  assert.ok(r.calls.some((c) => c[0] === 'send'))
+  // a real dialog still refuses
+  assert.equal((await wake([blocked], screen('permission'))).code, 1)
 })
 
 test('a Codex box its ls state calls blocked, sitting at its plain prompt, is typed into (2026-12-08)', async () => {

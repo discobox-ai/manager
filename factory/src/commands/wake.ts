@@ -27,6 +27,9 @@ export const boxIdOf = (arg: string): string => arg.replace(/^discobox:\/\/[^/]*
 
 /** Codex's input line, `› Ask Codex to do anything` or a line typed there. */
 const CODEX_PROMPT = /^\s*› /
+/** Claude Code's input line (`❯`, empty or with text) and its footer. */
+const CLAUDE_PROMPT = /^\s*❯(\s|$)/
+const CLAUDE_FOOTER = /bypass permissions|\? for shortcuts/
 
 export type WakePlan = { action: Action } | { refused: string }
 
@@ -54,8 +57,16 @@ export function planWake(
       refused: `discobox:///${id}: its agent is blocked and its screen couldn't be read (${readError}); nothing typed: try again shortly`,
     }
   const shown = screenState(screen)
-  const codexPrompt = shown === 'prompt' && screenBottom(screen).some((l) => CODEX_PROMPT.test(l))
-  if (up && (shown === 'dialog' || (b.agent === 'blocked' && !codexPrompt)))
+  // A harness reports its agent `blocked` while it sits at its own plain
+  // prompt: Codex after an interrupted turn, Claude Code just woken from a
+  // suspend (2026-12-08). The harness's own input line and footer at the
+  // bottom of the live screen, with no dialog, decide.
+  const bottom = screenBottom(screen)
+  const atOwnPrompt =
+    shown === 'prompt' &&
+    (bottom.some((l) => CODEX_PROMPT.test(l)) ||
+      (bottom.some((l) => CLAUDE_PROMPT.test(l)) && bottom.some((l) => CLAUDE_FOOTER.test(l))))
+  if (up && (shown === 'dialog' || (b.agent === 'blocked' && !atOwnPrompt)))
     return {
       refused: `discobox:///${id} has a dialog open: typing would answer it (workers, Type into a worker). Read its screen`,
     }
