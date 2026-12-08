@@ -71,6 +71,26 @@ test('wake starts the box, waits for the prompt, types one line and Enter', asyn
   ])
 })
 
+test('screen state: a bare shell is not a prompt (a Codex harness that exited)', () => {
+  assert.equal(screenState(screen('shell')), 'shell')
+  assert.ok(!atPrompt(screen('shell')))
+})
+
+test('wake into a bare shell restarts the box once, then types at the harness prompt', async () => {
+  const d = new FakeDiscobox([], screen('shell'))
+  d.afterRestart = screen('idle')
+  await wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 4 })
+  assert.deepEqual(d.calls, [
+    ['start', 'sbx_x'],
+    ['restart', 'sbx_x'],
+    ['send', 'sbx_x', 'carry on'],
+    ['sendKey', 'sbx_x', 'Enter'],
+  ])
+  const stuck = new FakeDiscobox([], screen('shell'))
+  await assert.rejects(wake(stuck, 'sbx_x', 'carry on', { pollMs: 1, tries: 4 }), /bare shell/)
+  assert.ok(!stuck.calls.some((c) => c[0] === 'send'))
+})
+
 test('wake into a dialog types nothing and says why', async () => {
   const d = new FakeDiscobox([], screen('question'))
   await assert.rejects(wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 }), DialogOpenError)

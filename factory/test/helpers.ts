@@ -207,6 +207,13 @@ export class FakeDiscobox implements Discobox {
     this.calls.push(['sendKey', id, key])
     return Promise.resolve()
   }
+  /** The screen after a restart, when it changes. */
+  afterRestart: string | undefined
+  restart(id: string) {
+    this.calls.push(['restart', id])
+    if (this.afterRestart !== undefined) this.screenText = this.afterRestart
+    return Promise.resolve()
+  }
   screen() {
     return Promise.resolve(this.screenText)
   }

@@ -32,6 +32,8 @@ export interface Discobox {
   rm(id: string): Promise<void>
   send(id: string, text: string): Promise<void>
   sendKey(id: string, key: string): Promise<void>
+  /** `discobox restart`: brings back a harness that exited to a shell or lost its terminal. */
+  restart(id: string): Promise<void>
   screen(id: string): Promise<string>
   /** `discobox cp`: local paths to `<id>:<path>`; recursive for directories. */
   cp(srcs: string[], dest: string, opts?: { recursive?: boolean }): Promise<void>
@@ -146,6 +148,11 @@ export class CliDiscobox implements Discobox, BoxLauncher {
     await this.cli(['send-key', id, key])
   }
 
+  async restart(id: string): Promise<void> {
+    await this.guardClosed(id, false)
+    await this.cli(['restart', id], 300_000)
+  }
+
   run(args: string[], env: NodeJS.ProcessEnv): Promise<ExecResult> {
     return run(['discobox', 'run', ...args], { env, timeoutMs: 600_000 })
   }
@@ -231,7 +238,16 @@ const DIALOG = [
 /** The harness's input line (`❯ `, Codex's `› `), or its footer. */
 const PROMPT = [/^[\s│]*[❯›](\s|$)/, /^> /, /bypass permissions/, /for shortcuts/]
 
-export type ScreenState = 'prompt' | 'dialog' | 'unknown'
+export type ScreenState = 'prompt' | 'dialog' | 'shell' | 'unknown'
+
+/**
+ * A bare shell at the bottom: the harness exited (2026-12-08, Codex boxes
+ * after a host restart). Its prompt (`user@host:/path$`) is no harness
+ * prompt, and a line typed there runs as a command.
+ */
+const SHELL = /^[\w.-]+@[\w.-]+:\S*[$#]\s*$/
+/** What `discobox capture` says for a box whose terminal is gone. */
+export const NO_TERMINAL = /terminal had ended|exec has ended|has no terminal/i
 
 /**
  * What the bottom of a live screen shows: a dialog (typing would answer
@@ -242,6 +258,7 @@ export type ScreenState = 'prompt' | 'dialog' | 'unknown'
 export function screenState(screen: string): ScreenState {
   const bottom = screenBottom(screen)
   if (bottom.some((l) => DIALOG.some((re) => re.test(l)))) return 'dialog'
+  if (SHELL.test(bottom.at(-1) ?? '')) return 'shell'
   if (bottom.some((l) => PROMPT.some((re) => re.test(l)))) return 'prompt'
   return 'unknown'
 }
@@ -272,9 +289,25 @@ export async function wake(
     // Already running, or starting: the prompt check below decides.
   }
   let ready = false
+  let restarted = false
   for (let i = 0; i < timing.tries && !ready; i++) {
     await sleep(timing.pollMs)
-    const state = screenState(await d.screen(id).catch(() => ''))
+    let gone = false
+    const text = await d.screen(id).catch((e: Error) => {
+      gone = NO_TERMINAL.test(e.message)
+      return ''
+    })
+    const state = screenState(text)
+    // The harness exited to a shell, or the terminal ended: restart the box
+    // once and wait for the harness again; typing now would run the line as
+    // a command (2026-12-08, "bash: Manager: command not found").
+    if ((state === 'shell' || gone) && !restarted) {
+      restarted = true
+      await d.restart(id)
+      continue
+    }
+    if (state === 'shell')
+      throw new Error(`${id}: still a bare shell after a restart; nothing typed`)
     if (state === 'dialog')
       throw new DialogOpenError(
         `${id}: a dialog is open at the bottom of its screen; typing would answer it, so nothing was typed (workers, Type into a worker)`,
