@@ -12,6 +12,8 @@ export type ExecOptions = {
   input?: string
   env?: NodeJS.ProcessEnv
   cwd?: string
+  /** stdout's encoding: base64 carries binary output (a tar) as text. */
+  encoding?: 'utf8' | 'base64'
 }
 
 export class ExecError extends Error {
@@ -30,9 +32,9 @@ export function run(cmd: string[], opts: ExecOptions = {}): Promise<ExecResult> 
   const timeoutMs = opts.timeoutMs ?? 120_000
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { env: opts.env ?? process.env, cwd: opts.cwd, stdio: 'pipe' })
-    let stdout = ''
+    const out: Buffer[] = []
     let stderr = ''
-    child.stdout.setEncoding('utf8').on('data', (d: string) => (stdout += d))
+    child.stdout.on('data', (d: Buffer) => out.push(d))
     child.stderr.setEncoding('utf8').on('data', (d: string) => (stderr += d))
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
@@ -44,7 +46,11 @@ export function run(cmd: string[], opts: ExecOptions = {}): Promise<ExecResult> 
     })
     child.on('close', (code) => {
       clearTimeout(timer)
-      resolve({ code: code ?? -1, stdout, stderr })
+      resolve({
+        code: code ?? -1,
+        stdout: Buffer.concat(out).toString(opts.encoding ?? 'utf8'),
+        stderr,
+      })
     })
     if (opts.input !== undefined) child.stdin.end(opts.input)
     else child.stdin.end()

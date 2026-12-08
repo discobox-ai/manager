@@ -1,5 +1,7 @@
 // The discobox CLI: `ls -o json` read once per run, and the few commands the
 // factory acts with. Injectable for tests (the Discobox interface).
+import { basename, dirname } from 'node:path'
+
 import type { ExecResult } from './exec.ts'
 import { run, runOk, sleep } from './exec.ts'
 
@@ -131,7 +133,43 @@ export class CliDiscobox implements Discobox, BoxLauncher {
   }
 
   async cp(srcs: string[], dest: string, opts: { recursive?: boolean } = {}): Promise<void> {
-    await this.cli(['cp', ...(opts.recursive ? ['-r', '-q'] : []), '--', ...srcs, dest], 300_000)
+    try {
+      await this.cli(['cp', ...(opts.recursive ? ['-r', '-q'] : []), '--', ...srcs, dest], 300_000)
+    } catch (e) {
+      // A box on an older image refuses a directory copy from a newer CLI
+      // ("unsupported copy member DISCOBOX-COPY-LINKS"; 2026-12-08, every
+      // long-lived box). Send the same files as a tar through exec instead.
+      const m = /^(sbx_\w+):(.+)$/.exec(dest)
+      if (!opts.recursive || !m || !/unsupported copy member/.test((e as Error).message)) throw e
+      await this.tarCopy(srcs, m[1]!, m[2]!)
+    }
+  }
+
+  /** Copies srcs into the box's directory dir (relative to its home) as a tar over exec. */
+  private async tarCopy(srcs: string[], id: string, dir: string): Promise<void> {
+    const parents = new Set(srcs.map((s) => dirname(s)))
+    if (parents.size !== 1) throw new Error('tarCopy: sources must share one directory')
+    const tar = await run(['tar', '-C', [...parents][0]!, '-cz', ...srcs.map((s) => basename(s))], {
+      timeoutMs: 60_000,
+      encoding: 'base64',
+    })
+    if (tar.code !== 0) throw new Error(`tar: ${tar.stderr.trim().slice(0, 300)}`)
+    const into = dir.replace(/\/+$/, '').replace(/^~\//, '')
+    const r = await run(
+      [
+        'discobox',
+        'exec',
+        id,
+        '--',
+        'sh',
+        '-c',
+        'cd && mkdir -p "$1" && base64 -d | tar -xz -C "$1"',
+        'sh',
+        into,
+      ],
+      { timeoutMs: 300_000, input: tar.stdout },
+    )
+    if (r.code !== 0) throw cliError('exec', r.stderr || r.stdout)
   }
 
   async exec(id: string, argv: string[]): Promise<string> {
