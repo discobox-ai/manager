@@ -73,13 +73,15 @@ workers:
   # The harness every new worker box runs (`discobox run -H`; owner,
   # 2026-11-20; codex since 2026-12-05: "Can we switch to using codex
   # harness for work now", with the shared Claude account near its weekly
-  # limit). Boxes already running keep theirs. discobox-ai/review's workers
-  # follow it too.
-  harness: codex
+  # limit); claude-code again since 2026-12-08 ("lets just switch to claude
+  # harness", after Codex refused two security-area tasks with OpenAI's
+  # cybersecurity filter). Boxes already running keep theirs.
+  # discobox-ai/review's workers follow it too.
+  harness: claude-code
   # Bug fixes run this harness instead: deliver-issue on an issue labelled
   # type/bug or type/flake, and fix-ci (owner, 2026-11-20; codex since
-  # 2026-12-05).
-  bugHarness: codex
+  # 2026-12-05; claude-code since 2026-12-08).
+  bugHarness: claude-code
   # The harness the factory's own boxes run: merge-gate, merge-queue,
   # merge-score, pr-check and Norm (owner, 2026-12-07: "We want all workers
   # to run codex harness, but we want manager and facotry process boxes to
