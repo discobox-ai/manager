@@ -114,3 +114,9 @@ test("a contributor's draft is never nudged, even with its community reviewer id
   const theirs = draft({ author: 'a-contributor', updatedAt: '2026-11-01T00:00:00Z' })
   assert.deepEqual(stuckDrafts.run(world({ boxes: [reviewer], repo: { prs: [theirs] } })), [])
 })
+
+test('a draft waiting on the owner (needs-input) is neither woken nor flagged, however long (2026-12-08, PR #2179)', () => {
+  const b = box({ issue: '10', pr: '20', job: 'deliver', 'needs-input': '' })
+  const stale = draft({ updatedAt: '2026-11-01T00:00:00Z' })
+  assert.deepEqual(stuckDrafts.run(world({ boxes: [b], repo: { prs: [stale] } })), [])
+})
