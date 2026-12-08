@@ -207,6 +207,9 @@ The **concern** is the criterion that lost the most points, in lower case
 
 So the owner can open this box later and review with your drafts in place:
 
+0. tuicr is copied into `~/.local/bin` by the launch, a little after the box
+   starts. If `command -v tuicr` finds nothing, wait for it: check every 15
+   seconds for up to 3 minutes (`export PATH="$HOME/.local/bin:$PATH"`).
 1. Create the PR's tuicr session. tuicr creates and persists it when it opens
    the PR; open it under a pseudo-terminal and let it exit:
    ```bash

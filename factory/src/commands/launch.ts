@@ -2,7 +2,7 @@
 // factory launch next: pick the next issue and its skill (src/next.ts), then
 // launch that. A dry run unless --apply.
 import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs'
-import { loadavg } from 'node:os'
+import { homedir, loadavg } from 'node:os'
 import { dirname, join } from 'node:path'
 import { accessEnv, delegatedGitHubSecret } from '../access.ts'
 import type { Config } from '../config.ts'
@@ -302,6 +302,18 @@ export async function executeLaunch(p: LaunchPlan, deps: LaunchDeps): Promise<st
   } catch (e) {
     ok = false
     deps.printErr(`FAILED tag ${id}: ${(e as Error).message}`)
+  }
+  // A pr-review box leaves its findings as tuicr drafts for the owner, and
+  // the box images carry no tuicr: copy this box's static binary in
+  // (2026-12-08: the first review fell back to the comment). Best effort: a
+  // box that can't take it still posts its review.
+  const tuicr = join(homedir(), '.local', 'bin', 'tuicr')
+  if (p.job === 'pr-review' && existsSync(tuicr)) {
+    try {
+      await deps.dbx.cp([tuicr], `${id}:.local/bin/`)
+    } catch (e) {
+      deps.printErr(`could not copy tuicr into ${id}: ${(e as Error).message}`)
+    }
   }
   const a = p.args
   if (p.relabel && a.issue !== undefined) {
