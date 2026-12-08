@@ -26,6 +26,8 @@ export type Config = {
     localPool: string
     localGapSeconds: number
     overflowFirst: boolean
+    /** No box starts, and none launches, on localPool (owner, 2026-12-08). */
+    localClosed: boolean
     paused: boolean
     pausedExcept: number[]
     stopped: boolean
@@ -138,6 +140,7 @@ export function parseConfig(text: string): Config {
       localPool: str(w, 'localPool', 'workers'),
       localGapSeconds: num(w, 'localGapSeconds', 'workers'),
       overflowFirst: bool(w, 'overflowFirst', 'workers'),
+      localClosed: w.localClosed === undefined ? false : bool(w, 'localClosed', 'workers'),
       paused: bool(w, 'paused', 'workers'),
       pausedExcept,
       stopped: bool(w, 'stopped', 'workers'),

@@ -75,6 +75,7 @@ export class LaunchUsageError extends Error {}
 
 export type RefusalReason =
   | 'stopped'
+  | 'closed'
   | 'paused'
   | 'dirty'
   | 'unpushed'
@@ -210,6 +211,24 @@ export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
     why,
     refusal: new LaunchRefusal('busy', GATES.load, msg),
   })
+  // Nothing launches on this host's pool (owner, 2026-12-08: "do not start
+  // any box on the default pool and launch no new box on the default pool").
+  // A worker job goes to the overflow pool; anything else isn't launched.
+  if (w.localClosed && (!pool || pool === w.localPool)) {
+    const closed = (msg: string): PoolChoice => ({
+      pool: '',
+      why: 'workers.localClosed is true',
+      refusal: new LaunchRefusal('closed', 'manager.yaml workers.localClosed', msg),
+    })
+    if (pool) return closed(`workers.localClosed is true: nothing launches on ${pool}`)
+    if (local)
+      return closed(
+        `workers.localClosed is true, and a ${a.skill} box only runs on this host's pool: not launched`,
+      )
+    if (!overflow)
+      return closed('workers.localClosed is true and workers.overflowPool is unset: not launched')
+    return { pool: overflow, why: 'workers.localClosed is true' }
+  }
   if (!pool && !a.ignoreLoad) {
     // At most workers.localMax worker boxes run here at once (owner,
     // 2026-11-23: "can we just limit running workers to 12 on local?"); past

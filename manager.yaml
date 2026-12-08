@@ -102,6 +102,12 @@ workers:
   # (owner, 2026-11-24; again 2026-11-30: "i want all new boxes to go to
   # archil"). Long-lived boxes and live runs stay local.
   overflowFirst: true
+  # true: no box starts on localPool and none launches there (owner,
+  # 2026-12-08: "do not start any box on the default pool and launch no new
+  # box on the default pool"). Workers launch on overflowPool; long-lived
+  # boxes and live runs aren't launched or started; boxes already running
+  # there carry on. scripts/factory refuses (CliDiscobox.start, choosePool).
+  localClosed: true
   # Intake pause (`pause` skill; `/start` lifts it): true starts no new triage
   # or delivery boxes except for the issues in pausedExcept; work in progress
   # carries on. Lifted by /start 2026-11-30 (owner: "I'd like to start back

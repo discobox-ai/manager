@@ -95,7 +95,10 @@ are that session's: say so, and don't commit them for it.
 ## 3. Bring the factory up
 
 Run this every time; it does nothing where nothing is down. Never purge
-anything. Touch the owner's own boxes (`adhoc`, `prototype`) only to tell
+anything. While `workers.localClosed` is true (owner, 2026-12-08: "do not start
+any box on the default pool and launch no new box on the default pool"),
+start nothing on `workers.localPool`: `scripts/factory` refuses, and a box
+there that is down stays down; list them for the owner instead. Touch the owner's own boxes (`adhoc`, `prototype`) only to tell
 the owner they're down.
 
 ### 3a. Look
