@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { conflict, rebaseLine } from '../src/rules/conflict.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import { OWNER, box, pr, world } from './helpers.ts'
+import { mayWake } from '../src/world.ts'
+import { OWNER, box, config, pr, world } from './helpers.ts'
 
 const conflicting = (o: Parameters<typeof pr>[0] = {}) =>
   pr({ number: 70, mergeable: 'CONFLICTING', ...o })
@@ -73,4 +74,37 @@ test('a box gone: the loop is told to launch a rebase-pr worker', () => {
     conflict.run(world({ repo: { prs: [conflicting()] } })).map((a) => a.kind),
     ['flag'],
   )
+})
+
+test('localClosed: a stopped rebase box on Default is not woken; a new rebase-pr worker is flagged (owner, 2026-12-08)', () => {
+  const closed = config((c) => (c.workers.localClosed = true))
+  const rb = box({ pr: '70', job: 'rebase' })
+  const acts = conflict.run(world({ config: closed, boxes: [rb], repo: { prs: [conflicting()] } }))
+  assert.deepEqual(
+    acts.map((a) => a.kind),
+    ['flag'],
+  )
+  assert.match(acts[0]?.kind === 'flag' ? acts[0].what : '', /launch a new rebase-pr worker/)
+  // on the overflow pool, or already running here, it is woken as before
+  const away = box({ pr: '70', job: 'rebase' }, { pool: 'overflow' })
+  assert.equal(
+    conflict.run(world({ config: closed, boxes: [away], repo: { prs: [conflicting()] } }))[0]?.kind,
+    'wakeBox',
+  )
+  const up = box(
+    { pr: '70', job: 'rebase' },
+    { state: 'running', display: 'running', agent: 'idle' },
+  )
+  assert.equal(
+    conflict.run(world({ config: closed, boxes: [up], repo: { prs: [conflicting()] } }))[0]?.kind,
+    'wakeBox',
+  )
+})
+
+test('localClosed: mayWake refuses a stopped Default worker, never a long-lived box', () => {
+  const w = world({ config: config((c) => (c.workers.localClosed = true)) })
+  assert.equal(mayWake(w, box({ job: 'deliver', issue: '7' })), false)
+  assert.equal(mayWake(w, box({ job: 'deliver', issue: '7' }, { pool: 'overflow' })), true)
+  assert.equal(mayWake(w, box({ job: 'merge-gate' })), true)
+  assert.equal(mayWake(world(), box({ job: 'deliver', issue: '7' })), true)
 })

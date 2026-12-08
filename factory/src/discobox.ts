@@ -3,7 +3,7 @@
 import { basename, dirname } from 'node:path'
 
 import { loadConfig } from './config.ts'
-import { isLongLived } from './world.ts'
+import { isLongLived, isUp } from './world.ts'
 import type { ExecResult } from './exec.ts'
 import { run, runOk, sleep } from './exec.ts'
 
@@ -107,18 +107,26 @@ export class CliDiscobox implements Discobox, BoxLauncher {
     return this.cache
   }
 
-  async start(id: string): Promise<void> {
-    // No box starts on this host's pool while workers.localClosed is true,
-    // except a long-lived one (owner, 2026-12-08). Every start in the
-    // factory comes through here.
+  /**
+   * No box starts on this host's pool while workers.localClosed is true,
+   * except a long-lived one (owner, 2026-12-08). start() checks always;
+   * send, send-key, exec and cp check a box that isn't up, because each
+   * starts a stopped box on the server (2026-12-08: the heartbeat's wakes
+   * started five Default workers through send).
+   */
+  private async guardClosed(id: string, always: boolean): Promise<void> {
     const w = loadConfig().workers
-    if (w.localClosed) {
-      const box = (await this.list()).find((b) => b.id === id)
-      if (!box || (!isLongLived(box) && (box.pool || w.localPool) === w.localPool))
-        throw new Error(
-          `${id} is on ${box?.pool || w.localPool}, and workers.localClosed is true: no box starts there`,
-        )
-    }
+    if (!w.localClosed) return
+    const box = (await this.list()).find((b) => b.id === id)
+    if (box && (isLongLived(box) || (box.pool || w.localPool) !== w.localPool)) return
+    if (box && !always && isUp(box)) return
+    throw new Error(
+      `${id} is on ${box?.pool || w.localPool} and not up, and workers.localClosed is true: no box starts there`,
+    )
+  }
+
+  async start(id: string): Promise<void> {
+    await this.guardClosed(id, true)
     await this.cli(['start', id], 300_000)
   }
 
@@ -129,10 +137,12 @@ export class CliDiscobox implements Discobox, BoxLauncher {
   }
 
   async send(id: string, text: string): Promise<void> {
+    await this.guardClosed(id, false)
     await this.cli(['send', id, text])
   }
 
   async sendKey(id: string, key: string): Promise<void> {
+    await this.guardClosed(id, false)
     await this.cli(['send-key', id, key])
   }
 
@@ -146,6 +156,8 @@ export class CliDiscobox implements Discobox, BoxLauncher {
   }
 
   async cp(srcs: string[], dest: string, opts: { recursive?: boolean } = {}): Promise<void> {
+    const into = /^(sbx_\w+):/.exec(dest)
+    if (into) await this.guardClosed(into[1]!, false)
     try {
       await this.cli(['cp', ...(opts.recursive ? ['-r', '-q'] : []), '--', ...srcs, dest], 300_000)
     } catch (e) {
@@ -186,6 +198,7 @@ export class CliDiscobox implements Discobox, BoxLauncher {
   }
 
   async exec(id: string, argv: string[]): Promise<string> {
+    await this.guardClosed(id, false)
     return this.cli(['exec', id, '--', ...argv], 120_000)
   }
 

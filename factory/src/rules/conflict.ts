@@ -19,7 +19,7 @@ import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import type { OpenPr } from '../github.ts'
-import { isBot, isLive, mayWake, wakeable } from '../world.ts'
+import { isBot, isLive, mayWake, wakeable, closedHere } from '../world.ts'
 import { isAdrPr } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
@@ -45,7 +45,10 @@ function run(w: World): Action[] {
       if (w.wakes.has(key)) continue
       const name = ref(repo.name, pr.number)
       const gate = GATES.conflict
-      const b = rebaseBox(w, repo.name, pr)
+      // A rebase box that is down on a closed Default pool counts as none:
+      // a new rebase-pr worker launches on the overflow pool instead.
+      const found = rebaseBox(w, repo.name, pr)
+      const b = found && !closedHere(w, found) ? found : undefined
       if (!b) {
         out.push({
           kind: 'flag',

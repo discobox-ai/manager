@@ -214,8 +214,19 @@ export async function readWorld(opts: {
  * (adhoc, prototype), which wait on the owner by design (workers, Power).
  * The gates guard in plan.ts refuses the same, as a backstop.
  */
+/**
+ * A box that is down on this host's pool while workers.localClosed is true,
+ * and isn't long-lived: nothing may start it, and typing into a stopped box
+ * starts it (owner, 2026-12-08).
+ */
+export function closedHere(w: World, b: Box): boolean {
+  const { localClosed, localPool } = w.config.workers
+  return localClosed && !isLongLived(b) && !isUp(b) && (b.pool || localPool) === localPool
+}
+
 export function mayWake(w: World, b: Box): boolean {
   const { stopped, paused, pausedExcept } = w.config.workers
   if (stopped || (OWNER_JOBS as readonly string[]).includes(b.tags.job ?? '')) return false
+  if (closedHere(w, b)) return false
   return !paused || pausedExcept.includes(Number(b.tags.issue))
 }
