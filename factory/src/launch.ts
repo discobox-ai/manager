@@ -187,7 +187,7 @@ export function defaultPrompt(skill: string, repo: string, issue: number): strin
 
 /** The fast-track prompt (`deliver-issue`, Fast track; gates.md, `status/ready` and a free slot). */
 export const fastTrackPrompt = (repo: string, issue: number): string =>
-  `Fast track: deliver issue #${issue} in ${repo}. Write the ADR as Proposed and implement it in one PR.`
+  `Fast track: deliver issue #${issue} in ${repo}. Write the ADR as Accepted and implement it in one PR.`
 
 const mentions = (body: string, issue: number): boolean =>
   new RegExp(`#${issue}([^0-9]|$)`, 'm').test(body)

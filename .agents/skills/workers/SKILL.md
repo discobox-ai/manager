@@ -67,7 +67,7 @@ scripts/factory launch next --apply      # the next issue, its skill, and why
 scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 566 --apply
 scripts/factory launch triage-issue  --repo discobox-ai/discobox --issue 561 --apply
 scripts/factory launch propose-adr   --repo discobox-ai/discobox --issue 564 --apply
-scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Fast track: deliver issue #564 in discobox-ai/discobox. Write the ADR as Proposed and implement it in one PR.'   # an adr-fast-track issue
+scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Fast track: deliver issue #564 in discobox-ai/discobox. Write the ADR as Accepted and implement it in one PR.'   # an adr-fast-track issue
 scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Deliver #564. Investigate first; ADR only.'
 scripts/factory launch validate-release --repo discobox-ai/release-validation --issue 3 --no-source --apply -p '/validate-release fresh v0.18.1'
 scripts/factory launch ...               # no --apply: print the plan and refusals, launch nothing
