@@ -12,7 +12,7 @@ import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { boxForPr, heldBy, isBot, mayWake, wakeable } from '../world.ts'
+import { heldBy, isBot, mayWake, prWorker, wakeable } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'ci-failed'
@@ -28,7 +28,7 @@ function run(w: World): Action[] {
       if (pr.labels.includes('status/paused')) continue
       const key = `ci-failed:${repo.name}#${pr.number}@${pr.headOid}`
       if (w.wakes.has(key)) continue
-      const b = boxForPr(w, pr)
+      const b = prWorker(w, pr)
       const name = ref(repo.name, pr.number)
       if (!b) {
         out.push({

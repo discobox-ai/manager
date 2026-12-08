@@ -63,6 +63,7 @@ test('the fixture world: each rule finds its case', async () => {
     'stale-in-progress flag', // app#13: in progress, no box
     'stale-in-progress flag', // app#43: untriaged again, no box
     'stale-in-progress flag', // app#43: the reporter's comment is unanswered
+    'blocked-stale flag', // a fixture issue blocked for days with nothing since
     'owner-attention assign', // late: PR 30: in review this run
     'owner-attention assign', // PR 31: in review this run
     'owner-attention assign', // app#14: waits on the owner

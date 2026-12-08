@@ -7,7 +7,7 @@ retired:
 |---|---|---|---|
 | Merge gate (Auto-merge) | `scripts/factory launch merge-gate --repo discobox-ai/discobox --no-source -p '/merge-gate' --apply` | `job=merge-gate` | asks the owner for theirs |
 | Merge bot | `scripts/factory launch merge-queue --repo discobox-ai/discobox --no-source -p '/merge-queue' --apply` | `job=merge-queue` | asks the owner for theirs |
-| pr-check, one each for discobox and vm | `scripts/factory launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check' --apply` | `job=pr-check` | `github-triage`, bound at launch |
+| pr-check, one for every watched repository workers open PRs in: discobox, vm, hooks, repostd, review, site, tour, release-validation (owner, 2026-12-08; add one when another starts getting bot PRs) | `scripts/factory launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check' --apply` | `job=pr-check` | `github-triage`, bound at launch |
 | merge-score, one each for discobox and vm; name it `Merge score: <repo>` | `scripts/factory launch merge-score --repo discobox-ai/<repo> --job merge-score --no-source -p '/merge-score' --apply` | `job=merge-score` | `github-triage`, bound at launch |
 | Norm; name it `Norm: hourly update` | `scripts/factory launch norm --repo discobox-ai/discobox --no-source -p '/norm' --apply` | `job=norm` | none, ever |
 
@@ -99,7 +99,10 @@ merge queue and auto-merge are not used.
 
 ## The pr-check boxes (owner, 2026-11-18)
 
-They take the process check off the loop. Bound `github-triage` (read and
+They take the process check off the loop. Every repository the bot opens
+PRs in has one (owner, 2026-12-08: 11 PRs in six repositories without one
+never got a Process check, so never reached the owner); the heartbeat's
+`process-unchecked` rule flags a repository that lacks one. Bound `github-triage` (read and
 comment, as the bot), so you launch them without the owner. Until a missing
 one is back, do that repository's checks yourself (`github`, The process
 comment).

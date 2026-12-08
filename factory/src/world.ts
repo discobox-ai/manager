@@ -127,6 +127,18 @@ export function wakeable(b: Box): boolean {
 export const boxForPr = (w: World, pr: OpenPr): Box | undefined =>
   w.boxes.find((b) => isLive(b) && b.tags.repo === pr.repo && b.tags.pr === String(pr.number))
 
+/**
+ * The PR's box to wake: of the live boxes tagged with it, one with no
+ * `needs-input` or `blocked` tag first (a deliver box tagged ready beside a
+ * blocked rebase box, 2026-12-08), else the first.
+ */
+export function prWorker(w: World, pr: OpenPr): Box | undefined {
+  const all = w.boxes.filter(
+    (b) => isLive(b) && b.tags.repo === pr.repo && b.tags.pr === String(pr.number),
+  )
+  return all.find((b) => !heldBy(b)) ?? all[0]
+}
+
 export const boxesForIssue = (w: World, repo: string, n: number): Box[] =>
   w.boxes.filter((b) => b.tags.repo === repo && b.tags.issue === String(n))
 

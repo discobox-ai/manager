@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { blockedStale } from '../src/rules/blocked-stale.ts'
+import { ciFailed } from '../src/rules/ci-failed.ts'
+import { missingLine, processMissing } from '../src/rules/process-missing.ts'
+import { processUnchecked } from '../src/rules/process-unchecked.ts'
+import { MemoryWakeLog } from '../src/state.ts'
+import { BOT, box, issue, pr, processCheck, world } from './helpers.ts'
+
+const HEAD = '1234567890abcdef1234567890abcdef12345678'
+const missing = (sha = HEAD) => ({
+  author: BOT,
+  at: '2026-11-29T09:00:00Z',
+  body: `**Process check: missing** at \`${sha.slice(0, 7)}\`\n\n- Verify: PARTIAL`,
+})
+
+test('process-missing: a missing check at the head wakes the PR worker even when tagged ready, once per head (2026-12-08)', () => {
+  const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const p = pr({ comments: [missing()] })
+  const [a] = processMissing.run(world({ boxes: [ready], repo: { prs: [p] } }))
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, ready.id)
+  assert.equal(a.line, missingLine(100, HEAD))
+  const wakes = new MemoryWakeLog([`process-missing:${p.repo}#100@${HEAD}`])
+  assert.deepEqual(processMissing.run(world({ wakes, boxes: [ready], repo: { prs: [p] } })), [])
+})
+
+test('process-missing: not for a passed check, an old head, a held worker; no worker is a flag', () => {
+  const b = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const passed = pr({ comments: [missing(), processCheck(pr())] })
+  assert.deepEqual(processMissing.run(world({ boxes: [b], repo: { prs: [passed] } })), [])
+  const old = pr({ comments: [missing('abcdef0000000000000000000000000000000000')] })
+  assert.deepEqual(processMissing.run(world({ boxes: [b], repo: { prs: [old] } })), [])
+  const held = box({ issue: '7', pr: '100', job: 'deliver', 'needs-input': '' })
+  assert.deepEqual(
+    processMissing.run(world({ boxes: [held], repo: { prs: [pr({ comments: [missing()] })] } })),
+    [],
+  )
+  const [f] = processMissing.run(world({ repo: { prs: [pr({ comments: [missing()] })] } }))
+  assert.equal(f?.kind, 'flag')
+})
+
+test('process-missing: prefers the unheld box over a blocked rebase box on the same PR', () => {
+  const rebase = box({ pr: '100', job: 'rebase', blocked: '' })
+  const deliver = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const [a] = processMissing.run(
+    world({ boxes: [rebase, deliver], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, deliver.id)
+})
+
+test('ci-failed: a red PR whose rebase box is blocked wakes its ready deliver box (2026-12-08)', () => {
+  const rebase = box({ pr: '100', job: 'rebase', blocked: '' })
+  const deliver = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const [a] = ciFailed.run(
+    world({ boxes: [rebase, deliver], repo: { prs: [pr({ ci: 'FAILURE' })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, deliver.id)
+})
+
+test('process-unchecked: a green ready PR with no check for its head after 2 hours is flagged; says launch when the repo has no pr-check box', () => {
+  const p = pr({ headCommittedAt: '2026-11-29T09:00:00Z' })
+  const [f] = processUnchecked.run(world({ repo: { prs: [p] } }))
+  assert.ok(f?.kind === 'flag')
+  assert.match(f.what, /has no pr-check box: launch one/)
+  const checker = box({ job: 'pr-check' }, { state: 'running' })
+  const [g] = processUnchecked.run(world({ boxes: [checker], repo: { prs: [p] } }))
+  assert.ok(g?.kind === 'flag')
+  assert.match(g.what, /pr-check box rescan/)
+  for (const q of [
+    pr({ headCommittedAt: '2026-11-29T11:00:00Z' }),
+    pr({ headCommittedAt: '2026-11-29T09:00:00Z', comments: [missing()] }),
+    pr({ headCommittedAt: '2026-11-29T09:00:00Z', comments: [processCheck(pr())] }),
+    pr({ headCommittedAt: '2026-11-29T09:00:00Z', isDraft: true }),
+    pr({ headCommittedAt: '2026-11-29T09:00:00Z', ci: 'FAILURE' }),
+    pr({ headCommittedAt: '2026-11-29T09:00:00Z', files: ['docs/adr/0001-x.md'], changedFiles: 1 }),
+  ])
+    assert.deepEqual(processUnchecked.run(world({ repo: { prs: [q] } })), [])
+})
+
+test('blocked-stale: blocked for 3 days with no comment since is flagged; a recent label or comment is not', () => {
+  const old = issue({
+    number: 5,
+    labels: ['status/blocked'],
+    labelEvents: [{ label: 'status/blocked', at: '2026-11-20T00:00:00Z' }],
+  })
+  const [f] = blockedStale.run(world({ repo: { issues: [old] } }))
+  assert.ok(f?.kind === 'flag')
+  const fresh = { ...old, labelEvents: [{ label: 'status/blocked', at: '2026-11-28T00:00:00Z' }] }
+  assert.deepEqual(blockedStale.run(world({ repo: { issues: [fresh] } })), [])
+  const talked = { ...old, comments: [{ author: BOT, at: '2026-11-28T00:00:00Z' }] }
+  assert.deepEqual(blockedStale.run(world({ repo: { issues: [talked] } })), [])
+})

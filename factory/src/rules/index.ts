@@ -1,4 +1,5 @@
 import { ciApproval } from './ci-approval.ts'
+import { blockedStale } from './blocked-stale.ts'
 import { ciFailed } from './ci-failed.ts'
 import { conflict } from './conflict.ts'
 import { finished } from './finished.ts'
@@ -9,6 +10,8 @@ import { ownerAnswer } from './owner-answer.ts'
 import { ownerAttention } from './owner-attention.ts'
 import { prInReview } from './pr-in-review.ts'
 import { prMilestone } from './pr-milestone.ts'
+import { processMissing } from './process-missing.ts'
+import { processUnchecked } from './process-unchecked.ts'
 import type { Rule } from './rule.ts'
 import { skills } from './skills.ts'
 import { staleInProgress } from './stale-in-progress.ts'
@@ -26,6 +29,7 @@ export const RULES: readonly Rule[] = [
   stuckDrafts,
   conflict,
   ciFailed,
+  processMissing,
   longlived,
   skills,
   prInReview,
@@ -36,6 +40,8 @@ export const RULES: readonly Rule[] = [
   ownerAnswer,
   ownerAttention,
   staleInProgress,
+  processUnchecked,
+  blockedStale,
   liveness,
 ]
 

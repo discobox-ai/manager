@@ -41,6 +41,9 @@ which tells them in one line.
 | A worker waiting on the owner, its screen still for `workers.pauseAfter` | Stops it (`workers`, Power) | "Answer in the box"; opening it starts it |
 | An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due) | Starts it and types one line saying why. Not for a merge | – |
 | A finished worker | Archives it (`discobox rm`) | – |
+| A PR's Process check says missing at its head | The heartbeat's `process-missing` rule wakes the PR's worker, whatever its `ready` tag says, once per head, to fix what the check lists and update the Evidence (owner, 2026-12-08: 14 green PRs sat on a missing check, their workers asleep and tagged ready). A worker tagged `needs-input` or `blocked` is left alone; no worker: a `check` to launch one | – |
+| A ready PR has had no Process check for its head for 2 hours | The heartbeat's `process-unchecked` rule flags it: have that repository's pr-check box rescan, or launch one if the repository has none (owner, 2026-12-08) | – |
+| An issue has sat `status/blocked` for 3 days | The heartbeat's `blocked-stale` rule flags it: read what it waits on; if that has closed or merged, set it `status/ready` (or wake its box); else note the blocker on it (owner, 2026-12-08) | – |
 | A worker stops or sits idle mid-job with no state tag | The heartbeat's `liveness` rule wakes it itself, with the carry-on line: an in-progress issue's worker, stopped or idle at its prompt for an hour, no ready, blocked, needs-input or held tag, no open PR. Once an hour, within `workers.max`, a local box only while this host has room; after 3 wakes in 6 hours it's a `check`: read its screen (owner, 2026-12-02) | – |
 
 When several things wait on the owner, give them in order of how much each
