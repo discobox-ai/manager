@@ -57,7 +57,7 @@ A fresh session must be able to rebuild everything from them (`docs/state.md`).
 ## Rules that always hold
 
 Everything else lives in the skill or doc that does the work, or is
-enforced by `scripts/factory`. These six hold even when no skill is loaded:
+enforced by `scripts/factory`. These five hold even when no skill is loaded:
 
 - **The owner merges.** Never merge, and never push to a product
   repository's default branch: work comes home only as a worker's PR. The
@@ -77,9 +77,6 @@ enforced by `scripts/factory`. These six hold even when no skill is loaded:
 - **Process lives in this repository** (owner, 2026-11-30): a ruling from
   the owner goes into the skill or doc it changes, pushed, never into
   session memory, where workers and the next manager can't see it.
-- **rex's download location is private** (owner, 2026-11-03): never write
-  its install command or URL anywhere. Say "install rex"; the owner
-  supplies it.
 
 ## Where things are
 
