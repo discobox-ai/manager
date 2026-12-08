@@ -120,8 +120,15 @@ export class CliDiscobox implements Discobox, BoxLauncher {
     const c = loadConfig()
     const w = c.workers
     if (!w.localClosed) return
-    const boxes = await this.list()
-    const box = boxes.find((b) => b.id === id)
+    let boxes = await this.list()
+    let box = boxes.find((b) => b.id === id)
+    // A box made after the listing was cached (a launch's own new box,
+    // 2026-12-08): list again before judging it.
+    if (!box) {
+      this.cache = undefined
+      boxes = await this.list()
+      box = boxes.find((b) => b.id === id)
+    }
     if (box && (isLongLived(box) || (box.pool || w.localPool) !== w.localPool)) return
     if (box && !always && isUp(box)) return
     // A local-only job (validation, main-install) may start there under the cap.
