@@ -25,6 +25,9 @@ import { capacity, isLive, isLongLived, isUp } from '../world.ts'
 /** `sbx_...` or `discobox:///sbx_...`. */
 export const boxIdOf = (arg: string): string => arg.replace(/^discobox:\/\/[^/]*\//, '')
 
+/** Codex's input line, `› Ask Codex to do anything` or a line typed there. */
+const CODEX_PROMPT = /^\s*› /
+
 export type WakePlan = { action: Action } | { refused: string }
 
 /** The wake, or why not (pure: the box, and its live screen when it runs). */
@@ -33,7 +36,13 @@ export function planWake(b: Box | undefined, id: string, line: string, screen: s
   if (!isLive(b)) return { refused: `discobox:///${id} is archived` }
   if (line.trim() === '') return { refused: 'nothing to type' }
   const up = isUp(b)
-  if (up && (b.agent === 'blocked' || screenState(screen) === 'dialog'))
+  // A Codex box reports its agent `blocked` while it sits at its plain
+  // prompt (2026-12-08, after an interrupted turn): there, Codex's own prompt
+  // at the bottom of the screen decides. Any other blocked agent is refused,
+  // whatever the screen shows.
+  const shown = screenState(screen)
+  const codexPrompt = shown === 'prompt' && screenBottom(screen).some((l) => CODEX_PROMPT.test(l))
+  if (up && (shown === 'dialog' || (b.agent === 'blocked' && !codexPrompt)))
     return {
       refused: `discobox:///${id} has a dialog open: typing would answer it (workers, Type into a worker). Read its screen`,
     }

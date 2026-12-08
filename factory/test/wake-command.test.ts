@@ -65,6 +65,20 @@ test('refused: a running box with a dialog open, from its live screen or its ls 
   assert.equal((await wake([blocked], screen('idle'))).code, 1)
 })
 
+test('a Codex box its ls state calls blocked, sitting at its plain prompt, is typed into (2026-12-08)', async () => {
+  const codex = [
+    '■ Conversation interrupted - tell the model what to do differently.',
+    '',
+    '› Ask Codex to do anything',
+    '  GPT-6.2-Sol default · /workspace/discobox · Ready · Context 89% left · Standard',
+    '  ← for agents · ? for shortcuts',
+  ].join('\n')
+  const blocked = box({ job: 'rebase', pr: '70' }, { state: 'running', agent: 'blocked' })
+  const r = await wake([blocked], codex)
+  assert.equal(r.code, 0)
+  assert.ok(r.calls.some((c) => c[0] === 'send'))
+})
+
 test('a sleeping box that wakes into a dialog: nothing typed, FAILED', async () => {
   const b = box({ job: 'deliver', issue: '5' })
   const r = await wake([b], screen('permission'))
