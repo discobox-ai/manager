@@ -393,12 +393,20 @@ test('pool: overflowFirst sends every worker box to the overflow pool, but not l
   assert.equal(pool(pr, facts({}, c)), 'local')
 })
 
-test('pool: localClosed sends worker jobs to the overflow pool and launches nothing local', () => {
+test('pool: localClosed sends worker jobs to the overflow pool and launches only long-lived boxes local', () => {
   const c = cfg((w) => (w.localClosed = true))
   assert.equal(pool(deliver(), facts({}, c)), 'overflow')
   assert.equal(pool(deliver({ ignoreLoad: true }), facts({}, c)), 'overflow')
   const pr = launchArgs({ skill: 'pr-check', repo: APP, prompt: '/pr-check', noSource: true })
-  assert.match(pool(pr, facts({}, c)), /refused closed: .*only runs on this host's pool/)
+  assert.equal(pool(pr, facts({}, c)), 'local') // long-lived boxes still launch here
+  const live = launchArgs({
+    skill: 'validate-release',
+    repo: APP,
+    issue: 3,
+    noSource: true,
+    prompt: '/validate-release fresh v1.0.0',
+  })
+  assert.match(pool(live, facts({}, c)), /refused closed: .*only runs on this host's pool/)
   assert.match(pool(deliver({ pool: 'Default' }), facts({}, c)), /refused closed: .*on Default/)
   assert.equal(pool(deliver({ pool: 'other' }), facts({}, c)), 'other')
   const none = cfg((w) => {

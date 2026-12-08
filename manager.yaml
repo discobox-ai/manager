@@ -104,9 +104,13 @@ workers:
   overflowFirst: true
   # true: no box starts on localPool and none launches there (owner,
   # 2026-12-08: "do not start any box on the default pool and launch no new
-  # box on the default pool"). Workers launch on overflowPool; long-lived
-  # boxes and live runs aren't launched or started; boxes already running
-  # there carry on. scripts/factory refuses (CliDiscobox.start, choosePool).
+  # box on the default pool"). Workers launch on overflowPool; live runs
+  # aren't launched or started; boxes already running there carry on. The
+  # long-lived boxes (merge-gate, merge-queue, merge-score, pr-check, Norm)
+  # may start and launch there (owner, 2026-12-08: "can we launch any
+  # machine on the default pool that is a long running task, like
+  # merge-gate"). scripts/factory refuses the rest (CliDiscobox.start,
+  # choosePool).
   localClosed: true
   # Intake pause (`pause` skill; `/start` lifts it): true starts no new triage
   # or delivery boxes except for the issues in pausedExcept; work in progress

@@ -213,8 +213,12 @@ export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
   })
   // Nothing launches on this host's pool (owner, 2026-12-08: "do not start
   // any box on the default pool and launch no new box on the default pool").
-  // A worker job goes to the overflow pool; anything else isn't launched.
-  if (w.localClosed && (!pool || pool === w.localPool)) {
+  // A worker job goes to the overflow pool; anything else isn't launched,
+  // except the long-lived boxes (owner, 2026-12-08: "can we launch any
+  // machine on the default pool that is a long running task, like
+  // merge-gate").
+  const longLived = (LONG_LIVED_JOBS as readonly string[]).includes(a.skill) || a.skill === NORM_JOB
+  if (w.localClosed && !longLived && (!pool || pool === w.localPool)) {
     const closed = (msg: string): PoolChoice => ({
       pool: '',
       why: 'workers.localClosed is true',

@@ -3,6 +3,7 @@
 import { basename, dirname } from 'node:path'
 
 import { loadConfig } from './config.ts'
+import { isLongLived } from './world.ts'
 import type { ExecResult } from './exec.ts'
 import { run, runOk, sleep } from './exec.ts'
 
@@ -107,12 +108,13 @@ export class CliDiscobox implements Discobox, BoxLauncher {
   }
 
   async start(id: string): Promise<void> {
-    // No box starts on this host's pool while workers.localClosed is true
-    // (owner, 2026-12-08). Every start in the factory comes through here.
+    // No box starts on this host's pool while workers.localClosed is true,
+    // except a long-lived one (owner, 2026-12-08). Every start in the
+    // factory comes through here.
     const w = loadConfig().workers
     if (w.localClosed) {
       const box = (await this.list()).find((b) => b.id === id)
-      if (!box || (box.pool || w.localPool) === w.localPool)
+      if (!box || (!isLongLived(box) && (box.pool || w.localPool) === w.localPool))
         throw new Error(
           `${id} is on ${box?.pool || w.localPool}, and workers.localClosed is true: no box starts there`,
         )
