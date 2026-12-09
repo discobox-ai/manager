@@ -22,7 +22,7 @@ export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
                 [-i OWNER/REPO[@REF]]... [--no-source] [--no-label] [--pool POOL] [--local]
                 [--ignore-load] [--ignore-pause] [--apply]
-factory launch next [--apply]`
+factory launch next [--repo OWNER/NAME --issue N] [--apply]`
 
 /** The host and this checkout: what a launch reads beyond GitHub and `discobox ls`. */
 export interface System {
@@ -127,6 +127,8 @@ export function realSystem(self: string): System {
 export function parseLaunchArgv(argv: string[]): {
   args?: LaunchArgs
   next: boolean
+  /** launch next for this issue only: its skill routed as Next up would. */
+  only?: { repo: string; issue: number }
   apply: boolean
 } {
   const rest = [...argv]
@@ -207,9 +209,10 @@ export function parseLaunchArgv(argv: string[]): {
     }
   }
   if (positional[0] === 'next') {
-    if (positional.length > 1 || a.repo || a.issue !== undefined)
-      throw new LaunchUsageError('launch next takes only --apply')
-    return { next: true, apply: apply && !dryRun }
+    if (positional.length > 1 || (a.repo === undefined) !== (a.issue === undefined))
+      throw new LaunchUsageError('launch next takes --repo and --issue together, or neither')
+    const only = a.repo && a.issue !== undefined ? { repo: a.repo, issue: a.issue } : undefined
+    return { next: true, ...(only ? { only } : {}), apply: apply && !dryRun }
   }
   if (positional.length !== 1) throw new LaunchUsageError(`usage: ${LAUNCH_USAGE}`)
   return {
@@ -379,18 +382,23 @@ export type Pick = {
  * when none can. Untriaged issues in a repository that isn't migrated are
  * left to a migrate-labels worker (gates.md).
  */
-export async function pickNext(deps: LaunchDeps): Promise<Pick | undefined> {
+export async function pickNext(
+  deps: LaunchDeps,
+  only?: { repo: string; issue: number },
+): Promise<Pick | undefined> {
   const { config } = deps
   const queues: Queue[] = []
   const failed: string[] = []
   await Promise.all(
-    config.repos.map(async (r) => {
-      try {
-        queues.push(await deps.gh.readQueue(r.name))
-      } catch (e) {
-        failed.push(`${r.name}: not read: ${(e as Error).message}`)
-      }
-    }),
+    config.repos
+      .filter((r) => !only || r.name === only.repo)
+      .map(async (r) => {
+        try {
+          queues.push(await deps.gh.readQueue(r.name))
+        } catch (e) {
+          failed.push(`${r.name}: not read: ${(e as Error).message}`)
+        }
+      }),
   )
   for (const f of failed) deps.printErr(f)
   for (const q of queues) {
@@ -408,6 +416,9 @@ export async function pickNext(deps: LaunchDeps): Promise<Pick | undefined> {
   let reads = 0
   let pick: Pick | undefined
   for (const cand of rank(queues, config)) {
+    // The heartbeat's ready-launch names its issue (2026-12-09: a queued
+    // launch for vm#292 ran a bare next, which started another issue).
+    if (only && (cand.issue.repo !== only.repo || cand.issue.number !== only.issue)) continue
     const why = blocked(cand, { config, boxes, triageFull })
     if (why) {
       const k = why.startsWith('held by') ? 'held by a live box' : why
@@ -449,8 +460,12 @@ export async function pickNext(deps: LaunchDeps): Promise<Pick | undefined> {
   return pick
 }
 
-export async function launchNext(deps: LaunchDeps, apply: boolean): Promise<number> {
-  const pick = await pickNext(deps)
+export async function launchNext(
+  deps: LaunchDeps,
+  apply: boolean,
+  only?: { repo: string; issue: number },
+): Promise<number> {
+  const pick = await pickNext(deps, only)
   if (!pick) return 0
   const i = pick.cand.issue
   return launch(

@@ -1,8 +1,9 @@
 // ready-launch: an issue that is status/ready with no live box gets its
 // worker from the heartbeat itself, through the launch queue (owner,
 // 2026-12-09: ready issues sat for hours with free slots while the loop
-// launched by hand). Each queues one `factory launch next`, which picks by
-// Next up and routes the skill (triage, ADR, fast track, delivery) with all
+// launched by hand). Each queues one `factory launch next --repo R --issue
+// N`, for that issue only (a bare next started another issue in its place),
+// which routes the skill (triage, ADR, fast track, delivery) with all
 // its gates; at most BATCH a run, so a backlog doesn't flood the pool.
 //
 // gates.md row: "`status/ready` and a free slot".
@@ -33,7 +34,7 @@ function run(w: World): Action[] {
         job: 'next',
         repo: repo.name,
         issue: i.number,
-        argv: ['next'],
+        argv: ['next', '--repo', repo.name, '--issue', String(i.number)],
         once,
         why: `status/ready with no box`,
         gate: GATES.readySlot,

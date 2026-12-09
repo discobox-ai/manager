@@ -95,7 +95,7 @@ async function launchCommand(argv: string[]): Promise<number> {
     printErr: (l) => console.error(l),
   }
   try {
-    if (parsed.next) return await launchNext(deps, parsed.apply)
+    if (parsed.next) return await launchNext(deps, parsed.apply, parsed.only)
     return await launch(parsed.args!, deps, { apply: parsed.apply })
   } catch (e) {
     if (e instanceof LaunchUsageError) {

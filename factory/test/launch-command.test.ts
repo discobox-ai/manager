@@ -379,6 +379,36 @@ test('launch next: picks by Next up, routes the skill, says why, and launches it
   assert.match(run.at(-1) ?? '', /^Fast track: deliver issue #6 in example-org\/app\./)
 })
 
+test('launch next --repo --issue starts that issue, not the one ranked first (2026-12-09, vm#292)', async () => {
+  const d = deps()
+  const issue = (number: number, labels: string[]) => ({
+    repo: APP,
+    number,
+    title: `i${number}`,
+    author: 'x',
+    createdAt: '2026-11-21T00:00:00Z',
+    labels,
+    milestone: '',
+    body: '',
+  })
+  d.gh.queues = [
+    {
+      repo: APP,
+      labels: migrated,
+      issues: [issue(6, ['status/ready', 'priority/high']), issue(7, ['status/ready'])],
+    },
+  ]
+  d.gh.details.set(`${APP}#7`, detail({ number: 7, title: 'i7', labels: ['status/ready'] }))
+  assert.equal(await launchNext(d, true, { repo: APP, issue: 7 }), 0)
+  assert.match(d.out[0] ?? '', /^next: example-org\/app#7 /)
+  assert.deepEqual(parseLaunchArgv(['next', '--repo', APP, '--issue', '7', '--apply']), {
+    next: true,
+    only: { repo: APP, issue: 7 },
+    apply: true,
+  })
+  assert.throws(() => parseLaunchArgv(['next', '--repo', APP]), /together/)
+})
+
 test('launch next: nothing can start prints nothing on stdout and exits 0', async () => {
   const d = deps({
     config: config((c) => {
