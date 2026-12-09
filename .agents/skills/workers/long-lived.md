@@ -114,10 +114,12 @@ comment).
 
 ## PR reviews replace the merge-score boxes (owner, 2026-12-08)
 
-The long-lived merge-score boxes are gone. Each time a PR is labelled
-`status/in-review`, a `pr-review` box (`worker-skills/pr-review`) reviews
-it once, posts its `**Merge score** at <sha>: **<n>/100 · <verdict>**`
-comment, and powers off. The heartbeat's `pr-review` rule asks you to launch
+The long-lived merge-score boxes are gone. A PR ready for review (green, no
+conflict, its Process check) gets a `pr-review` box (`worker-skills/pr-review`)
+for each head, and again after its worker's Response to merge score. It posts
+`**Merge score** at <sha>: **<n>/100 · <verdict>**` and powers off. The PR
+is labelled `status/in-review` only at 90 or more, or at an impasse (owner,
+2026-12-09). The heartbeat's `pr-review` rule asks you to launch
 it (`scripts/factory launch pr-review --repo R --pr P -p "/pr-review R#P"
 --apply`) and retires these boxes when their PR closes or a newer review of
 it is done.
@@ -126,10 +128,11 @@ it is done.
   give it after the gate's refusal reason: `score <n>/100 <verdict>,
   <concern>: <its first sentence>`. To review again when the owner asks,
   launch another `pr-review` box for it.
-- **Below 80** (owner, 2026-12-09): the heartbeat's `score-low` rule wakes
-  the PR's worker to address the review (deliver-issue §6); you don't. A
-  push it makes goes back through the Process check to `status/in-review`,
-  which starts a fresh review.
+- **Below 90** (owner, 2026-12-09): the heartbeat's `score-low` rule wakes
+  the PR's worker to address the review (deliver-issue §6); you don't. Its
+  push or Response brings a fresh review, round after round, until 90 or an
+  impasse (the worker's `Impasse:` line, or three reviews without the score
+  rising).
 
 ## Norm's hourly update (owner, 2026-11-18)
 

@@ -204,9 +204,11 @@ gh pr checks $P --repo $REPO --json name,bucket
 
   A fix is new code: review it, verify it if it changes behaviour, commit on
   top, push, get CI green again.
-- **A Merge score below 80** (a bot comment `**Merge score** at
-  <head>: **<n>/100 · <verdict>**` with n under 80, a pr-review box's
-  review; owner, 2026-11-19, 2026-12-08, 2026-12-09): answer its concerns as you would a
+- **A Merge score below 90** (a bot comment `**Merge score** at
+  <head>: **<n>/100 · <verdict>**` with n under 90, a pr-review box's
+  review; owner, 2026-11-19, 2026-12-08, 2026-12-09). Your PR isn't
+  `status/in-review` until a review at its head scores 90 or more, so this
+  repeats: you address it, a new review follows, until 90. Answer its concerns as you would a
   review's. Read its review guide, its "Costs the most" findings and the
   draft findings it lists. For each:
   - right: fix it (review, verify, commit on top, push). The new head is
@@ -221,9 +223,12 @@ gh pr checks $P --repo $REPO --json name,bucket
 
   - <its concern, in a few words>: fixed in `<commit>` | answered: <why> | asked the owner
   ```
-  One line per concern, nothing else. The owner reads it. A push you make
-  goes back through the Process check to `status/in-review`, and a new
-  pr-review box reviews the new head.
+  One line per concern, nothing else. A push gets a new Process check and
+  a new review; a Response without a push gets the same head reviewed again.
+  **An impasse:** when what's left can't be raised by you (it's out of the
+  issue's scope, a design call for the owner, or the reviewer is wrong and
+  you've shown why), say so on a line of its own in the Response:
+  `Impasse: <why>`. The PR then goes to the owner as it is.
 - **A failing check on the head commit**: fix it as `open-pr` §4 says.
 
 Whatever you did, end each waking by setting your state tag again and

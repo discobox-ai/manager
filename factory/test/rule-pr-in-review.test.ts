@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { prInReview, wantInReview } from '../src/rules/pr-in-review.ts'
-import { BOT, pr, processCheck, world } from './helpers.ts'
+import { BOT, pr, processCheck, review, world } from './helpers.ts'
 
 const changes = (prs: ReturnType<typeof pr>[]) =>
   prInReview.run(world({ repo: { prs } })).map((a) => {
@@ -10,10 +10,33 @@ const changes = (prs: ReturnType<typeof pr>[]) =>
     return `#${a.target.number} ${[...a.add.map((l) => `+${l}`), ...a.remove.map((l) => `-${l}`)].join(' ')}`
   })
 
-test('green, no conflict, Process check for its head: in review', () => {
+test('green, no conflict, Process check and a review of 90+ at its head: in review', () => {
   const p = pr({ number: 1 })
-  p.comments = [processCheck(p)]
+  p.comments = [processCheck(p), review(p)]
   assert.deepEqual(changes([p]), ['#1 +status/in-review'])
+})
+
+test('below 90 is not in review; an impasse is (owner, 2026-12-09)', () => {
+  const p = pr({ number: 1 })
+  p.comments = [processCheck(p), review(p, 85)]
+  assert.deepEqual(changes([p]), [])
+  assert.deepEqual(changes([{ ...p, labels: ['status/in-review'] }]), ['#1 -status/in-review'])
+  const declared = {
+    ...p,
+    comments: [
+      ...p.comments,
+      {
+        author: BOT,
+        at: '2026-11-29T10:00:00Z',
+        body: `**Response to merge score** at \`${p.headOid.slice(0, 7)}\`\n\nImpasse: out of scope`,
+      },
+    ],
+  }
+  assert.deepEqual(changes([declared]), ['#1 +status/in-review'])
+  const flat = { ...p, comments: [processCheck(p), review(p, 70), review(p, 70), review(p, 69)] }
+  assert.deepEqual(changes([flat]), ['#1 +status/in-review'])
+  const no = { ...p, comments: [processCheck(p)] }
+  assert.deepEqual(changes([no]), [])
 })
 
 test('a Process check for an older head does not count', () => {
@@ -36,6 +59,7 @@ test("a community-review box's Merge it at the head stands in for a Process chec
       at: '',
       body: `**Community review: recommendation** at \`${p.headOid.slice(0, 7)}\`: **Merge it**`,
     },
+    review(p),
   ]
   assert.deepEqual(changes([p]), ['#1 +status/in-review'])
 })
@@ -73,6 +97,7 @@ test('an ADR PR is in review with no Process check, even with a conflict (owner,
     mergeable: 'CONFLICTING',
     files: ['docs/adr/0009-x.md', 'docs/adr/README.md'],
   })
+  adr.comments = [review(adr)]
   assert.deepEqual(changes([adr]), ['#1 +status/in-review'])
   assert.equal(wantInReview(adr, BOT).gate, "An ADR PR is green (a conflict doesn't matter)")
 })
@@ -91,7 +116,7 @@ test('a PR closing an adr-fast-track issue is a code PR, even if only its ADR is
     closes: [{ number: 5, state: 'OPEN', labels: ['adr-fast-track'] }],
   })
   assert.deepEqual(changes([ft]), [], 'no Process check: not in review')
-  ft.comments = [processCheck(ft)]
+  ft.comments = [processCheck(ft), review(ft)]
   assert.deepEqual(changes([ft]), ['#1 +status/in-review'])
   ft.mergeable = 'CONFLICTING'
   ft.labels = ['status/in-review']

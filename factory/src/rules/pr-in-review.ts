@@ -61,7 +61,79 @@ export function hasProcessCheck(pr: OpenPr, bot: string): boolean {
 
 export type Want = { want: boolean | 'skip'; why: string; gate: (typeof GATES)[keyof typeof GATES] }
 
+/** A PR in review needs a Merge score of at least this at its head, or an impasse (owner, 2026-12-09). */
+export const REVIEW_BAR = 90
+
+/** The bot's Merge scores on the PR, oldest first: head sha prefix and score. */
+export function mergeScores(pr: OpenPr, bot: string): { sha: string; score: number; at: string }[] {
+  const out: { sha: string; score: number; at: string }[] = []
+  for (const c of pr.comments) {
+    if (c.author !== bot) continue
+    const m = /^\s*\*\*Merge score\*\*\s+at\s+`([0-9a-f]+)`:\s*\*\*(\d+)\s*\/\s*100/.exec(c.body)
+    if (m) out.push({ sha: m[1]!, score: Number(m[2]), at: c.at })
+  }
+  return out
+}
+
+const atHead = (pr: OpenPr, sha: string) => pr.headOid.startsWith(sha.slice(0, 7))
+
+/** The latest Merge score, when it is for the PR's current head. */
+export function scoreAtHead(pr: OpenPr, bot: string): number | undefined {
+  const last = mergeScores(pr, bot).at(-1)
+  return last && atHead(pr, last.sha) ? last.score : undefined
+}
+
+/**
+ * The review can't be raised further: the worker's Response to merge score
+ * for this head says "impasse", or three reviews running without the score
+ * rising (owner, 2026-12-09: "or we get to an impass and can't increase the
+ * score").
+ */
+export function atImpasse(pr: OpenPr, bot: string): boolean {
+  const short = pr.headOid.slice(0, 7)
+  const declared = pr.comments.some(
+    (c) =>
+      c.author === bot &&
+      c.body.startsWith('**Response to merge score**') &&
+      c.body.includes(short) &&
+      /\bimpasse\b/i.test(c.body),
+  )
+  if (declared) return true
+  const s = mergeScores(pr, bot).map((x) => x.score)
+  return s.length >= 3 && s.at(-1)! <= s.at(-2)! && s.at(-2)! <= s.at(-3)!
+}
+
+/**
+ * In review means the owner's to read: ready (§ readyForReview) and its PR
+ * review at the head scored REVIEW_BAR or more, or stuck at an impasse
+ * (owner, 2026-12-09: "I don't want the in-review to be set until we get to
+ * 90 or we get to an impass"). Below that, the worker addresses the review
+ * (score-low) and a new review follows (pr-review).
+ */
 export function wantInReview(pr: OpenPr, bot: string): Want {
+  const ready = readyForReview(pr, bot)
+  if (ready.want !== true) return ready
+  const score = scoreAtHead(pr, bot)
+  if (score !== undefined && score >= REVIEW_BAR)
+    return { want: true, why: `${ready.why}; reviewed ${score}/100`, gate: ready.gate }
+  if (atImpasse(pr, bot))
+    return {
+      want: true,
+      why: `${ready.why}; review at an impasse (${score ?? '?'}/100)`,
+      gate: ready.gate,
+    }
+  return {
+    want: false,
+    why:
+      score === undefined
+        ? 'awaiting its PR review at the head'
+        : `reviewed ${score}/100, below ${REVIEW_BAR}`,
+    gate: ready.gate,
+  }
+}
+
+/** Ready for its PR review: out of draft, green, no conflict, and its Process check (an ADR PR needs none). */
+export function readyForReview(pr: OpenPr, bot: string): Want {
   const adr = isAdrPr(pr)
   const gate = adr ? GATES.adrPrGreen : isFastTrack(pr) ? GATES.fastTrackGreen : GATES.implPrGreen
   if (pr.isDraft) return { want: false, why: 'a draft', gate }

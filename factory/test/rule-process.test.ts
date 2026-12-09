@@ -149,36 +149,49 @@ test("owner-pr-comment: on a contributor's PR, an unanswered owner comment is a 
   assert.match(f.what, /community PR .*take over this PR/)
 })
 
-test('pr-review: each in-review labelling with no review since asks for a pr-review box (owner, 2026-12-08)', () => {
-  const inReview = (over = {}) =>
-    pr({
-      labels: ['status/in-review'],
-      labelEvents: [{ label: 'status/in-review', at: '2026-11-29T10:00:00Z' }],
-      ...over,
-    })
-  const [f] = prReview.run(world({ repo: { prs: [inReview()] } }))
+test('pr-review: a ready PR with no review of its head asks for a box; a Response asks again; in review or an impasse: never (owner, 2026-12-09)', () => {
+  const ready = (over = {}) => {
+    const p = pr({ headCommittedAt: '2026-11-29T10:00:00Z', ...over })
+    p.comments = [processCheck(p), ...((over as { comments?: never[] }).comments ?? [])]
+    return p
+  }
+  const [f] = prReview.run(world({ repo: { prs: [ready()] } }))
   assert.ok(f?.kind === 'flag')
   assert.match(f.what, /factory launch pr-review --repo .* --pr 100/)
-  // a Merge score after the labelling, or a review box made after it: done
   const scored = {
     author: BOT,
     at: '2026-11-29T10:30:00Z',
-    body: '**Merge score** at `1234567`: **80/100 · Merge after small fixes** (concern: tests)',
+    body: `**Merge score** at \`${HEAD.slice(0, 7)}\`: **80/100 · Merge after small fixes** (concern: tests)`,
   }
-  assert.deepEqual(prReview.run(world({ repo: { prs: [inReview({ comments: [scored] })] } })), [])
+  assert.deepEqual(prReview.run(world({ repo: { prs: [ready({ comments: [scored] })] } })), [])
+  const answer = {
+    author: BOT,
+    at: '2026-11-29T11:00:00Z',
+    body: `**Response to merge score** at \`${HEAD.slice(0, 7)}\`\n\n- tests: answered`,
+  }
+  assert.equal(
+    prReview.run(world({ repo: { prs: [ready({ comments: [scored, answer] })] } }))[0]?.kind,
+    'flag',
+  )
+  const impasse = { ...answer, body: answer.body + '\nImpasse: out of scope' }
+  assert.deepEqual(
+    prReview.run(world({ repo: { prs: [ready({ comments: [scored, impasse] })] } })),
+    [],
+  )
   const reviewing = box(
     { job: 'pr-review', pr: '100' },
     { state: 'running', agent: 'working', createdAt: '2026-11-29T10:05:00Z' },
   )
-  assert.deepEqual(prReview.run(world({ boxes: [reviewing], repo: { prs: [inReview()] } })), [])
-  // relabelled after the last review: a new one
-  const older = { ...scored, at: '2026-11-29T09:00:00Z' }
-  assert.equal(
-    prReview.run(world({ repo: { prs: [inReview({ comments: [older] })] } }))[0]?.kind,
-    'flag',
+  assert.deepEqual(prReview.run(world({ boxes: [reviewing], repo: { prs: [ready()] } })), [])
+  assert.deepEqual(
+    prReview.run(world({ repo: { prs: [ready({ labels: ['status/in-review'] })] } })),
+    [],
   )
-  // not in review: nothing
-  assert.deepEqual(prReview.run(world({ repo: { prs: [pr()] } })), [])
+  assert.deepEqual(
+    prReview.run(world({ repo: { prs: [pr()] } })),
+    [],
+    'no Process check: not ready',
+  )
 })
 
 test('pr-review: retires a review box whose PR closed, and an older one once a newer is done', () => {
@@ -246,7 +259,7 @@ test("an ADR PR by its issue's type/adr label needs no Process check, whatever f
   assert.equal(processUnchecked.run(world({ repo: { prs: [fast] } }))[0]?.kind, 'flag')
 })
 
-test('score-low: a Merge score below 80 at the head wakes the worker once; 80+, an old head, or an answer: nothing (owner, 2026-12-09)', () => {
+test('score-low: a Merge score below 90 at the head wakes the worker once; 90+, an old head, or an answer: nothing (owner, 2026-12-09)', () => {
   const scored = (n: number, sha = HEAD) => ({
     author: BOT,
     at: '2026-11-29T10:00:00Z',
@@ -259,7 +272,7 @@ test('score-low: a Merge score below 80 at the head wakes the worker once; 80+, 
   assert.ok(a?.kind === 'wakeBox')
   assert.match(a.line, /73\/100/)
   for (const p of [
-    pr({ comments: [scored(80)] }),
+    pr({ comments: [scored(90)] }),
     pr({ comments: [scored(40, 'abcdef0000000000000000000000000000000000')] }),
     pr({
       comments: [

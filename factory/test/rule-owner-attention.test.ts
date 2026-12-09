@@ -6,7 +6,7 @@ import type { Action } from '../src/plan.ts'
 import { GATES } from '../src/gates.ts'
 import { prInReview } from '../src/rules/pr-in-review.ts'
 import { ownerAttention } from '../src/rules/owner-attention.ts'
-import { APP, OWNER, config, issue, pr, processCheck, world } from './helpers.ts'
+import { APP, OWNER, config, issue, pr, processCheck, world, review } from './helpers.ts'
 
 const acts = (w: Parameters<typeof ownerAttention.run>[0]) =>
   ownerAttention
@@ -48,7 +48,7 @@ test('the owner comes off what no longer waits on them; already right, nothing',
 
 test('a PR labelled in review in the same run is assigned in that run', () => {
   const p = pr({ number: 30 })
-  p.comments = [processCheck(p)]
+  p.comments = [processCheck(p), review(p)]
   const { actions } = plan(world({ repo: { prs: [p] } }), [ownerAttention, prInReview])
   assert.deepEqual(
     actions.map((a) => `${a.rule} ${a.kind}`),

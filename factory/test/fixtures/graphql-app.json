@@ -198,6 +198,13 @@
                   },
                   "createdAt": "2026-11-29T08:40:00Z",
                   "body": "**Process check** at `bbbbbbb`: everything holds."
+                },
+                {
+                  "author": {
+                    "login": "the-bot"
+                  },
+                  "createdAt": "2026-11-29T08:50:00Z",
+                  "body": "**Merge score** at `bbbbbbb`: **95/100 · Merge as is** (concern: none)"
                 }
               ]
             },
@@ -258,7 +265,15 @@
               ]
             },
             "comments": {
-              "nodes": []
+              "nodes": [
+                {
+                  "author": {
+                    "login": "the-bot"
+                  },
+                  "createdAt": "2026-11-29T09:10:00Z",
+                  "body": "**Merge score** at `ccccccc`: **92/100 · Merge as is** (concern: none)"
+                }
+              ]
             },
             "commits": {
               "nodes": [

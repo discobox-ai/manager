@@ -1,20 +1,21 @@
-// pr-review: every time an open PR is labelled status/in-review (first time
-// or again, after a push and a new Process check), one pr-review box reads
-// it, posts its review as a "Merge score" comment and powers off; the owner
-// can open the box and run tuicr on the drafts it left (owner, 2026-12-08:
-// "launch one box per PR run that skill, have the skill post the results
-// to the PR, and then shutdown ... run this once for every PR that gets
-// labeled with in-review, or relabed with in-review"). It replaces the
-// long-lived merge-score boxes.
+// pr-review: a PR ready for review (out of draft, green, no conflict, its
+// Process check; a green ADR PR) gets one pr-review box per head: it reviews
+// the PR, posts its Merge score comment, leaves tuicr drafts in the box and
+// powers off. Below 90 its worker addresses the review (score-low), and the
+// new head, or the worker's Response to merge score on the same head, gets a
+// new review, until the score reaches 90 or an impasse; only then is the PR
+// labelled status/in-review (owner, 2026-12-08, 2026-12-09: "anything below
+// that needs to be addressed by the box, re-reviewed, until we eventually get
+// to >=90"). It replaced the long-lived merge-score boxes.
 //
-// The heartbeat launches nothing, so a labelling with no review is a flag
-// carrying the launch command, for the loop. A labelling is done once the
-// bot's Merge score comment comes after it, or a pr-review box for the PR
-// was made after it. A pr-review box is retired when its PR is no longer
-// open (merged or closed, even mid-review) or a newer one for the same PR
-// has finished.
+// The heartbeat launches nothing, so a PR due a review is a flag carrying the
+// launch command, for the loop. A review is due when the latest Merge score
+// isn't for the head, or the worker's Response to it came after it; it's
+// under way once a pr-review box for the PR was made after that. A pr-review
+// box is retired when its PR is no longer open (merged or closed, even
+// mid-review) or a newer one for the same PR has finished.
 //
-// gates.md row: "A PR is labelled status/in-review".
+// gates.md row: "A PR is ready for review".
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -22,23 +23,38 @@ import { boxRef, ref } from '../plan.ts'
 import type { Box } from '../discobox.ts'
 import type { World } from '../world.ts'
 import { isLive, isUp } from '../world.ts'
+import { atImpasse, mergeScores, readyForReview } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'pr-review'
 const LABEL = 'status/in-review'
 export const JOB = 'pr-review'
 
-/** When the PR was last labelled in review, if the label events say. */
-export function labelledAt(pr: OpenPr): number | undefined {
-  const at = pr.labelEvents.filter((e) => e.label === LABEL).map((e) => Date.parse(e.at))
-  return at.length ? Math.max(...at) : undefined
+/**
+ * When the PR became due a review, or undefined when it isn't due: ready
+ * for review and not yet in review, and either no Merge score for its head
+ * (due since the head's commit) or the worker's Response to merge score came
+ * after the latest one (due since that Response), short of an impasse.
+ */
+export function reviewDueSince(pr: OpenPr, bot: string): number | undefined {
+  if (pr.labels.includes(LABEL)) return undefined
+  if (readyForReview(pr, bot).want !== true) return undefined
+  const last = mergeScores(pr, bot).at(-1)
+  const short = pr.headOid.slice(0, 7)
+  if (!last || !pr.headOid.startsWith(last.sha.slice(0, 7)))
+    return Date.parse(pr.headCommittedAt || pr.updatedAt)
+  const answer = pr.comments
+    .filter(
+      (c) =>
+        c.author === bot &&
+        c.body.startsWith('**Response to merge score**') &&
+        c.body.includes(short) &&
+        Date.parse(c.at) > Date.parse(last.at),
+    )
+    .at(-1)
+  if (answer && !atImpasse(pr, bot)) return Date.parse(answer.at)
+  return undefined
 }
-
-/** The bot's Merge score comment posted at or after t. */
-const scoredSince = (pr: OpenPr, bot: string, t: number): boolean =>
-  pr.comments.some(
-    (c) => c.author === bot && /^\s*\*\*Merge score\*\*/.test(c.body) && Date.parse(c.at) >= t,
-  )
 
 export const launchCommand = (repo: string, n: number): string =>
   `scripts/factory launch pr-review --repo ${repo} --pr ${n} -p "/pr-review ${repo}#${n}" --apply`
@@ -78,16 +94,14 @@ function run(w: World): Action[] {
             why: `a newer review of ${ref(repo.name, pr.number)} is done (discobox:///${newest.id})`,
             gate: GATES.prInReviewReview,
           })
-      if (!pr.labels.includes(LABEL)) continue
-      const t = labelledAt(pr)
+      const t = reviewDueSince(pr, bot)
       if (t === undefined) continue
-      if (scoredSince(pr, bot, t)) continue
       if (mine.some((b) => Date.parse(b.createdAt) >= t)) continue
       out.push({
         kind: 'flag',
         rule: RULE,
         subject: ref(repo.name, pr.number),
-        what: `labelled ${LABEL} at ${new Date(t).toISOString()} with no review since: launch one (\`${launchCommand(repo.name, pr.number)}\`)`,
+        what: `ready for review since ${new Date(t).toISOString()} with no review of its head: launch one (\`${launchCommand(repo.name, pr.number)}\`)`,
         why: 'a PR in review',
         gate: GATES.prInReviewReview,
       })

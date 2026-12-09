@@ -9,9 +9,12 @@ metadata:
 
 # PR review
 
-One box per review (owner, 2026-12-08). The manager starts you each time a
-PR is labelled `status/in-review`, first time or again after a push and a
-new Process check. You review the change as a second reader for the owner,
+One box per review (owner, 2026-12-08, 2026-12-09). The manager starts you
+when a PR is ready for review (out of draft, green, no conflict, its Process
+check) and its head has no review yet, or its worker answered the last one.
+A PR goes to the owner (`status/in-review`) only once a review at its head
+scores 90 or more, or the review is at an impasse; below 90 its worker
+addresses your review and you, or another review box, review it again. You review the change as a second reader for the owner,
 leave your findings as tuicr drafts in this box, post a summary on the PR,
 and power off. The owner may later open this box and run `tuicr pr <url>`
 to read your drafts, edit them, and submit a review. A submitted review
@@ -39,7 +42,7 @@ team.
 gh api repos/$REPO/pulls/$P --jq '{title, body, state, draft, head: .head.sha, base: .base.ref, base_sha: .base.sha, additions, deletions, changed_files, labels: [.labels[].name]}'
 ```
 
-- **Not open, or not labelled `status/in-review`:** the PR moved on before
+- **Not open, or a draft:** the PR moved on before
   you started. Write one line on the screen saying so, tag yourself
   `ready`, and power off (`worker`, Power). Post nothing.
 - Keep `HEAD_SHA` and the base. If the head moves while you work, start

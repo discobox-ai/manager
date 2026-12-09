@@ -91,6 +91,13 @@ export const processCheck = (p: OpenPr, author = BOT) => ({
   body: `**Process check** at \`${p.headOid.slice(0, 7)}\`: everything holds.`,
 })
 
+/** A pr-review box's Merge score for the PR's head (owner, 2026-12-09: in review at 90+). */
+export const review = (p: OpenPr, score = 95, author = BOT) => ({
+  author,
+  at: '2026-11-29T09:00:00Z',
+  body: `**Merge score** at \`${p.headOid.slice(0, 7)}\`: **${score}/100 · Merge as is** (concern: none)`,
+})
+
 export function issue(over: Partial<OpenIssue> = {}): OpenIssue {
   return {
     repo: APP,
