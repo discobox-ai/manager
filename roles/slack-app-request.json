@@ -1,0 +1,7 @@
+{
+  "name": "slack-factory-app",
+  "envVar": "SLACK_APP_TOKEN",
+  "policies": [{ "file": "roles/slack-factory-app.json", "args": {} }],
+  "justification": "Hold the Slack listener's Socket Mode connection, so a message from the owner or a person on the factory's list reaches manager-chat at once (start §5, Slack). Standing access: no expiry.",
+  "wait": true
+}

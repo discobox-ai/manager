@@ -82,6 +82,14 @@ Run it in the background and keep its request ID. Say in one line that
 you're waiting for the owner to approve it, and go no further until both
 parts are approved. A denied part: say what it stops you doing, and stop.
 
+**Slack** (start §5, Slack): `discobox-access list` should show
+`slack-factory-bot` (`SLACK_BOT_TOKEN`) and `slack-factory-app`
+(`SLACK_APP_TOKEN`). If either is missing, or its policy in `roles/`
+changed since it was approved, send its request file
+(`roles/slack-bot-request.json`, `roles/slack-app-request.json`; `roles/README.md`,
+Slack) the same way. A missing Slack credential stops only the Slack
+notices: carry on, and say so in your one line.
+
 Then check `discobox ls -o json` works (the discobox API). Refused means the
 box was started without `--discobox-api`: tell the owner, and stop.
 

@@ -78,3 +78,27 @@ so a repository or role left out is access lost. Never send a request for
 only the route or repository that's new. Whenever a repository is added to
 `manager.yaml`, or a skill's `discobox.role` changes, update this file in
 the same commit and ask again.
+
+## Slack (the manager only)
+
+The factory's Slack app (start §5, Slack; owner, 2026-12-09) is two
+secrets, each bound to the manager's box only, never delegated. The routes
+are in the binding the manager asks for, not on the secret (owner,
+2026-12-09: "I want them to be in the binding that you request"): the
+secret itself allows `slack.com`, and the binding narrows it to the
+policy.
+
+| Policy | Secret, variable | Allows |
+|---|---|---|
+| `slack-factory-bot` | `slack-factory-bot`, `SLACK_BOT_TOKEN` | Post and edit its own messages, `auth.test`; read the history and threads of the conversations it's in |
+| `slack-factory-app` | `slack-factory-app`, `SLACK_APP_TOKEN` | Open the Socket Mode connection, nothing else |
+
+Ask for each with its whole request file, from this repository's root:
+
+```sh
+discobox-access request --json < roles/slack-bot-request.json
+discobox-access request --json < roles/slack-app-request.json
+```
+
+A Slack API the factory starts using (an App Home `views.publish`, a canvas)
+is a route added to the policy, pushed, and asked for again in the same way.

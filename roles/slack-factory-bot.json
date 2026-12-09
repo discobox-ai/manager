@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "description": "The factory's Slack app, bot token (xoxb-…), for the manager itself: post and edit its own messages, check its identity, and read the channels and threads it is in, to answer the people on its list (owner, 2026-12-09; start §5, Slack). No other Slack API.",
+  "parameters": {},
+  "routes": [
+    {
+      "hosts": ["slack.com"],
+      "methods": ["POST"],
+      "paths": ["/api/chat.postMessage", "/api/chat.update", "/api/auth.test"]
+    },
+    {
+      "hosts": ["slack.com"],
+      "methods": ["GET", "POST"],
+      "paths": ["/api/conversations.history", "/api/conversations.replies", "/api/conversations.info"]
+    }
+  ]
+}

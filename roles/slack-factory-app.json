@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "description": "The factory's Slack app, app-level token (xapp-…, connections:write), for the manager's Slack listener: only opens the Socket Mode connection. The WebSocket it returns carries a one-time ticket, not the token, so it needs no route (owner, 2026-12-09).",
+  "parameters": {},
+  "routes": [
+    {
+      "hosts": ["slack.com"],
+      "methods": ["POST"],
+      "paths": ["/api/apps.connections.open"]
+    }
+  ]
+}
