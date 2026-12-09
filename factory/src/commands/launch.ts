@@ -70,7 +70,13 @@ export function realSystem(self: string): System {
       }
     },
     async checkout() {
-      const clean = (await git('status', '--porcelain')).trim() === ''
+      // Only what a launch reads from this checkout must match main: the
+      // skills it installs (--skills worker-skills/) and the role policies it
+      // binds (roles/). Another session's edit elsewhere (the dashboard)
+      // doesn't hold every launch (2026-12-09: a dashboard feature in
+      // progress held #2311's flake worker and a rebase).
+      const clean =
+        (await git('status', '--porcelain', '--', 'worker-skills', 'roles')).trim() === ''
       await git('fetch', '-q', 'origin', 'main')
       const [head, main] = await Promise.all([
         git('rev-parse', 'HEAD'),

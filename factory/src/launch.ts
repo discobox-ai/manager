@@ -370,7 +370,7 @@ export function gateRefusals(a: LaunchArgs, f: LaunchFacts, job: string): Launch
       new LaunchRefusal(
         'dirty',
         'CLAUDE.md, This repository is pushed, always',
-        'this checkout has uncommitted changes: commit and push first (workers install skills from the pushed main)',
+        'worker-skills/ or roles/ has uncommitted changes: commit and push first (a launch installs the skills and binds the roles from this checkout, which must be the pushed main)',
       ),
     )
   else if (!f.checkout.atOriginMain)
