@@ -35,6 +35,7 @@ import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
 import { listen, postMessage, readSlackConfig, rememberThread } from './slack.ts'
+import { ARCHIL_SECRET, archilRefusal, type SecretRequest } from './archil-keys.ts'
 
 const USAGE = `usage: factory <command> [--apply]
 
@@ -119,6 +120,38 @@ const printErr = (l: string): void => console.error(l)
 /** `--apply` taken out of an argv whose other words are positional (texts may start with -). */
 function takeApply(argv: string[]): { apply: boolean; rest: string[] } {
   return { apply: argv.includes('--apply'), rest: argv.filter((a) => a !== '--apply') }
+}
+
+/** Approves the pending Archil key requests of discobox-ai/vm workers. */
+async function approveArchilKeys(
+  dbx: CliDiscobox,
+  print: (l: string) => void,
+  printErr: (l: string) => void,
+): Promise<void> {
+  let requests: SecretRequest[]
+  try {
+    const out = await runOk(['discobox', 'secret', 'request', 'ls', '-o', 'json'], {
+      timeoutMs: 60_000,
+    })
+    requests = (JSON.parse(out) as { secretRequests?: SecretRequest[] }).secretRequests ?? []
+  } catch (e) {
+    printErr(`archil-keys: requests not read: ${(e as Error).message}`)
+    return
+  }
+  const pending = requests.filter((r) => r.status === 'pending')
+  if (pending.length === 0) return
+  const boxes = await dbx.list()
+  for (const r of pending) {
+    if (archilRefusal(r, boxes)) continue
+    try {
+      await runOk(['discobox', 'secret', 'request', 'approve', r.id, '--secret', ARCHIL_SECRET], {
+        timeoutMs: 60_000,
+      })
+      print(`archil-keys: approved ${r.id} for ${r.sandboxId} with ${ARCHIL_SECRET}`)
+    } catch (e) {
+      printErr(`archil-keys: ${r.id} not approved: ${(e as Error).message}`)
+    }
+  }
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -258,6 +291,9 @@ async function main(argv: string[]): Promise<number> {
       // A queue left by a runner that stopped (a pool hold, a restart) drains
       // from here; a runner already going, or a hold, makes this one exit.
       if (values.apply && new LaunchQueue().read().length > 0) startRunner()
+      // A vm worker's Archil key request is approved here (owner, 2026-12-09;
+      // archil-keys.ts); any other request still waits for the owner.
+      if (values.apply) await approveArchilKeys(dbx, print, printErr)
       for (const e of out.errors) console.error(e)
       if (!values.apply && out.actions.length > 0)
         console.error('(dry run: --apply acts on the lines above)')

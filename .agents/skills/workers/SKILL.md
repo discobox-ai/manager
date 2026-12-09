@@ -432,7 +432,16 @@ request when it is appropriate for the box's job: what you would have bound
 at launch, such as an adopted box asking for its job's role (`adopt`).
 Anything wider (another repository, merge, labels, a draft token, any other
 secret) goes to the owner: tell `manager-chat`, which tells them in one
-line what it asked for and why (owner, 2026-11-04). To approve:
+line what it asked for and why (owner, 2026-11-04).
+
+**Archil keys for discobox-ai/vm workers are approved without the owner**
+(owner, 2026-12-09: "can we auto approve archil key requests for workers in
+discobox-ai/vm"). `heartbeat --apply` approves each pending `ARCHIL_API_KEY`
+request whose box is a vm worker, asks only to use it (no delegate part),
+and names only `*.archil.com` hosts. It gives `archil-2`, the manager's
+delegated Archil test account, not the live pool's (`factory/src/archil-keys.ts`).
+Any other Archil request (another repository, a delegate part, another host)
+still goes to the owner. To approve by hand:
 
 ```sh
 discobox secret request ls -o json            # .secretRequests[] with status pending
