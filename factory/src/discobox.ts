@@ -140,7 +140,15 @@ export class CliDiscobox implements Discobox, BoxLauncher {
 
   async start(id: string): Promise<void> {
     await this.guardClosed(id, true)
-    await this.cli(['start', id], 300_000)
+    try {
+      await this.cli(['start', id], 300_000)
+    } catch (e) {
+      // A box whose guest init died starts and stops again for ever; a repair
+      // rebuilds it in place, keeping its workspace (2026-12-09: three boxes
+      // crash-looped so; `discobox admin box repair` fixed one).
+      if (!/guest init is unavailable/i.test((e as Error).message)) throw e
+      await this.cli(['admin', 'box', 'repair', id], 600_000)
+    }
   }
 
   async rm(id: string): Promise<void> {

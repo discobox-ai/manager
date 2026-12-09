@@ -448,6 +448,12 @@ discobox secret request approve <id>
 Workers sleep whenever they wait and power off when they're done (`worker`
 skill, Power). You do the parts they can't:
 
+- **A box that won't stay up** (starting → running → stopped, a wake never
+  lands): look for "sandbox's guest init is unavailable" in the start error.
+  `discobox admin box repair <id>` rebuilds it in place, keeping its
+  workspace, and starts it (2026-12-09). `scripts/factory` starts do this
+  themselves. Retire and relaunch only if a repair doesn't hold.
+
 - **Wake a worker whose CI finished.** On a `pr.checks` completion for a
   draft PR of ours whose box isn't running, start the box and type the
   CI-done nudge: "Manager here: every check on PR <P> has finished. Finish
