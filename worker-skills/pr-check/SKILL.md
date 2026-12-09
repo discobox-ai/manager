@@ -54,7 +54,11 @@ A PR is **ready to check** when, at its current head `<sha>`:
   together) is checked like any implementation PR;
 - every check run on `<sha>` has completed with `success`, `skipped` or
   `neutral`, there is at least one, and every commit status is `success`.
-  Running checks: wait, don't check yet;
+  Running checks: wait, don't check yet. **A repository with no CI** (no
+  `.github/workflows`, so no check runs and no statuses on any commit; owner,
+  2026-12-09, release-validation): zero checks count as ready, and the
+  Process check says `CI: this repository has no checks`. A repository that
+  has workflows but no run on `<sha>` yet: wait;
 - **no merge conflict:** `GET /repos/$REPO/pulls/<P>` has `mergeable` true
   and `mergeable_state` not `dirty` (re-read while `mergeable` is null).
   Behind `main` is fine. A conflict: don't check it; its worker is woken to
@@ -105,7 +109,7 @@ change nothing but the fields):
 - [x] discobox-review: <rounds>, signed off (worker's report)
 - [x] verify: <verdict> — <one line> (worker's report)
 - [x] e2e: screenshot of <CLI | TUI | GUI: what it shows> | no e2e surface: <why>
-- [x] CI: all <n> checks green
+- [x] CI: all <n> checks green   (or, with no workflows: CI: this repository has no checks)
 - [x] Done when: <n>/<n> covered
 - [x] ADR <id>: Accepted | not needed
 
