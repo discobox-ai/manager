@@ -33,6 +33,21 @@ function run(w: World): Action[] {
       const untriaged =
         !i.labels.some((l) => l.startsWith('status/')) && !i.verdict && !i.labels.includes(TRACKING)
       if (!ready && !untriaged) continue
+      // A flake report skips triage: it's filed type/flake, priority/high,
+      // status/ready (gates.md, New issue). One filed with no labels sat
+      // with neither (2026-12-09, #2297): label it, and launch next run.
+      if (!ready && i.title.startsWith('Flaky: ')) {
+        out.push({
+          kind: 'label',
+          rule: RULE,
+          target: { type: 'issue', repo: repo.name, number: i.number },
+          add: ['type/flake', 'priority/high', 'status/ready'],
+          remove: [],
+          why: 'a flake report skips triage',
+          gate: GATES.newIssue,
+        })
+        continue
+      }
       if (boxesForIssue(w, repo.name, i.number).some(isLive)) continue
       const once = `ready:${repo.name}#${i.number}@${bucket}`
       if (w.wakes.has(once) || !mayLaunch(w, i.number)) continue

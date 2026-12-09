@@ -380,3 +380,11 @@ test('ready-launch: a new issue with no status label queues its triage; a tracki
   assert.ok(a?.kind === 'launch')
   assert.deepEqual(a.argv?.slice(-2), ['--issue', '2287'])
 })
+
+test('ready-launch: a Flaky: report with no labels is labelled ready, not triaged (2026-12-09, #2297)', () => {
+  const flake = issue({ number: 2297, title: 'Flaky: TestX on Windows', labels: [] })
+  const [a, ...rest] = readyLaunch.run(world({ repo: { issues: [flake] } }))
+  assert.deepEqual(rest, [])
+  assert.ok(a?.kind === 'label')
+  assert.deepEqual(a.add, ['type/flake', 'priority/high', 'status/ready'])
+})
