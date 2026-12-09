@@ -5,25 +5,52 @@
 // - notify: manager-chat posts each owner move to the channel, as the
 //   factory's Slack app (SLACK_BOT_TOKEN, bound to this box).
 // - listen: a service holds a Socket Mode connection (SLACK_APP_TOKEN) and
-//   appends each mention or DM from the owner to slack-inbox.jsonl, which
-//   manager-chat watches. Anyone else's message is dropped: only the owner's
-//   own words direct the factory (CLAUDE.md).
+//   appends to slack-inbox.jsonl, which manager-chat watches, each message
+//   from a person in slack.json's list: a mention, a DM, or a reply in a
+//   thread the factory is in. Every person is matched by Slack user id,
+//   never by name (owner, 2026-12-09), and each line carries their role:
+//   `owner` and `director` may direct the factory; `reply` people get
+//   answers and change nothing. Anyone else's message is dropped.
 //
-// The channel and the owner's Slack user id live in the state directory
-// (slack.json), not in this public repository.
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+// The channel and the list live in the state directory (slack.json), not
+// in this public repository.
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { stateDir } from './state.ts'
 
-export type SlackConfig = { channel: string; owner: string }
+export type Role = 'owner' | 'director' | 'reply'
+export type Person = { id: string; handle: string; role: Role }
+export type SlackConfig = { channel: string; owner: string; botUser?: string; people: Person[] }
 
 export const SLACK_CONFIG = () => join(stateDir(), 'slack.json')
 export const SLACK_INBOX = () => join(stateDir(), 'slack-inbox.jsonl')
+/** The threads the factory is in: it posted there, or was mentioned there. */
+export const SLACK_THREADS = () => join(stateDir(), 'slack-threads.json')
 
 export function readSlackConfig(path = SLACK_CONFIG()): SlackConfig {
   const c = JSON.parse(readFileSync(path, 'utf8')) as Partial<SlackConfig>
   if (!c.channel || !c.owner) throw new Error(`${path}: needs "channel" and "owner"`)
-  return { channel: c.channel, owner: c.owner }
+  const people = (c.people ?? []).filter((p) => p.id && p.role)
+  // The owner is always in the list, by id, as the owner.
+  if (!people.some((p) => p.id === c.owner))
+    people.unshift({ id: c.owner, handle: '', role: 'owner' })
+  return { channel: c.channel, owner: c.owner, botUser: c.botUser, people }
+}
+
+export function readThreads(path = SLACK_THREADS()): Set<string> {
+  try {
+    return new Set(JSON.parse(readFileSync(path, 'utf8')) as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+/** Remembers a thread the factory is in (the newest 500). */
+export function rememberThread(ts: string, path = SLACK_THREADS()): void {
+  const all = [...readThreads(path)].filter((t) => t !== ts)
+  all.push(ts)
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, `${JSON.stringify(all.slice(-500))}\n`)
 }
 
 type Fetch = typeof fetch
@@ -64,8 +91,12 @@ export async function postMessage(
   return String(j.ts)
 }
 
-/** A message from the owner to the factory, as the inbox keeps it. */
+/** A message to the factory, as the inbox keeps it. */
 export type InboxMessage = {
+  /** Who sent it, by Slack id and the handle on the list, and what they may do. */
+  user: string
+  handle: string
+  role: Role
   channel: string
   ts: string
   /** The thread to answer in: the message's own thread, or the message itself. */
@@ -75,13 +106,15 @@ export type InboxMessage = {
 }
 
 /**
- * Reads one Socket Mode frame: the envelope to acknowledge, and the owner's
- * mention or DM in it, if any. Others' messages, bots' messages, edits and
- * every other event come back without a message.
+ * Reads one Socket Mode frame: the envelope to acknowledge, and the message
+ * in it to keep, if any: a mention, a DM, or a reply in one of `threads`,
+ * from a person on the list. Anyone else's, a bot's, an edit, and every other
+ * event come back without a message.
  */
 export function readFrame(
   raw: string,
-  owner: string,
+  people: Person[],
+  threads: Set<string> = new Set(),
   now = new Date(),
 ): { ack?: string; message?: InboxMessage; reconnect?: boolean } {
   let f: Record<string, unknown>
@@ -98,12 +131,24 @@ export function readFrame(
     unknown
   >
   const kind = e.type
-  const dm = kind === 'message' && e.channel_type === 'im' && !e.subtype && !e.bot_id
-  if (!(kind === 'app_mention' || dm) || e.user !== owner) return { ack }
+  const plain = kind === 'message' && !e.subtype && !e.bot_id
+  const dm = plain && e.channel_type === 'im'
+  const inThread =
+    plain &&
+    (e.channel_type === 'channel' || e.channel_type === 'group') &&
+    typeof e.thread_ts === 'string' &&
+    threads.has(e.thread_ts)
+  if (!(kind === 'app_mention' || dm || inThread)) return { ack }
+  // By Slack id only: a display name or handle can be anyone's.
+  const who = people.find((p) => p.id === e.user)
+  if (!who) return { ack }
   const ts = String(e.ts ?? '')
   return {
     ack,
     message: {
+      user: who.id,
+      handle: who.handle,
+      role: who.role,
       channel: String(e.channel ?? ''),
       ts,
       thread: String(e.thread_ts ?? ts),
@@ -130,10 +175,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
  */
 export async function listen(
   appToken: string,
-  owner: string,
+  people: () => Person[],
   log: (l: string) => void,
 ): Promise<never> {
   let backoff = 1000
+  // A mention in a thread the factory is in arrives twice (app_mention and
+  // message): keep it once.
+  const seen: string[] = []
   for (;;) {
     try {
       const { url } = (await slackCall('apps.connections.open', appToken, {})) as {
@@ -146,9 +194,12 @@ export async function listen(
           log('connected')
         }
         ws.onmessage = (ev) => {
-          const r = readFrame(String(ev.data), owner)
+          const r = readFrame(String(ev.data), people(), readThreads())
           if (r.ack) ws.send(JSON.stringify({ envelope_id: r.ack }))
-          if (r.message) {
+          if (r.message && !seen.includes(r.message.ts)) {
+            seen.push(r.message.ts)
+            if (seen.length > 200) seen.shift()
+            rememberThread(r.message.thread)
             appendInbox(r.message)
             log(`kept ${r.message.channel}/${r.message.ts}`)
           }

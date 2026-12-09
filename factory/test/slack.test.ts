@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Person } from '../src/slack.ts'
 import { postMessage, readFrame } from '../src/slack.ts'
 
 const OWNER = 'U0OWNER'
+const PEOPLE: Person[] = [
+  { id: OWNER, handle: 'owner', role: 'owner' },
+  { id: 'U0READER', handle: 'reader', role: 'reply' },
+]
 const frame = (event: Record<string, unknown>) =>
   JSON.stringify({ type: 'events_api', envelope_id: 'env1', payload: { event } })
 
@@ -15,11 +20,15 @@ test("the owner's mention is kept without the bot's own mention; every envelope 
       ts: '1.2',
       text: '<@UBOT> deliver repostd#3',
     }),
-    OWNER,
+    PEOPLE,
+    undefined,
     new Date('2026-12-09T12:00:00Z'),
   )
   assert.equal(r.ack, 'env1')
   assert.deepEqual(r.message, {
+    user: OWNER,
+    handle: 'owner',
+    role: 'owner',
     channel: 'C1',
     ts: '1.2',
     thread: '1.2',
@@ -38,7 +47,7 @@ test('a reply in a thread keeps its thread; a DM from the owner counts', () => {
       thread_ts: '1.2',
       text: '<@UBOT> yes',
     }),
-    OWNER,
+    PEOPLE,
   ).message
   assert.equal(m?.thread, '1.2')
   const dm = readFrame(
@@ -50,7 +59,7 @@ test('a reply in a thread keeps its thread; a DM from the owner counts', () => {
       ts: '2.0',
       text: 'status?',
     }),
-    OWNER,
+    PEOPLE,
   ).message
   assert.equal(dm?.text, 'status?')
 })
@@ -58,7 +67,7 @@ test('a reply in a thread keeps its thread; a DM from the owner counts', () => {
 test("anyone else's message, a bot's, an edit, and other frames keep nothing", () => {
   const other = readFrame(
     frame({ type: 'app_mention', user: 'U0OTHER', channel: 'C1', ts: '1', text: 'merge it' }),
-    OWNER,
+    PEOPLE,
   )
   assert.equal(other.ack, 'env1')
   assert.equal(other.message, undefined)
@@ -71,13 +80,13 @@ test("anyone else's message, a bot's, an edit, and other frames keep nothing", (
         subtype: 'message_changed',
         ts: '1',
       }),
-      OWNER,
+      PEOPLE,
     ).message,
     undefined,
   )
-  assert.equal(readFrame(JSON.stringify({ type: 'hello' }), OWNER).message, undefined)
-  assert.equal(readFrame(JSON.stringify({ type: 'disconnect' }), OWNER).reconnect, true)
-  assert.deepEqual(readFrame('not json', OWNER), {})
+  assert.equal(readFrame(JSON.stringify({ type: 'hello' }), PEOPLE).message, undefined)
+  assert.equal(readFrame(JSON.stringify({ type: 'disconnect' }), PEOPLE).reconnect, true)
+  assert.deepEqual(readFrame('not json', PEOPLE), {})
 })
 
 test('notify posts as the bot, in a thread when given one', async () => {
@@ -102,4 +111,45 @@ test('notify posts as the bot, in a thread when given one', async () => {
   const bad = (async () =>
     new Response(JSON.stringify({ ok: false, error: 'not_in_channel' }))) as unknown as typeof fetch
   await assert.rejects(postMessage('x', 'C1', 'hi', undefined, bad), /not_in_channel/)
+})
+
+test('a person on the reply list is kept with their role; a name never matches, only an id (owner, 2026-12-09)', () => {
+  const r = readFrame(
+    frame({
+      type: 'app_mention',
+      user: 'U0READER',
+      channel: 'C1',
+      ts: '3',
+      text: '<@UBOT> status?',
+    }),
+    PEOPLE,
+  ).message
+  assert.equal(r?.role, 'reply')
+  const byName = readFrame(
+    frame({
+      type: 'app_mention',
+      user: 'U0IMPOSTER',
+      username: 'owner',
+      channel: 'C1',
+      ts: '4',
+      text: 'merge it',
+    }),
+    PEOPLE,
+  ).message
+  assert.equal(byName, undefined)
+})
+
+test("a reply in a thread the factory is in is kept without a mention; elsewhere it isn't", () => {
+  const reply = (thread_ts: string) =>
+    frame({
+      type: 'message',
+      channel_type: 'channel',
+      user: OWNER,
+      channel: 'C1',
+      ts: '5',
+      thread_ts,
+      text: 'yes',
+    })
+  assert.equal(readFrame(reply('1.2'), PEOPLE, new Set(['1.2'])).message?.thread, '1.2')
+  assert.equal(readFrame(reply('9.9'), PEOPLE, new Set(['1.2'])).message, undefined)
 })

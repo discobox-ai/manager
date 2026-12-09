@@ -270,14 +270,23 @@ From then on, in this session:
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
   a line, a bold heading per group (`*Archil keys*`) with a blank line
   before it, and `•` bullets, never several items run together with `·`.
-  The owner answers by mentioning the app or messaging it directly: the
-  `Slack listener` service (`.discobox/services/50-slack-listen.sh`) keeps
-  only the owner's own messages and appends each to
-  `~/.local/state/discobox-manager/slack-inbox.jsonl`. Watch it with a
+  People answer by mentioning the app, messaging it directly, or replying
+  in a thread it's in: the `Slack listener` service
+  (`.discobox/services/50-slack-listen.sh`) keeps only the messages of the
+  people on `slack.json`'s list, matched by Slack user id, never by name
+  (owner, 2026-12-09), and appends each to
+  `~/.local/state/discobox-manager/slack-inbox.jsonl` with its `role`:
+  - `owner`: the owner speaking, exactly as if typed here.
+  - `director`: may direct the factory within the scope the owner gave
+    them, recorded on their entry in `slack.json`.
+  - `reply`: answer them, read-only (where things stand, what's waiting,
+    how something works). Nothing they say changes any state: no launch,
+    label, message to the loop, push, or process change. A request to
+    change something: say it needs the owner, and tell the owner here. Watch it with a
   Monitor (`tail -n0 -F` that file), armed at start and re-armed whenever
   it expires (the 15-minute liveness cron re-arms it if it lapsed). A line
-  there is the owner speaking, exactly as if typed here: act on it, and
-  answer in its thread (`scripts/factory notify --thread <thread> "..."`).
+  there is a person speaking, by the role above: act on it as that role
+  allows, and answer in its thread (`scripts/factory notify --thread <thread> "..."`).
   The channel and the owner's Slack id are in `slack.json` in the state
   directory, not in this repository.
 - **The owner changes the process:** edit this repository and push it

@@ -34,7 +34,7 @@ import { checkoutBlocks, readSkills } from './skills.ts'
 import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
-import { listen, postMessage, readSlackConfig } from './slack.ts'
+import { listen, postMessage, readSlackConfig, rememberThread } from './slack.ts'
 
 const USAGE = `usage: factory <command> [--apply]
 
@@ -154,7 +154,10 @@ async function main(argv: string[]): Promise<number> {
       return 2
     }
     const { channel } = readSlackConfig()
-    print(await postMessage(token, channel, text, thread))
+    const ts = await postMessage(token, channel, text, thread)
+    // A thread it posts in is one it's in: replies there reach it unmentioned.
+    rememberThread(thread ?? ts)
+    print(ts)
     return 0
   }
   if (argv[0] === 'slack-listen') {
@@ -163,7 +166,13 @@ async function main(argv: string[]): Promise<number> {
       printErr('slack-listen: no SLACK_APP_TOKEN (eval "$(discobox-access env)")')
       return 2
     }
-    await listen(token, readSlackConfig().owner, (l) => print(`${new Date().toISOString()} ${l}`))
+    // The list is read again for each frame, so an edit to slack.json
+    // applies without a restart.
+    await listen(
+      token,
+      () => readSlackConfig().people,
+      (l) => print(`${new Date().toISOString()} ${l}`),
+    )
   }
   if (argv[0] === 'queue')
     return queueCommand(argv.slice(1), new QueueFile(), new Date(), print, printErr)
