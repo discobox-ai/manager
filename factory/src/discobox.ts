@@ -287,6 +287,15 @@ export function screenState(screen: string): ScreenState {
   return 'unknown'
 }
 
+/**
+ * A notice the harness shows on resume that asks nothing of the job, and
+ * that Escape dismisses, keeping the current setting (2026-12-09: Claude
+ * Code's "Autocompact now defaults to 400k tokens" picker, with no
+ * countdown, held resumed workers until someone pressed Esc).
+ */
+const DISMISSABLE = [/Autocompact now defaults to/i]
+export const dismissable = (screen: string): boolean => DISMISSABLE.some((re) => re.test(screen))
+
 /** A harness prompt waiting for input, and no dialog, at the bottom of a screen. */
 export const atPrompt = (screen: string): boolean => screenState(screen) === 'prompt'
 
@@ -314,6 +323,7 @@ export async function wake(
   }
   let ready = false
   let restarted = false
+  let escapes = 0
   for (let i = 0; i < timing.tries && !ready; i++) {
     await sleep(timing.pollMs)
     let gone = false
@@ -332,6 +342,11 @@ export async function wake(
     }
     if (state === 'shell')
       throw new Error(`${id}: still a bare shell after a restart; nothing typed`)
+    if (state === 'dialog' && dismissable(text) && escapes < 3) {
+      escapes++
+      await d.sendKey(id, 'Escape')
+      continue
+    }
     if (state === 'dialog')
       throw new DialogOpenError(
         `${id}: a dialog is open at the bottom of its screen; typing would answer it, so nothing was typed (workers, Type into a worker)`,

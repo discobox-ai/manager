@@ -106,6 +106,27 @@ test('wake into a dialog types nothing and says why', async () => {
   assert.deepEqual(d.calls, [['start', 'sbx_x']])
 })
 
+test("wake dismisses Claude Code's autocompact notice with Escape, then types (2026-12-09)", async () => {
+  const picker = [
+    ' Autocompact now defaults to 400k tokens',
+    '',
+    ' ❯ 1. Apply',
+    '   2. Apply (Opus only)',
+    '   3. Keep 1M',
+    '',
+    ' Enter to confirm · Esc to cancel',
+  ].join('\n')
+  const d = new FakeDiscobox([], picker)
+  d.afterEscape = '❯ '
+  await wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 })
+  assert.deepEqual(d.calls, [
+    ['start', 'sbx_x'],
+    ['sendKey', 'sbx_x', 'Escape'],
+    ['send', 'sbx_x', 'carry on'],
+    ['sendKey', 'sbx_x', 'Enter'],
+  ])
+})
+
 test('wake with no prompt types nothing and fails loudly', async () => {
   const d = new FakeDiscobox([], screen('booting'))
   await assert.rejects(wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 2 }), /no harness prompt/)

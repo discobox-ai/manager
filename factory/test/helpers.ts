@@ -210,8 +210,11 @@ export class FakeDiscobox implements Discobox {
     this.calls.push(['send', id, text])
     return Promise.resolve()
   }
+  /** The screen after Escape, when it changes. */
+  afterEscape: string | undefined
   sendKey(id: string, key: string) {
     this.calls.push(['sendKey', id, key])
+    if (key === 'Escape' && this.afterEscape !== undefined) this.screenText = this.afterEscape
     return Promise.resolve()
   }
   /** The screen after a restart, when it changes. */
