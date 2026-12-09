@@ -269,7 +269,8 @@ From then on, in this session:
 - **Main red, always** (owner, 2026-12-09: "why didn't you tell me main
   was red, that seems like an important thing to tell someone earlier"):
   when a watched repository's default branch goes red, tell the owner at
-  once, here and in Slack, in one line: the repository, the commit, the
+  once, here and in the owner's channel (`scripts/factory notify`, never a
+  DM or another channel's thread), in one line: the repository, the commit, the
   failing check, the cause if known (a flake, filed as #N), and what's being
   done. Do it even when a worker is already on it, and say when it's green
   again. A red main blocks releases and every PR's merge.
@@ -281,7 +282,11 @@ From then on, in this session:
   "$(discobox-access env)"`; it posts as the factory's Slack app, from
   `SLACK_BOT_TOKEN`). Same rules as here: box, issue and topic for a box's
   question; your own questions in full; nothing from a private repository
-  beyond what you'd say here. Status chatter stays here. Format for
+  beyond what you'd say here. Status chatter stays here. Notices go to
+  the owner's channel (`slack.json`'s `channel`, `notify` with no
+  `--channel`), never to the owner directly (owner, 2026-12-09: "in
+  #factory-notifications, not to me directly please"); only an answer to
+  someone's message goes where they wrote it. Format for
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
   a line, a bold heading per group (`*Archil keys*`) with a blank line
   before it, and `•` bullets, never several items run together with `·`.
