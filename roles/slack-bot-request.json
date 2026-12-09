@@ -1,7 +1,13 @@
 {
   "name": "slack-factory-bot",
   "envVar": "SLACK_BOT_TOKEN",
-  "policies": [{ "file": "roles/slack-factory-bot.json", "args": {} }],
-  "justification": "Post the owner's moves to their Slack channel and answer the people on the factory's list, as the factory's Slack app (start §5, Slack). Standing access: no expiry.",
-  "wait": true
+  "policies": [
+    {
+      "file": "roles/slack-factory-bot.json",
+      "args": {}
+    }
+  ],
+  "justification": "Post the owner's moves to their Slack channel and answer the people on the factory's list, as the factory's Slack app (start §5, Slack). 30 days, like the GitHub grant: it is the factory's standing access.",
+  "wait": true,
+  "grantTTLSeconds": 2592000
 }

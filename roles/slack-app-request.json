@@ -1,7 +1,13 @@
 {
   "name": "slack-factory-app",
   "envVar": "SLACK_APP_TOKEN",
-  "policies": [{ "file": "roles/slack-factory-app.json", "args": {} }],
-  "justification": "Hold the Slack listener's Socket Mode connection, so a message from the owner or a person on the factory's list reaches manager-chat at once (start §5, Slack). Standing access: no expiry.",
-  "wait": true
+  "policies": [
+    {
+      "file": "roles/slack-factory-app.json",
+      "args": {}
+    }
+  ],
+  "justification": "Hold the Slack listener's Socket Mode connection, so a message from the owner or a person on the factory's list reaches manager-chat at once (start §5, Slack). 30 days, like the GitHub grant: it is the factory's standing access.",
+  "wait": true,
+  "grantTTLSeconds": 2592000
 }
