@@ -3,7 +3,10 @@ import { unsafeHTML } from 'remix/component'
 
 import {
   fileAnchor,
+  mergeScoreOf,
   orderedFiles,
+  reviewGuideOf,
+  suggestedFiles,
   prHref,
   prKey,
   reportVersion,
@@ -25,9 +28,38 @@ const LABEL: Record<string, string> = {
 export function DiffPage(handle: Handle<{ report: Report }>) {
   return () => {
     const r = handle.props.report
-    const files = orderedFiles(r)
+    const all = orderedFiles(r)
+    // The PR review's suggested files lead, in its order; the ones it says
+    // need no look are dimmed (worker-skills/pr-review §7).
+    const ms = mergeScoreOf(r)
+    const guide = ms
+      ? reviewGuideOf(
+          ms,
+          all.map((f) => f.path),
+        )
+      : null
+    const look = guide ? suggestedFiles(guide) : []
+    const skip = new Set(guide?.skip ?? [])
+    const files = [
+      ...look.flatMap((p) => all.filter((f) => f.path === p)),
+      ...all.filter((f) => !look.includes(f.path)),
+    ]
     const groupOf = (f: FileEntry) =>
-      f.bucket === 'code' ? (f.role === 'mechanical' ? 'mechanical' : 'code') : LABEL[f.bucket]
+      look.includes(f.path)
+        ? 'suggested for review'
+        : f.bucket === 'code'
+          ? f.role === 'mechanical'
+            ? 'mechanical'
+            : 'code'
+          : LABEL[f.bucket]
+    const cls = (f: FileEntry) =>
+      [
+        f.role === 'mechanical' ? 'mech' : '',
+        look.includes(f.path) ? 'sug' : '',
+        skip.has(f.path) ? 'skip' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
     return (
       <Shell
         title={`Diff · ${'#' + r.number}`}
@@ -45,7 +77,7 @@ export function DiffPage(handle: Handle<{ report: Report }>) {
                 {i === 0 || groupOf(files[i - 1]) !== groupOf(f) ? (
                   <div class="dgrp">{groupOf(f)}</div>
                 ) : null}
-                <a href={`#${fileAnchor(f.path)}`} class={f.role === 'mechanical' ? 'mech' : ''}>
+                <a href={`#${fileAnchor(f.path)}`} class={cls(f)}>
                   {f.path.split('/').pop()}
                   <span class="n">
                     <span class="plus">+{f.additions}</span>{' '}

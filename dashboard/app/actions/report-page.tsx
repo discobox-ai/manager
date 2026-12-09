@@ -21,6 +21,8 @@ import {
   type TimelineEvent,
   listVersion,
   mergeScoreOf,
+  reviewGuideOf,
+  suggestedFiles,
   prHref,
   prKey,
   readiness,
@@ -483,6 +485,7 @@ export function ReportPage(
               </>
             ) : null}
             <MergeScoreBox r={r} />
+            <SuggestedReview r={r} />
             {!a.pending && handle.props.failed ? (
               <div class="pending small failed">
                 Updating the summary failed: {handle.props.failed}
@@ -1455,6 +1458,74 @@ function MergeScoreBox(handle: Handle<{ r: Report }>) {
           </span>
         </div>
         <div class="md cmd ms-b" innerHTML={unsafeHTML(html)} />
+      </section>
+    )
+  }
+}
+
+// What the PR review suggests the owner look at, from its Merge score
+// comment (worker-skills/pr-review §7): the guide's questions with their
+// files, the files its draft findings are on, and the files it says need no
+// review. Each file goes to its place in the full diff.
+function SuggestedReview(handle: Handle<{ r: Report }>) {
+  return () => {
+    const r = handle.props.r
+    const ms = mergeScoreOf(r)
+    if (!ms) return null
+    const g = reviewGuideOf(
+      ms,
+      r.files.map((f) => f.path),
+    )
+    if (!g) return null
+    const stale = ms.sha !== r.headSha
+    const link = (p: string) => (
+      <a href={`${prHref(r)}/diff#${fileAnchor(p)}`}>
+        <code>{p}</code>
+      </a>
+    )
+    const md = (t: string) => renderMarkdown(t, { repo: r.repo, sha: r.headSha })
+    const look = suggestedFiles(g)
+    return (
+      <section class={`sugg${stale ? ' stale' : ''}`}>
+        <h3>
+          Suggested for your review
+          <span class="sg-meta">
+            {look.length} of {r.files.length} files
+            {stale ? <em> · from an older head ({ms.sha.slice(0, 7)})</em> : null}
+          </span>
+        </h3>
+        {g.guide.length ? (
+          <ol class="sg-guide">
+            {g.guide.map((e) => (
+              <li>
+                {e.paths.length ? <div class="sg-files">{e.paths.map(link)}</div> : null}
+                <div class="md cmd" innerHTML={unsafeHTML(md(e.text))} />
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="sg-none">Nothing needs your judgement beyond the findings below.</p>
+        )}
+        {g.findings.length ? (
+          <details class="sg-find">
+            <summary>
+              {g.findings.length} draft finding{g.findings.length === 1 ? '' : 's'} (required
+              changes)
+            </summary>
+            {g.findings.map((f) => (
+              <div class="sg-f">
+                <b>{f.id}</b> {f.paths.map(link)}
+                <div class="md cmd" innerHTML={unsafeHTML(md(f.text))} />
+              </div>
+            ))}
+          </details>
+        ) : null}
+        {g.skip.length ? (
+          <details class="sg-skip">
+            <summary>{g.skip.length} files the review says need no look</summary>
+            <div class="sg-files">{g.skip.map(link)}</div>
+          </details>
+        ) : null}
       </section>
     )
   }

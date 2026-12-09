@@ -392,6 +392,79 @@ export function mergeScoreOf(r: Report): MergeScore | null {
   }
 }
 
+// What a pr-review box suggested the owner look at (worker-skills/pr-review
+// §7): its "Your review guide" entries, its draft findings and the files it
+// says need no review, each tied to the PR's changed files. Read from the
+// Merge score comment's body; null when it has none of these sections (an
+// older merge-score comment).
+export interface ReviewGuide {
+  guide: { n: number; paths: string[]; text: string }[]
+  findings: { id: string; paths: string[]; text: string }[]
+  skip: string[]
+}
+export function reviewGuideOf(ms: MergeScore, changed: string[]): ReviewGuide | null {
+  const known = new Set(changed)
+  // `path`, `path:12` or `path:12-20`, kept when it names a changed file.
+  const pathsIn = (text: string) => {
+    const out: string[] = []
+    for (const m of text.matchAll(/`([^`\s]+?)(?::\d+(?:-\d+)?)?`/g)) {
+      let p: string | undefined = m[1]
+      // A long path shortened with "…" (`docs/adr/26-11-24-684-…md`): the one
+      // changed file it can only mean.
+      if (!known.has(p) && p.includes('…')) {
+        const [head, tail] = p.split('…', 2) as [string, string]
+        const hits = changed.filter((c) => c.startsWith(head) && c.endsWith(tail))
+        p = hits.length === 1 ? hits[0] : undefined
+      }
+      if (p && known.has(p) && !out.includes(p)) out.push(p)
+    }
+    return out
+  }
+  // The body split at its bold section headers: **Header** or **Header:**.
+  const sections = new Map<string, string>()
+  let name = ''
+  for (const line of ms.body.split('\n')) {
+    const h = /^\*\*([^*]+?):?\*\*:?(.*)$/.exec(line.trim())
+    if (h) {
+      name = h[1]
+        .replace(/\s*\(.*\)\s*$/, '')
+        .trim()
+        .toLowerCase()
+      sections.set(name, h[2].trim() ? h[2].trim() + '\n' : '')
+      continue
+    }
+    if (name) sections.set(name, (sections.get(name) ?? '') + line + '\n')
+  }
+  // Top-level items: a line starting "1." or "- ", with the lines under it.
+  const items = (text = '') => {
+    const out: string[] = []
+    for (const line of text.split('\n')) {
+      if (/^(\d+\.|-)\s/.test(line)) out.push(line.replace(/^(\d+\.|-)\s+/, ''))
+      else if (out.length && /^\s+\S/.test(line)) out[out.length - 1] += '\n' + line.trim()
+    }
+    return out
+  }
+  const guide = items(sections.get('your review guide')).map((text, i) => ({
+    n: i + 1,
+    paths: pathsIn(text),
+    text,
+  }))
+  const findings = items(sections.get('draft findings')).flatMap((text) => {
+    const id = /^\*\*(F\d+)\*\*/.exec(text)?.[1]
+    return id ? [{ id, paths: pathsIn(text), text: text.replace(/^\*\*F\d+\*\*\s*/, '') }] : []
+  })
+  const skip = pathsIn(sections.get('not for your review') ?? '').filter(
+    (p) => !guide.some((g) => g.paths.includes(p)) && !findings.some((f) => f.paths.includes(p)),
+  )
+  if (!guide.length && !findings.length && !skip.length) return null
+  return { guide, findings, skip }
+}
+
+/** The files the review suggests looking at: guide entries and findings, in their order. */
+export const suggestedFiles = (g: ReviewGuide): string[] => [
+  ...new Set([...g.guide.flatMap((e) => e.paths), ...g.findings.flatMap((f) => f.paths)]),
+]
+
 // An approval made from this page, recorded the moment GitHub accepted it,
 // until a collect shows it in GitHub's data (or 15 minutes pass).
 const approvedNow: Map<string, { login: string; at: number }> = new Map()

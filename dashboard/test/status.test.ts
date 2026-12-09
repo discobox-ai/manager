@@ -6,6 +6,8 @@ import {
   isAnswered,
   mergeBotHold,
   mergeScoreOf,
+  reviewGuideOf,
+  suggestedFiles,
   type ConversationItem,
   priorityRank,
   readiness,
@@ -280,5 +282,69 @@ describe('mergeScoreOf', () => {
   })
   it('ignores a look-alike from anyone else', () => {
     assert.equal(mergeScoreOf(report({ conversation: [score('stranger')] })), null)
+  })
+})
+
+describe('reviewGuideOf', () => {
+  const body = [
+    "**Merge score** at `abc1234`: **59/100 · Don't merge as is** (concern: robustness)",
+    '',
+    'Why.',
+    '',
+    '**Your review guide** (2 entries)',
+    '1. `src/a.go` new 10–20, `Start`: is this right?',
+    '   it also touches `src/b.go`.',
+    '2. ADR `docs/adr/26-12-08-451-a-long-name.md` and `docs/adr/26-12-08-451-…md`: keep the deadline?',
+    '',
+    '**Draft findings:** 1, unpublished.',
+    '',
+    '- **F1** `src/a.go` new 169',
+    '  - **The problem:** it leaks.',
+    '',
+    '**Not for your review:**',
+    '- `docs/README.md`: index row.',
+    '- `src/a.go`, `src/c_test.go`: mechanical.',
+  ].join('\n')
+  const files = [
+    'src/a.go',
+    'src/b.go',
+    'src/c_test.go',
+    'docs/README.md',
+    'docs/adr/26-12-08-451-a-long-name.md',
+  ]
+  const ms = (b: string) =>
+    mergeScoreOf(
+      report({
+        conversation: [
+          { kind: 'comment', author: BOT, createdAt: '2026-12-09T00:00:00Z', body: b },
+        ],
+      }),
+    )!
+  it('reads the guide, the findings and the files to skip, tied to changed files', () => {
+    const g = reviewGuideOf(ms(body), files)!
+    assert.deepEqual(
+      g.guide.map((e) => e.paths),
+      [['src/a.go', 'src/b.go'], ['docs/adr/26-12-08-451-a-long-name.md']],
+    )
+    assert.deepEqual(
+      g.findings.map((f) => [f.id, f.paths]),
+      [['F1', ['src/a.go']]],
+    )
+    // a file the guide names is never also "skip"
+    assert.deepEqual(g.skip, ['docs/README.md', 'src/c_test.go'])
+    assert.deepEqual(suggestedFiles(g), [
+      'src/a.go',
+      'src/b.go',
+      'docs/adr/26-12-08-451-a-long-name.md',
+    ])
+  })
+  it('is null for an older merge score with none of these sections', () => {
+    assert.equal(
+      reviewGuideOf(
+        ms('**Merge score** at `abc1234`: **98/100 · merge** (concern: none)\n\nFine.'),
+        files,
+      ),
+      null,
+    )
   })
 })

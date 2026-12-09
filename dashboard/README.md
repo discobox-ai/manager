@@ -17,6 +17,10 @@ forwards.
   (`status/waiting-external`), approved. Within a group: merge score, then
   priority label, then newest. "Mine only" narrows both to what is assigned to
   the signed-in user.
+- **What the PR review suggests**: when a `pr-review` box has reviewed the
+  PR, a section under its Merge score lists the review guide's questions
+  with their files, the draft findings and the files it says need no look.
+  The diff page leads with the suggested files and dims the skippable ones.
 - **A PR report**: a typed summary (fix: broken/fix, feat: before/now, ADR:
   question/decision, …), a background paragraph, the merge score, the linked
   issue and the PR as cards with their timeline, and the diff as a drill-down:
