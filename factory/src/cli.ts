@@ -34,12 +34,19 @@ import { checkoutBlocks, readSkills } from './skills.ts'
 import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
+import { listen, postMessage, readSlackConfig } from './slack.ts'
 
 const USAGE = `usage: factory <command> [--apply]
 
   heartbeat [--apply] [--only <rule>[,<rule>]]
       every heartbeat rule over one read of the boxes and GitHub; a dry run
       unless --apply. Rules: ${RULES.map((r) => r.name).join(', ')}
+  notify [--thread TS] <text>
+      post to the owner's Slack channel (slack.json in the state directory)
+      as the factory's app; prints the message's ts.
+  slack-listen
+      hold the Slack Socket Mode connection and append the owner's mentions
+      and DMs to slack-inbox.jsonl (run by .discobox/services/50-slack-listen.sh).
   alive
       whether the loop is alive: a full heartbeat in the last 30 minutes,
       and no flag unhandled for 2 hours. Exits 1 with one line each if not.
@@ -130,6 +137,33 @@ async function main(argv: string[]): Promise<number> {
           : undefined,
     )
     return 0
+  }
+  if (argv[0] === 'notify') {
+    // factory notify [--thread TS] <text...>: one post to the owner's channel.
+    const rest = argv.slice(1)
+    const ti = rest.indexOf('--thread')
+    const thread = ti >= 0 ? rest.splice(ti, 2)[1] : undefined
+    const text = rest.join(' ').trim()
+    const token = process.env.SLACK_BOT_TOKEN
+    if (!text || !token) {
+      printErr(
+        !token
+          ? 'notify: no SLACK_BOT_TOKEN (eval "$(discobox-access env)")'
+          : 'usage: factory notify [--thread TS] <text>',
+      )
+      return 2
+    }
+    const { channel } = readSlackConfig()
+    print(await postMessage(token, channel, text, thread))
+    return 0
+  }
+  if (argv[0] === 'slack-listen') {
+    const token = process.env.SLACK_APP_TOKEN
+    if (!token) {
+      printErr('slack-listen: no SLACK_APP_TOKEN (eval "$(discobox-access env)")')
+      return 2
+    }
+    await listen(token, readSlackConfig().owner, (l) => print(`${new Date().toISOString()} ${l}`))
   }
   if (argv[0] === 'queue')
     return queueCommand(argv.slice(1), new QueueFile(), new Date(), print, printErr)

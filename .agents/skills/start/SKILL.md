@@ -258,6 +258,25 @@ From then on, in this session:
   first (owner, 2026-11-07). Before
   asking the owner anything about an issue, read its comments: they often
   answered there already (2026-11-09).
+- **Slack** (owner, 2026-12-09: "send a message to a Slack channel when
+  user interaction is needed", "notified immediately when someone
+  @-messages you"). Every line you give the owner for a new move, a box
+  waiting on them, a credential, or a question of yours also goes to their
+  channel: `scripts/factory notify "<the same line>"` (after `eval
+  "$(discobox-access env)"`; it posts as the factory's Slack app, from
+  `SLACK_BOT_TOKEN`). Same rules as here: box, issue and topic for a box's
+  question; your own questions in full; nothing from a private repository
+  beyond what you'd say here. Status chatter stays here.
+  The owner answers by mentioning the app or messaging it directly: the
+  `Slack listener` service (`.discobox/services/50-slack-listen.sh`) keeps
+  only the owner's own messages and appends each to
+  `~/.local/state/discobox-manager/slack-inbox.jsonl`. Watch it with a
+  Monitor (`tail -n0 -F` that file), armed at start and re-armed whenever
+  it expires (the 15-minute liveness cron re-arms it if it lapsed). A line
+  there is the owner speaking, exactly as if typed here: act on it, and
+  answer in its thread (`scripts/factory notify --thread <thread> "..."`).
+  The channel and the owner's Slack id are in `slack.json` in the state
+  directory, not in this repository.
 - **The owner changes the process:** edit this repository and push it
   (`github` skill, Pushing to discobox-ai/manager), then tell the loop what
   changed, so it reloads the skill (and restart it, §4, if `start-loop`
