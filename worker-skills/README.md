@@ -39,7 +39,7 @@ and skills (`verify-recipes`; `discobox-review` is in every box).
 | Process check | `pr-check` | Long-lived, one per repository: posts the Process check (or what's missing) on each bot PR once it's green with no conflict; never merges or labels |
 | PR review | `pr-review` | One box each time a PR is labelled `status/in-review`: reviews it as a second reader, rates its mergeability out of 100, leaves draft findings in tuicr in the box, posts a Merge score comment with a short review guide, and powers off; never merges, pushes or labels |
 | Norm | `norm` | Long-lived: each hour, draft tweets in Norm's voice from the manager's snapshot of the factory's hour; posts its pick and answers mentions as @ibuildthebot, within its skill's limits |
-| Community review | `community-review` | A safety read of a community PR's diff, then, once the owner approved its CI and it's green, a technical review posted for its author, ending in a recommendation; never merges, pushes or approves CI |
+| Community review | `community-review` | A safety read of each head of a community PR, then, if safe, a technical review posted for its author (or a takeover brief), ending in a recommendation; never merges or pushes, and its CI plays no part |
 | Release validation | `validate-release` | One verdict comment on the release's tracking issue, from a fresh install or an upgrade in an empty box |
 | Main install | `validate-main-install` | The newest `main` build installs and starts on a clean user, or a discobox issue says it doesn't |
 | Merge gate | `merge-gate` | Long-lived: with the owner's credential, rebase-merges a bot PR that passes every gate, and labels it `auto-merged` |

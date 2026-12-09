@@ -13,7 +13,7 @@ const acts = (w: Parameters<typeof ownerAttention.run>[0]) =>
     .run(w)
     .map((a) => (a.kind === 'assign' ? `${a.on ? '+' : '-'}${a.target.number}` : a.kind))
 
-test('anything waiting on the owner is assigned to them: review, input, decision, CI approval', () => {
+test('anything waiting on the owner is assigned to them: review, input, decision; not the retired CI approval', () => {
   const w = world({
     repo: {
       prs: [
@@ -27,7 +27,7 @@ test('anything waiting on the owner is assigned to them: review, input, decision
       ],
     },
   })
-  assert.deepEqual(acts(w), ['+10', '+11', '+1', '+2'])
+  assert.deepEqual(acts(w), ['+10', '+1', '+2'])
 })
 
 test('the owner comes off what no longer waits on them; already right, nothing', () => {

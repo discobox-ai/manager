@@ -8,7 +8,6 @@
 //                          ADR and code together)
 //   status/needs-input     a worker's question, answered in its box
 //   status/needs-decision  a decision the issue states
-//   needs-ci-approval      a community PR's workflow run to approve
 //
 // and takes the owner off when none applies any more (merged, answered,
 // decided). Only the owner is ever assigned or unassigned; anyone else
@@ -28,7 +27,6 @@ export const ATTENTION = [
   'status/in-review',
   'status/needs-input',
   'status/needs-decision',
-  'needs-ci-approval',
 ] as const
 
 export const needsOwner = (labels: string[]): string | undefined =>

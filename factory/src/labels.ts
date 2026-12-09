@@ -50,11 +50,6 @@ export const LABELS: readonly LabelSpec[] = [
     description: 'A PR from outside the team, in the community review lane',
   },
   {
-    name: 'needs-ci-approval',
-    color: 'fbca04',
-    description: 'Community PR: its workflow run waits on the owner to Approve and run',
-  },
-  {
     name: 'no-automerge',
     color: 'b60205',
     description: 'The merge gate leaves this PR alone: the owner reviews and merges it',

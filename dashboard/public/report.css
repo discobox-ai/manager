@@ -2734,9 +2734,6 @@ details.igrp[data-k='grp:index:external'] tr {
 .mine-on .not-mine {
   display: none !important;
 }
-.nd-ci {
-  color: var(--accent);
-}
 .nd-held,
 .stg.held {
   color: var(--chg);

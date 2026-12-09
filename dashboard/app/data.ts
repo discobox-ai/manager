@@ -599,10 +599,6 @@ export const prExternallyBlocked = (r: Report) =>
 export const issueExternallyBlocked = (i: WaitingIssue) =>
   i.labels.some((l) => l.name === WAITING_EXTERNAL)
 
-// A PR whose CI needs a maintainer to approve the run (needs-ci-approval).
-export const NEEDS_CI_APPROVAL = 'needs-ci-approval'
-export const needsCiApproval = (r: Report) => (r.status?.labels ?? []).includes(NEEDS_CI_APPROVAL)
-
 // Why the merge bot (worker-skills/merge-queue) isn't merging an approved PR,
 // from what it leaves on the PR: the needs-rebase label on a conflict, or its
 // "Merge bot: re-approve at <head>" comment (worker-skills/merge-queue/

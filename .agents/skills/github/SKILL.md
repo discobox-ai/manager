@@ -156,32 +156,28 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
   there (`validate-release`, §0).
 - **A superseded or obsolete issue:** `state_reason=not_planned`, with a
   comment naming what replaced it.
-- **A teammate's PR we've taken over** (`workers`, Taking over a PR): once
+- **A PR we've taken over** (`workers`, Taking over a PR): once
   the bot's PR is open, comment `Superseded by #<new>`, then close it with
   the same call, `state_reason` left out. `Closes #<old>` in the new PR
   wouldn't do it: closing keywords close issues, not PRs.
 - **Community PRs** go through the community review lane (owner,
   2026-11-25; `docs/gates.md`, the `community-review` worker skill): label
   `community`, start a `community-review` box, and act on its comments.
-  - **Approve and run:** only the owner approves a community PR's workflow
-    run. The safety read happens only while GitHub holds the PR's runs for
-    approval (owner, 2026-12-05): once a contributor has had a PR merged,
-    GitHub runs their workflows without approval, and a PR whose CI has
-    started needs no read. Don't wake a box for a safety read then; go
-    straight to the technical review. When the box posts its safety read, label the PR
-    `needs-ci-approval` (the owner searches for it, 2026-11-25) and tell
-    manager-chat, which tells the owner "Approve CI for P" (or "Read the
-    safety concern first"). The heartbeat's `ci-approval` rule puts it on when the safety read of the
-    head is posted, and takes it off once the PR's checks have started.
+  - **No CI approval** (owner, 2026-12-09: "we don't care if actions pass
+    or not"): nobody approves a community PR's workflow runs, and its CI
+    result plays no part. The box's safety read of each head is what
+    decides whether anything of it runs or is taken over.
   - **Waiting on the contributor:** `status/waiting-external`, as for any
     outside party; their push or reply wakes the box.
   - **Recommendation "merge it":** that comment at the PR's head stands in
     for its Process check (the heartbeat's `pr-in-review` rule reads it), so the PR
-    goes to `status/in-review` once green, gets its PR review (a `pr-review` box's Merge score), and the
+    goes to `status/in-review` (its CI, if GitHub holds it, is the owner's
+    to run or skip in GitHub; the factory doesn't ask), gets its PR review (a `pr-review` box's Merge score), and the
     owner merges it.
-  - **"Take it over":** launch a delivery for its issue; the worker builds
-    on the community branch's idea in its own branch and credits the author
-    (`Co-authored-by:`). Close the community PR when ours opens:
+  - **"Take it over":** tell the owner; on their word it's a takeover
+    (`workers`, Taking over a PR, from step 1): the worker brings the PR in
+    as one squashed commit, at the head the safety read called safe,
+    crediting the author. Close the community PR when ours opens:
 
     > Thanks, @<login>. #<our PR> carries this on, with you credited as
     > co-author, and replaces this pull request.

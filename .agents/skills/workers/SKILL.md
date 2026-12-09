@@ -245,14 +245,27 @@ you:
    keep the box: when its ADR PR merges, set `job=deliver` and type "ADR PR
    #<P> merged; carry on as deliver-issue for #<N>" into it.
 
-## Taking over a PR (owner, 2026-11-07)
+## Taking over a PR (owner, 2026-11-07, 2026-12-09)
 
-The owner (or a teammate) opened a PR by hand and asks you to "take over PR
-N" or "adopt PR N into our process". Only on their word, and only for a
-trusted author: `author_association` `OWNER`, `MEMBER` or `COLLABORATOR`
-(`gh api repos/<repo>/pulls/<N> --jq .author_association`). A community PR
-is never taken over (`github`, Closing).
+The owner asks you to "take over PR N" or "adopt PR N into our process".
+Only on their word. One procedure for a teammate's PR and a community PR
+(owner, 2026-12-09: "combine these two"); a community-review "Take it over"
+recommendation the owner accepts enters it at step 1. Once the worker's PR
+is open, it's like any other factory PR: Process check, pr-review to 90,
+in review, and the owner merges.
 
+0. **Who wrote it** (`gh api repos/<repo>/pulls/<N> --jq
+   .author_association`):
+   - `OWNER`, `MEMBER` or `COLLABORATOR`: a teammate's. Go to step 1.
+   - Anything else: a community PR. Label it `community` and start a
+     `community-review` box for it (`github`, Community PRs) with the
+     prompt `/community-review <repo>#<N>` and the line `Take over: the
+     owner asked to take this PR over; end with a takeover brief.` Wait for
+     its recommendation. **Take it over**, with a safety read of the head
+     that says **safe**: go on to step 1, with that head's sha and the
+     brief. **Close it**, or a read that says **not safe**: stop, and tell
+     the owner in one line ("PR N: not taken over, see its review"); they
+     decide.
 1. **Back-fill the issue(s).** Use the PR's own issue if it has one.
    Otherwise file it from the PR's body (`github`, Filing): Today / Wanted /
    Done when, the PR's description as the design, and what its author
@@ -261,10 +274,15 @@ is never taken over (`github`, Closing).
    `status/ready`. Leave the PR's design alone: an ADR in it the owner wrote
    is their decision.
 2. **Comment on the old PR**: `Taken over by the manager: tracked as #<issue>;
-   a bot PR will supersede this one.` Set its milestone to the issue's.
+   a bot PR will supersede this one.` Set its milestone to the issue's. On
+   a community PR, @-mention its author and thank them: their work is kept,
+   credited as co-author.
 3. **Launch a `deliver-issue` worker** for the issue (the usual role and
    tags), with the prompt `/deliver-issue <issue>` and the line
-   `Take over PR #<old>: deliver-issue §0b.`
+   `Take over PR #<old>: deliver-issue §0b.` For a community PR, add
+   `Its safety read called <sha> safe; the takeover brief is <comment URL>.`
+   The worker cherry-picks a teammate's commits as they are, and a
+   community PR's as one squashed commit (owner, 2026-12-09).
 4. **When the worker's PR is open**, close the old PR: comment `Superseded by
    #<new>, which carries these commits through review and verify.`, then
    `gh api -X PATCH repos/<repo>/issues/<old> -f state=closed` (the `pulls`

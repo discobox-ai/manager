@@ -11,7 +11,6 @@ import {
   isAnswered,
   isApproved,
   mergeBotHold,
-  needsCiApproval,
   issueKey,
   issueExternallyBlocked,
   prExternallyBlocked,
@@ -478,7 +477,6 @@ export function ReportPage(
                     data-head={r.headSha}
                     data-approved-by={isApproved(r) ? OWNER : ''}
                     data-approval-stale={approvalStale(r) ? '1' : ''}
-                    data-needs-ci={needsCiApproval(r) ? '1' : ''}
                   ></div>
                 </div>
                 <script src={asset('actions.js')} defer></script>
@@ -1377,15 +1375,6 @@ function NeedsMark(handle: Handle<{ i: WaitingIssue }>) {
 function StageMark(handle: Handle<{ r: Report }>) {
   return () => {
     const r = handle.props.r
-    if (needsCiApproval(r))
-      return (
-        <span
-          class="nd nd-ci"
-          title="labelled needs-ci-approval: a maintainer has to approve the CI run"
-        >
-          ⚙ needs CI approval
-        </span>
-      )
     const hold = mergeBotHold(r)
     if (hold && isApproved(r))
       return (

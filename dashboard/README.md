@@ -12,7 +12,7 @@ forwards.
 
 - **The index**, and the same list as a rail beside every page, in groups:
   ready for approval (not a draft, `status/in-review` on the PR or its issue,
-  checks green, cleanly mergeable), needs CI approval (`needs-ci-approval`),
+  checks green, cleanly mergeable),
   needs your input (issues), open, snoozed, answered, externally blocked
   (`status/waiting-external`), approved. Within a group: merge score, then
   priority label, then newest. "Mine only" narrows both to what is assigned to
@@ -32,7 +32,7 @@ forwards.
   `status/needs-input`, no linked PR), and the **decision round**: one card per
   issue, either 3–4 options with the recommended one first, or drafted
   replies, with notes. Sending posts a comment.
-- **Actions**: approve, reapprove, approve CI runs (only at the commit the latest community-review safety read covered and called safe), comment, snooze until it
+- **Actions**: approve, reapprove, comment, snooze until it
   changes, mark hunks and files reviewed (keyed to their content).
 
 ## How it works

@@ -70,29 +70,6 @@
       )
       .join(', ')}</span>`
 
-  // The latest community-review safety read on this PR (worker-skills/
-  // community-review, §1): its first line names the commit it read, and its
-  // verdict says whether CI is safe to run. Only a maintainer's comment
-  // counts, so the PR's author can't post one.
-  const READ = /^\*\*Community review: safety read\*\* at `([0-9a-f]{7,40})`/
-  async function safetyRead() {
-    let found = null
-    for (let page = 1; page <= 10; page++) {
-      const r = await api(`repos/${repo}/issues/${num}/comments?per_page=100&page=${page}`)
-      const list = await r.json().catch(() => [])
-      if (!r.ok || !Array.isArray(list)) return found
-      for (const c of list) {
-        const m = READ.exec(c.body ?? '')
-        if (!m || !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association)) continue
-        found = { sha: m[1], url: c.html_url, safe: /\*\*safe to run CI\*\*/.test(c.body) }
-      }
-      if (list.length < 100) break
-    }
-    // A short sha names the head only if it is a prefix of it.
-    if (found && head.startsWith(found.sha)) found.sha = head
-    return found
-  }
-
   // Approve only what's on screen: ask GitHub for the PR's head right now. If
   // it has moved past the commit this page shows, don't approve: have the
   // server collect it (the page then updates in place) and say so.
@@ -225,11 +202,7 @@
     const pr = await api(`repos/${repo}/pulls/${num}`).then((r) => r.json())
     const own = pr.user?.login === u.login
     const open = pr.state === 'open'
-    const ciBtn =
-      el.dataset.needsCi && open
-        ? `<button class="gbtn primary" data-a="approve-ci" title="Approve the CI runs GitHub is holding for this fork PR (at ${head.slice(0, 7)}), only if the latest safety read covers that commit and calls it safe">approve CI</button>`
-        : ''
-    el.innerHTML = `${ciBtn}      ${approvedBy() ? approvedPill() + (open && !own ? `<button class="gbtn" data-a="reapprove" title="Approve again at ${head.slice(0, 7)}, e.g. after new commits">reapprove</button>` : '') : `<button class="gbtn" data-a="approve" ${!open || own ? 'disabled' : ''} title="${own ? 'GitHub does not let you approve your own PR' : 'Approve this PR at ' + head.slice(0, 7)}">approve</button>`}
+    el.innerHTML = `${approvedBy() ? approvedPill() + (open && !own ? `<button class="gbtn" data-a="reapprove" title="Approve again at ${head.slice(0, 7)}, e.g. after new commits">reapprove</button>` : '') : `<button class="gbtn" data-a="approve" ${!open || own ? 'disabled' : ''} title="${own ? 'GitHub does not let you approve your own PR' : 'Approve this PR at ' + head.slice(0, 7)}">approve</button>`}
       <button class="gbtn" data-a="comment" ${open ? '' : 'disabled'}>comment</button>
       <button class="glink" data-a="signout" title="signed in as ${esc(u.login)}">sign out</button>
       <span class="gmsg"></span>`
@@ -317,72 +290,6 @@
       return render()
     }
     if (a === 'comment') return openComment()
-    if (a === 'approve-ci') {
-      // GitHub holds a fork PR's workflow runs until a maintainer approves
-      // them: approve the newest waiting run of each workflow at this head.
-      b.disabled = true
-      // Approving CI runs this commit's code: only the commit the owner saw.
-      if (await headMoved(b)) return
-      // ...and only a commit the latest safety read covered and called safe
-      // (owner, 2026-12-03: twice the run was approved on a commit pushed
-      // after the read).
-      const read = await safetyRead()
-      if (!read || read.sha !== head || !read.safe) {
-        b.disabled = false
-        const m = el.querySelector('.gmsg')
-        if (m) {
-          m.className = 'gmsg bad'
-          m.innerHTML = !read
-            ? `No safety read on this PR yet. Approve CI after the review box posts one for ${esc(head.slice(0, 7))}.`
-            : read.sha !== head
-              ? `The latest <a href="${esc(read.url)}" target="_blank" rel="noopener">safety read</a> is of ${esc(read.sha.slice(0, 7))}, not ${esc(head.slice(0, 7))}: <a href="https://github.com/${esc(repo)}/compare/${esc(read.sha)}...${esc(head)}" target="_blank" rel="noopener">these commits</a> are unread. Wait for a read of ${esc(head.slice(0, 7))}.`
-              : `The <a href="${esc(read.url)}" target="_blank" rel="noopener">safety read</a> of ${esc(head.slice(0, 7))} doesn't say it's safe to run CI.`
-        }
-        return
-      }
-      b.textContent = 'approving CI…'
-      const res = await api(`repos/${repo}/actions/runs?head_sha=${head}&per_page=100`)
-      const j = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        b.disabled = false
-        b.textContent = 'approve CI'
-        return say("Couldn't list the CI runs: " + (j.message || res.status), 'bad')
-      }
-      const waiting = (j.workflow_runs ?? []).filter(
-        (w) =>
-          w.conclusion === 'action_required' ||
-          w.status === 'action_required' ||
-          w.status === 'waiting',
-      )
-      const newest = new Map()
-      for (const w of waiting)
-        if (!newest.has(w.name) || newest.get(w.name).created_at < w.created_at)
-          newest.set(w.name, w)
-      if (!newest.size) {
-        b.textContent = 'approve CI'
-        b.disabled = false
-        return say(`No CI runs are waiting for approval at ${head.slice(0, 7)}.`, '')
-      }
-      const done = [],
-        failed = []
-      for (const w of newest.values()) {
-        const r = await api(`repos/${repo}/actions/runs/${w.id}/approve`, { method: 'POST' })
-        ;(r.ok ? done : failed).push(
-          w.name + (r.ok ? '' : ` (${(await r.json().catch(() => ({}))).message || r.status})`),
-        )
-      }
-      b.textContent = failed.length ? 'approve CI' : 'CI approved ✓'
-      b.disabled = !failed.length
-      await fetch(location.pathname.replace(/\/diff$/, '') + '/refresh', { method: 'POST' }).catch(
-        () => {},
-      )
-      return say(
-        (done.length
-          ? `Approved ${done.length} CI run${done.length > 1 ? 's' : ''}: ${done.join(', ')}.`
-          : '') + (failed.length ? ` Not approved: ${failed.join(', ')}.` : ''),
-        failed.length ? 'bad' : 'ok',
-      )
-    }
     if (a === 'reapprove') {
       // A fresh approval at the current head; stay on this PR.
       b.disabled = true

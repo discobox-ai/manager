@@ -4,7 +4,6 @@ import {
   approvalHolds,
   isAnswered,
   issueExternallyBlocked,
-  needsCiApproval,
   prExternallyBlocked,
   stage,
   type Report,
@@ -22,8 +21,7 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
     issues.filter(test).map((i) => ({ kind: 'issue', i }))
   // In play: not approved (or the merge bot asks for a re-approval), not
   // snoozed, not waiting on someone outside.
-  const live = (r: Report) =>
-    !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r) && !needsCiApproval(r)
+  const live = (r: Report) => !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r)
   const liveIssue = (i: WaitingIssue) =>
     !isIssueSnoozed(i) && !issueExternallyBlocked(i) && !isAnswered(i)
   return [
@@ -31,12 +29,6 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
       key: 'ready',
       title: 'Ready for approval',
       entries: pr((r) => live(r) && stage(r) === 'ready'),
-    },
-    // CI approval is needed even after a code approval: it comes first.
-    {
-      key: 'ci',
-      title: 'Needs CI approval',
-      entries: pr((r) => !isSnoozed(r) && !prExternallyBlocked(r) && needsCiApproval(r)),
     },
     { key: 'issues', title: 'Needs your input', entries: iss(liveIssue) },
     { key: 'open', title: 'Open', entries: pr((r) => live(r) && stage(r) !== 'ready') },
@@ -64,10 +56,7 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
     {
       key: 'approved',
       title: 'Approved',
-      entries: pr(
-        (r) =>
-          approvalHolds(r) && !(needsCiApproval(r) && !isSnoozed(r) && !prExternallyBlocked(r)),
-      ),
+      entries: pr((r) => approvalHolds(r)),
     },
   ]
 }

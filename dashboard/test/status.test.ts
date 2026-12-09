@@ -227,29 +227,24 @@ describe('groupsOf', () => {
   it('puts each PR and issue in exactly one group', () => {
     const prs = [
       report({ number: 1 }),
-      report({ number: 2 }, { labels: ['status/in-review', 'needs-ci-approval'] }),
+      report({ number: 2 }, { labels: ['status/in-review'] }),
       report({ number: 3 }, { draft: true }),
       report({ number: 4 }, { review: 'approved', approvedBy: [OWNER] }),
       report({ number: 5 }, { labels: ['status/in-review', 'status/waiting-external'] }),
-      // CI approval comes first even once the code is approved.
-      report(
-        { number: 6 },
-        { review: 'approved', approvedBy: [OWNER], labels: ['needs-ci-approval'] },
-      ),
+      report({ number: 6 }, { review: 'approved', approvedBy: [OWNER] }),
     ]
     const issues = [
       issue(['status/needs-decision'], { number: 7 }),
       issue(['status/waiting-external'], { number: 8 }),
     ]
     assert.deepEqual(where(groupsOf(prs, issues)), {
-      ready: ['pr1'],
-      ci: ['pr2', 'pr6'],
+      ready: ['pr1', 'pr2'],
       issues: ['issue7'],
       open: ['pr3'],
       snoozed: [],
       answered: [],
       external: ['pr5', 'issue8'],
-      approved: ['pr4'],
+      approved: ['pr4', 'pr6'],
     })
   })
   it('puts a PR the merge bot asks to re-approve back in ready for approval', () => {

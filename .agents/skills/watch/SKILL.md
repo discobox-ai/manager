@@ -163,7 +163,7 @@ something changed.
    - `needs-input`: labels the issue of a box tagged `needs-input`.
    - `owner-attention` (owner, 2026-11-30): assigns the owner to every
      issue and PR waiting on them (in review, needs input, needs a
-     decision, needs CI approval), and takes them off the rest.
+     decision), and takes them off the rest.
    - `waiting-external` (owner, 2026-11-24): takes the label off when the
      outside party answers, and closes the issue after 30 days with none.
 
