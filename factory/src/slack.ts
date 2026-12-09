@@ -99,7 +99,10 @@ export type InboxMessage = {
   role: Role
   channel: string
   ts: string
-  /** The thread to answer in: the message's own thread, or the message itself. */
+  /**
+   * The thread to answer in: the message's own thread, or the message itself;
+   * '' for a DM outside a thread, answered in the conversation.
+   */
   thread: string
   text: string
   at: string
@@ -151,7 +154,9 @@ export function readFrame(
       role: who.role,
       channel: String(e.channel ?? ''),
       ts,
-      thread: String(e.thread_ts ?? ts),
+      // A DM is answered in the conversation itself, not in a thread under
+      // it (owner, 2026-12-09), unless the owner wrote in a thread there.
+      thread: dm && typeof e.thread_ts !== 'string' ? '' : String(e.thread_ts ?? ts),
       // The bot's own mention, <@U…>, is not part of what the owner said.
       text: String(e.text ?? '')
         .replace(/<@[A-Z0-9]+>\s*/g, '')
@@ -199,7 +204,7 @@ export async function listen(
           if (r.message && !seen.includes(r.message.ts)) {
             seen.push(r.message.ts)
             if (seen.length > 200) seen.shift()
-            rememberThread(r.message.thread)
+            if (r.message.thread) rememberThread(r.message.thread)
             appendInbox(r.message)
             log(`kept ${r.message.channel}/${r.message.ts}`)
           }

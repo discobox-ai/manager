@@ -142,7 +142,7 @@ async function main(argv: string[]): Promise<number> {
     // factory notify [--thread TS] <text...>: one post to the owner's channel.
     const rest = argv.slice(1)
     const ti = rest.indexOf('--thread')
-    const thread = ti >= 0 ? rest.splice(ti, 2)[1] : undefined
+    const thread = (ti >= 0 ? rest.splice(ti, 2)[1] : undefined) || undefined
     // --channel: answer where the message came from (a DM, another channel).
     const ci = rest.indexOf('--channel')
     const where = ci >= 0 ? rest.splice(ci, 2)[1] : undefined

@@ -62,6 +62,8 @@ test('a reply in a thread keeps its thread; a DM from the owner counts', () => {
     PEOPLE,
   ).message
   assert.equal(dm?.text, 'status?')
+  // A DM outside a thread is answered in the conversation, not a thread.
+  assert.equal(dm?.thread, '')
 })
 
 test("anyone else's message, a bot's, an edit, and other frames keep nothing", () => {
