@@ -15,9 +15,11 @@ import type { Rule } from './rule.ts'
 const RULE = 'blocked-stale'
 const LABEL = 'status/blocked'
 const AFTER_MS = 3 * 86_400_000
+/** At most this many a run, oldest first: a backlog to work through, not a wall of flags. */
+export const BATCH = 5
 
 function run(w: World): Action[] {
-  const out: Action[] = []
+  const found: { since: number; act: Action }[] = []
   const now = w.now.getTime()
   for (const repo of w.repos.values()) {
     for (const i of repo.issues) {
@@ -29,17 +31,23 @@ function run(w: World): Action[] {
       // No label event in the last twenty: labelled long ago, so the comments decide.
       const since = Math.max(set ?? 0, ...i.comments.map((c) => Date.parse(c.at)))
       if (now - since < AFTER_MS) continue
-      out.push({
-        kind: 'flag',
-        rule: RULE,
-        subject: ref(repo.name, i.number),
-        what: `status/blocked with nothing since ${new Date(since).toISOString().slice(0, 10)}: read what it waits on; if that is done, set it status/ready (or wake its box), else comment the blocker's state`,
-        why: 'blocked for 3 days',
-        gate: GATES.blockedStale,
+      found.push({
+        since,
+        act: {
+          kind: 'flag',
+          rule: RULE,
+          subject: ref(repo.name, i.number),
+          what: `status/blocked with nothing since ${new Date(since).toISOString().slice(0, 10)}: read what it waits on; if that is done, set it status/ready (or wake its box), else comment the blocker's state`,
+          why: 'blocked for 3 days',
+          gate: GATES.blockedStale,
+        },
       })
     }
   }
-  return out
+  return found
+    .sort((a, b) => a.since - b.since)
+    .slice(0, BATCH)
+    .map((f) => f.act)
 }
 
 export const blockedStale: Rule = { name: RULE, gates: [GATES.blockedStale], run }

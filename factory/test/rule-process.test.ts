@@ -200,3 +200,21 @@ test('pr-review: retires a review box whose PR closed, and an older one once a n
     [],
   )
 })
+
+test('blocked-stale: at most BATCH a run, the oldest first', () => {
+  const issues = Array.from({ length: 8 }, (_, i) =>
+    issue({
+      number: 10 + i,
+      labels: ['status/blocked'],
+      labelEvents: [
+        { label: 'status/blocked', at: `2026-11-${String(10 + i).padStart(2, '0')}T00:00:00Z` },
+      ],
+    }),
+  )
+  const acts = blockedStale.run(world({ repo: { issues } }))
+  assert.equal(acts.length, 5)
+  assert.deepEqual(
+    acts.map((a) => (a.kind === 'flag' ? a.subject : '')),
+    ['app#10', 'app#11', 'app#12', 'app#13', 'app#14'],
+  )
+})

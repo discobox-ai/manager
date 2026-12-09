@@ -61,6 +61,9 @@ export function aliveReport(s: AliveState | undefined, now: Date): string[] {
       `no full heartbeat since ${s.heartbeat} (${Math.round(age / 60000)} min): the loop may be stuck or quiet`,
     )
   const old = Object.entries(s.flags)
+    // blocked-stale is a backlog worked through a few at a time, never a
+    // sign the loop is stuck (2026-12-09: 34 of them buried the real lines).
+    .filter(([flag]) => !flag.startsWith('blocked-stale '))
     .filter(([, at]) => now.getTime() - Date.parse(at) >= FLAG_STALE_MS)
     .sort(([, a], [, b]) => a.localeCompare(b))
   for (const [flag, at] of old) out.push(`unhandled since ${at}: ${flag}`)
