@@ -93,4 +93,10 @@ running, by ID, and that `/stop all` stops them; anything that was midway
 and worth knowing on `/start` (a tag box waiting for approval, a validation
 run cut short, whose timing will need a fresh run). Then say nothing until
 the owner speaks. Don't check, poll, schedule wakeups or watch anything
-while stopped: that's what stopping is for.
+while stopped: that's what stopping is for. Delete the 15-minute liveness
+cron (`start` §5), with nothing to watch it would only report the stopped
+loop. One exception: keep the Slack watch (the Monitor on
+`slack-inbox.jsonl`, `start` §5). It costs nothing until the owner writes,
+and it lets them `/start` or ask where things stand from Slack (owner,
+2026-12-09). If it expires while stopped, re-arm it only when you're next
+woken.

@@ -289,7 +289,10 @@ From then on, in this session:
   starts again.
 - **Is the loop alive?** (owner, 2026-12-02: workers sat ~11 hours
   stopped mid-job and nobody outside the loop noticed.) Arm a session cron
-  every 15 minutes that runs `scripts/factory alive`. It prints nothing when
+  every 15 minutes that runs `scripts/factory alive` and re-arms the Slack
+  watch (below) if no Monitor on `slack-inbox.jsonl` is running. Arm the
+  Slack watch itself here too, right after the cron, on every `/start`
+  (also after a `/stop`, which leaves it armed). It prints nothing when
   the loop ran a full heartbeat in the last 30 minutes and no flag has gone
   unhandled for 2 hours. Otherwise it prints one line per problem: tell the
   loop those lines, and tell the owner in one line if the loop doesn't
