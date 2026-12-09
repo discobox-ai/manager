@@ -136,6 +136,8 @@ export const boxForPr = (w: World, pr: OpenPr): Box | undefined =>
 /** Boxes that review a PR rather than work on it. */
 const REVIEW_JOBS = ['pr-review', 'community']
 
+const isRebase = (b: Box): boolean => ['rebase-pr', 'rebase'].includes(b.tags.job ?? '')
+
 export function prWorker(w: World, pr: OpenPr): Box | undefined {
   // Only boxes that work on the PR: a pr-review or community-review box is
   // tagged with it too, and must never be woken to change it (2026-12-09).
@@ -146,6 +148,11 @@ export function prWorker(w: World, pr: OpenPr): Box | undefined {
       b.tags.pr === String(pr.number) &&
       !REVIEW_JOBS.includes(b.tags.job ?? ''),
   )
+  // The PR's own worker before a rebase box, which only rebases and doesn't
+  // answer a review (2026-12-09: score-low woke finished rebase boxes on
+  // #2080 and #2136 while their deliver workers sat). A rebase box is picked
+  // only when it's the PR's only box.
+  all.sort((a, b) => Number(isRebase(a)) - Number(isRebase(b)))
   // Prefer a box that can be woken: not held, and not down on a closed
   // Default pool (2026-12-09: a stopped Default rebase box hid the PR's
   // deliver box on archil, so the rule asked for a relaunch instead).

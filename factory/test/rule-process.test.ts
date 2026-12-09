@@ -310,6 +310,22 @@ test('prWorker never picks a pr-review or community-review box', () => {
   assert.equal(f?.kind, 'flag')
 })
 
+test("prWorker picks the PR's own worker over a finished rebase box (2026-12-09, #2080)", () => {
+  const rebase = box({ pr: '100', job: 'rebase-pr', ready: '' })
+  const worker = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const [a] = processMissing.run(
+    world({ boxes: [rebase, worker], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, worker.id)
+  // Alone, the rebase box is still the PR's box.
+  const [b] = processMissing.run(
+    world({ boxes: [rebase], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.ok(b?.kind === 'wakeBox')
+  assert.equal(b.box.id, rebase.id)
+})
+
 test("an old merge-score box's score counts for nothing: the PR gets a pr-review (owner, 2026-12-09)", () => {
   const p = pr({ headCommittedAt: '2026-11-29T10:00:00Z' })
   const old = {
