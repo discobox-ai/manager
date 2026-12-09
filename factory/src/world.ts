@@ -270,6 +270,12 @@ export const localUp = (boxes: Box[], c: Config): number =>
     (b) => isUp(b) && !isLongLived(b) && (b.pool || c.workers.localPool) === c.workers.localPool,
   ).length
 
+/** A launch for issue may be queued: not stopped, and not paused unless the issue is excepted. */
+export function mayLaunch(w: World, issue: number): boolean {
+  const { stopped, paused, pausedExcept } = w.config.workers
+  return !stopped && (!paused || pausedExcept.includes(issue))
+}
+
 export function mayWake(w: World, b: Box): boolean {
   const { stopped, paused, pausedExcept } = w.config.workers
   if (stopped || (OWNER_JOBS as readonly string[]).includes(b.tags.job ?? '')) return false

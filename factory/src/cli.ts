@@ -5,6 +5,7 @@ import { CliDiscobox, selfId } from './discobox.ts'
 import { token } from './access.ts'
 import { FetchGitHub } from './github.ts'
 import { heartbeat } from './commands/heartbeat.ts'
+import { LaunchQueue, RUNNER_LOCK, runLaunches, startRunner } from './launchqueue.ts'
 import type { LaunchDeps } from './commands/launch.ts'
 import { LAUNCH_USAGE, launch, launchNext, parseLaunchArgv, realSystem } from './commands/launch.ts'
 import { LaunchUsageError } from './launch.ts'
@@ -108,6 +109,10 @@ function takeApply(argv: string[]): { apply: boolean; rest: string[] } {
 
 async function main(argv: string[]): Promise<number> {
   if (argv[0] === 'launch') return launchCommand(argv.slice(1))
+  if (argv[0] === 'launch-runner') {
+    await runLaunches(new LaunchQueue(), RUNNER_LOCK(), launchCommand, print)
+    return 0
+  }
   if (argv[0] === 'queue')
     return queueCommand(argv.slice(1), new QueueFile(), new Date(), print, printErr)
   if (argv[0] === 'wake') {
@@ -163,6 +168,10 @@ async function main(argv: string[]): Promise<number> {
         apply: values.apply,
         host: readHostRoom(),
         alive: new FileAliveLog(),
+        enqueueLaunch: (argv, key) => {
+          new LaunchQueue().add(key, argv)
+          startRunner()
+        },
         skills: {
           dir: skillsDir,
           read: async (boxes) =>

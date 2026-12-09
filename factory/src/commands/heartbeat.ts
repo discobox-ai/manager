@@ -103,6 +103,8 @@ export async function heartbeat(opts: {
   host?: Host
   /** Where a full applied run records itself for `factory alive`; unset, nothing is written. */
   alive?: AliveLog
+  /** Queues a launch for the background runner (launchqueue.ts); unset, launches fail. */
+  enqueueLaunch?: (argv: string[], key: string) => void
 }): Promise<Outcome> {
   const print = opts.print ?? ((l: string) => console.log(l))
   const rules = selectRules(opts.only)
@@ -136,6 +138,7 @@ export async function heartbeat(opts: {
         dbx: opts.dbx,
         wakes: opts.wakes,
         skillsDir,
+        enqueueLaunch: opts.enqueueLaunch,
         ...opts.timing,
       })
     : []

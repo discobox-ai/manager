@@ -53,6 +53,16 @@ naming its gates row or `manager.yaml` key:
   two validation boxes of one run share one);
 - no single delegated GitHub secret.
 
+**The heartbeat launches ready work itself** (owner, 2026-12-09: "yes
+build it, we need to fix this crap"). On `--apply`, its `ready-launch`
+rule queues a `factory launch next` for each `status/ready` issue with no
+live box (five a run), and its `pr-review` rule queues each due review. A
+background launch runner (`factory launch-runner`, `factory/src/launchqueue.ts`)
+works the queue one launch at a time, with every gate `factory launch`
+applies, and logs to `~/.local/state/discobox-manager/launch-runner.log`.
+Launch by hand only what the heartbeat doesn't: an owner's direct request,
+a fix-ci or rebase it flags, a long-lived box.
+
 **What starts next: `scripts/factory launch next`.** It ranks every open
 issue by `docs/labels.md`, Next up (new issues to triage first, flakes
 first; then `status/ready` by group, priority, oldest; then the untriaged

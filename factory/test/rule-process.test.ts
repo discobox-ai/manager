@@ -6,6 +6,7 @@ import { missingLine, processMissing } from '../src/rules/process-missing.ts'
 import { ownerPrComment } from '../src/rules/owner-pr-comment.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
 import { prReview } from '../src/rules/pr-review.ts'
+import { readyLaunch } from '../src/rules/ready-launch.ts'
 import { wantInReview } from '../src/rules/pr-in-review.ts'
 import { scoreLow } from '../src/rules/score-low.ts'
 import { MemoryWakeLog } from '../src/state.ts'
@@ -157,8 +158,9 @@ test('pr-review: a ready PR with no review of its head asks for a box; a Respons
     return p
   }
   const [f] = prReview.run(world({ repo: { prs: [ready()] } }))
-  assert.ok(f?.kind === 'flag')
-  assert.match(f.what, /factory launch pr-review --repo .* --pr 100/)
+  assert.ok(f?.kind === 'launch')
+  assert.deepEqual(f.argv?.slice(0, 5), ['pr-review', '--repo', 'example-org/app', '--pr', '100'])
+  assert.equal(f.pr, 100)
   const scored = {
     author: BOT,
     at: '2026-11-29T10:30:00Z',
@@ -172,7 +174,7 @@ test('pr-review: a ready PR with no review of its head asks for a box; a Respons
   }
   assert.equal(
     prReview.run(world({ repo: { prs: [ready({ comments: [scored, answer] })] } }))[0]?.kind,
-    'flag',
+    'launch',
   )
   const impasse = { ...answer, body: answer.body + '\nImpasse: out of scope' }
   assert.deepEqual(
@@ -316,7 +318,7 @@ test("an old merge-score box's score counts for nothing: the PR gets a pr-review
     body: `**Merge score** at \`${HEAD.slice(0, 7)}\`: **95/100 · Merge as is** (concern: none)\n\nFine.\n\nAdvisory, from the merge-score box (owner, 2026-11-19). It merges nothing: the owner decides.`,
   }
   p.comments = [processCheck(p), old]
-  assert.equal(prReview.run(world({ repo: { prs: [p] } }))[0]?.kind, 'flag')
+  assert.equal(prReview.run(world({ repo: { prs: [p] } }))[0]?.kind, 'launch')
   assert.equal(wantInReview(p, BOT).want, false)
 })
 
@@ -328,4 +330,26 @@ test('ci-failed: a red PR whose worker is down on a closed Default pool is flagg
   )
   assert.ok(f?.kind === 'flag')
   assert.match(f.what, /down on Default .*launch a fix-ci worker/)
+})
+
+test('pr-review: a review already queued (its once key recorded) is not queued again', () => {
+  const p = pr({ headCommittedAt: '2026-11-29T10:00:00Z' })
+  p.comments = [processCheck(p)]
+  const [a] = prReview.run(world({ repo: { prs: [p] } }))
+  assert.ok(a?.kind === 'launch' && a.once)
+  const wakes = new MemoryWakeLog([a.once])
+  assert.deepEqual(prReview.run(world({ wakes, repo: { prs: [p] } })), [])
+})
+
+test('ready-launch: a ready issue with no live box queues one `launch next`, at most BATCH a run, never while stopped', () => {
+  const issues = Array.from({ length: 7 }, (_, i) =>
+    issue({ number: 40 + i, labels: ['status/ready'] }),
+  )
+  const acts = readyLaunch.run(world({ repo: { issues } }))
+  assert.equal(acts.length, 5)
+  assert.ok(acts.every((a) => a.kind === 'launch' && a.argv?.[0] === 'next'))
+  const held = box({ issue: '40', job: 'deliver' }, { state: 'running', display: 'running' })
+  assert.equal(readyLaunch.run(world({ boxes: [held], repo: { issues: [issues[0]!] } })).length, 0)
+  const stopped = config((c) => (c.workers.stopped = true))
+  assert.deepEqual(readyLaunch.run(world({ config: stopped, repo: { issues } })), [])
 })

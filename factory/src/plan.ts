@@ -88,8 +88,21 @@ export type Action = Base &
      * owner's). The line is built from these fields, never given.
      */
     | { kind: 'sendSnapshot'; box: BoxRef; local: string; stamp: string; word: SnapshotWord }
-    /** A worker launch. No heartbeat rule emits one (`factory launch` launches); the guard covers it. */
-    | { kind: 'launch'; job: string; repo: string; issue: number }
+    /**
+     * A launch: queued for the background launch runner (launchqueue.ts),
+     * which runs `factory launch <argv> --apply` with all its gates (owner,
+     * 2026-12-09). `once` keeps it from being queued twice; `pr` names the PR
+     * a review is for.
+     */
+    | {
+        kind: 'launch'
+        job: string
+        repo: string
+        issue: number
+        pr?: number
+        argv?: string[]
+        once?: string
+      }
     /** For the loop to judge: printed, never executed. */
     | { kind: 'flag'; subject: string; what: string }
     /** For the owner, through manager-chat: printed, never executed. */
@@ -150,7 +163,7 @@ export function describe(a: Action): string {
       what = `send ${boxName(a.box)} (${a.box.job}) ${a.local} and type ${JSON.stringify(snapshotLine(a.word, a.stamp))}`
       break
     case 'launch':
-      what = `launch ${a.job} for ${ref(a.repo, a.issue)}`
+      what = `launch ${a.job} for ${ref(a.repo, a.pr ?? a.issue)}`
       break
     case 'flag':
       what = `check ${a.subject}: ${a.what}`
@@ -313,6 +326,8 @@ export type Deps = {
    * Unset: a refresh fails, and a long-lived start re-arms without one.
    */
   skillsDir?: string
+  /** Queues a launch for the background runner; unset, a launch fails. */
+  enqueueLaunch?: (argv: string[], key: string) => void
 }
 
 export type Failure = { action: Action; error: string }
@@ -362,7 +377,11 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
       await deps.dbx.sendKey(a.box.id, 'Enter')
       return
     case 'launch':
-      throw new Error('the heartbeat launches nothing: `scripts/factory launch` does')
+      if (!deps.enqueueLaunch || !a.argv || !a.once)
+        throw new Error('no launch queue: `scripts/factory launch` launches it')
+      deps.enqueueLaunch(a.argv, a.once)
+      deps.wakes.record(a.once)
+      return
     case 'flag':
     case 'tellOwner':
       return

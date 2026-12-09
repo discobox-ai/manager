@@ -119,10 +119,10 @@ conflict, its Process check) gets a `pr-review` box (`worker-skills/pr-review`)
 for each head, and again after its worker's Response to merge score. It posts
 `**Merge score** at <sha>: **<n>/100 · <verdict>**` and powers off. The PR
 is labelled `status/in-review` only at 90 or more, or at an impasse (owner,
-2026-12-09). The heartbeat's `pr-review` rule asks you to launch
-it (`scripts/factory launch pr-review --repo R --pr P -p "/pr-review R#P"
---apply`) and retires these boxes when their PR closes or a newer review of
-it is done.
+2026-12-09). The heartbeat launches the review itself (its `pr-review`
+rule queues `factory launch pr-review --repo R --pr P` for the background
+launch runner; owner, 2026-12-09), and retires these boxes when their PR
+closes or a newer review of it is done. Don't launch reviews by hand as well.
 
 - **Your part:** the score isn't a gate. When the owner asks about the PR,
   give it after the gate's refusal reason: `score <n>/100 <verdict>,

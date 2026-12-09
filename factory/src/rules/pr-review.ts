@@ -22,7 +22,7 @@ import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { Box } from '../discobox.ts'
 import type { World } from '../world.ts'
-import { isLive, isUp } from '../world.ts'
+import { isLive, isUp, mayLaunch } from '../world.ts'
 import { atImpasse, mergeScores, readyForReview } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
@@ -97,12 +97,28 @@ function run(w: World): Action[] {
       const t = reviewDueSince(pr, bot)
       if (t === undefined) continue
       if (mine.some((b) => Date.parse(b.createdAt) >= t)) continue
+      const once = `pr-review:${repo.name}#${pr.number}@${t}`
+      if (w.wakes.has(once) || !mayLaunch(w, pr.closes[0]?.number ?? 0)) continue
+      // Launched by the heartbeat itself, through the launch queue (owner,
+      // 2026-12-09), not left as a flag for the loop.
       out.push({
-        kind: 'flag',
+        kind: 'launch',
         rule: RULE,
-        subject: ref(repo.name, pr.number),
-        what: `ready for review since ${new Date(t).toISOString()} with no review of its head: launch one (\`${launchCommand(repo.name, pr.number)}\`)`,
-        why: 'a PR in review',
+        job: JOB,
+        repo: repo.name,
+        issue: pr.closes[0]?.number ?? 0,
+        pr: pr.number,
+        argv: [
+          'pr-review',
+          '--repo',
+          repo.name,
+          '--pr',
+          String(pr.number),
+          '-p',
+          `/pr-review ${repo.name}#${pr.number}`,
+        ],
+        once,
+        why: `ready for review since ${new Date(t).toISOString()}, its head unreviewed`,
         gate: GATES.prInReviewReview,
       })
     }
