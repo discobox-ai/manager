@@ -286,7 +286,7 @@ From then on, in this session:
   Monitor (`tail -n0 -F` that file), armed at start and re-armed whenever
   it expires (the 15-minute liveness cron re-arms it if it lapsed). A line
   there is a person speaking, by the role above: act on it as that role
-  allows, and answer in its thread (`scripts/factory notify --thread <thread> "..."`).
+  allows, and answer in its thread (`scripts/factory notify --channel <channel> --thread <thread> "..."`, both from the inbox line).
   The channel and the owner's Slack id are in `slack.json` in the state
   directory, not in this repository.
 - **The owner changes the process:** edit this repository and push it
