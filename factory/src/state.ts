@@ -44,6 +44,22 @@ export class FileWakeLog implements WakeLog {
     writeFileSync(tmp, `${JSON.stringify(this.entries, null, 2)}\n`)
     renameSync(tmp, this.path)
   }
+
+  /** Drops a key, read fresh from disk (another process may have written since). */
+  forget(key: string): void {
+    let entries: Record<string, string> = {}
+    try {
+      entries = JSON.parse(readFileSync(this.path, 'utf8')) as Record<string, string>
+    } catch {
+      return
+    }
+    if (!(key in entries)) return
+    delete entries[key]
+    delete this.entries[key]
+    const tmp = `${this.path}.tmp`
+    writeFileSync(tmp, `${JSON.stringify(entries, null, 2)}\n`)
+    renameSync(tmp, this.path)
+  }
 }
 
 export class MemoryWakeLog implements WakeLog {

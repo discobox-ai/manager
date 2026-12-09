@@ -104,6 +104,8 @@ export async function runLaunches(
   lockPath: string,
   launch: (argv: string[]) => Promise<number>,
   log: (line: string) => void,
+  /** Called with a launch's key when it failed, so the heartbeat queues it again. */
+  failed: (key: string) => void = () => {},
 ): Promise<number> {
   const release = takeLock(lockPath)
   if (!release) return 0
@@ -114,8 +116,12 @@ export async function runLaunches(
       try {
         const code = await launch([...e.argv, '--apply'])
         log(`${new Date().toISOString()} ${e.key}: exit ${code}`)
+        // A refused or failed launch (a dirty checkout, a usage error, no
+        // box made) is queued again by the next heartbeat (2026-12-09).
+        if (code !== 0) failed(e.key)
       } catch (err) {
         log(`${new Date().toISOString()} ${e.key}: failed: ${(err as Error).message}`)
+        failed(e.key)
       }
       n++
     }

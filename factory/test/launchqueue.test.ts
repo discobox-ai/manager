@@ -70,3 +70,25 @@ test("a second runner exits while a live one holds the lock; a dead holder's loc
     1,
   )
 })
+
+test('a launch that fails or is refused hands its key back, so the heartbeat queues it again', async () => {
+  const d = dir()
+  const q = new LaunchQueue(join(d, 'q.json'))
+  q.add('ok', ['next'])
+  q.add('refused', ['next'])
+  q.add('threw', ['next'])
+  const codes = [0, 1]
+  const back: string[] = []
+  await runLaunches(
+    q,
+    join(d, 'lock'),
+    async () => {
+      const c = codes.shift()
+      if (c === undefined) throw new Error('boom')
+      return c
+    },
+    () => {},
+    (k) => back.push(k),
+  )
+  assert.deepEqual(back, ['refused', 'threw'])
+})

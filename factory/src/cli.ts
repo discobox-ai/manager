@@ -110,7 +110,9 @@ function takeApply(argv: string[]): { apply: boolean; rest: string[] } {
 async function main(argv: string[]): Promise<number> {
   if (argv[0] === 'launch') return launchCommand(argv.slice(1))
   if (argv[0] === 'launch-runner') {
-    await runLaunches(new LaunchQueue(), RUNNER_LOCK(), launchCommand, print)
+    await runLaunches(new LaunchQueue(), RUNNER_LOCK(), launchCommand, print, (key) =>
+      new FileWakeLog().forget(key),
+    )
     return 0
   }
   if (argv[0] === 'queue')
