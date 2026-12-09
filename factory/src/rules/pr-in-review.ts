@@ -27,9 +27,17 @@ const FAST_TRACK = 'adr-fast-track'
 export const isFastTrack = (pr: OpenPr): boolean =>
   pr.closes.some((i) => i.labels.includes(FAST_TRACK))
 
-/** Every file under an adr/ directory, and not a fast-track PR. */
+/**
+ * An ADR PR, not a fast-track one: it closes a `type/adr` issue, or every
+ * file is under an adr/ directory. The same test pr-check uses to skip it
+ * (worker-skills/pr-check: "`type/adr` on its issue, or it only adds or
+ * edits `docs/adr/**`"); with files alone, an ADR PR that also touched a
+ * DESIGN.md waited forever for a Process check pr-check never posts
+ * (2026-12-09, #1812 and #1937).
+ */
 export function isAdrPr(pr: OpenPr): boolean {
   if (isFastTrack(pr)) return false
+  if (pr.closes.some((i) => i.labels.includes('type/adr'))) return true
   return (
     pr.changedFiles > 0 && pr.changedFiles <= 30 && pr.files.every((f) => /(^|\/)adr\//.test(f))
   )
