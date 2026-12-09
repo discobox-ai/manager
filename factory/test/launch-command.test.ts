@@ -407,6 +407,8 @@ test('launch next --repo --issue starts that issue, not the one ranked first (20
     apply: true,
   })
   assert.throws(() => parseLaunchArgv(['next', '--repo', APP]), /together/)
+  // An issue that can't start (here, not in the queue) is a failed launch.
+  assert.equal(await launchNext(deps(), true, { repo: APP, issue: 99 }), 1)
 })
 
 test('launch next: nothing can start prints nothing on stdout and exits 0', async () => {

@@ -466,7 +466,10 @@ export async function launchNext(
   only?: { repo: string; issue: number },
 ): Promise<number> {
   const pick = await pickNext(deps, only)
-  if (!pick) return 0
+  // Nothing started for the issue named: not done, so the launch runner hands
+  // its key back and the heartbeat queues it again (2026-12-09: #2297's
+  // launch started nothing and its key held it for six hours).
+  if (!pick) return only ? 1 : 0
   const i = pick.cand.issue
   return launch(
     {
