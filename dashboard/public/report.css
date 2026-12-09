@@ -3109,68 +3109,6 @@ html.lb-on {
   right: 12px;
 }
 
-/* What the PR review suggests the owner look at (worker-skills/pr-review). */
-.sugg {
-  margin: 0 0 22px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 10px;
-  padding: 10px 16px 6px;
-}
-.sugg.stale {
-  opacity: 0.75;
-}
-.sugg h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
-}
-.sugg .sg-meta {
-  font: 11.5px var(--mono);
-  color: var(--muted);
-  font-weight: 400;
-}
-.sugg .sg-meta em {
-  font-style: normal;
-  color: var(--chg);
-}
-.sugg .sg-guide {
-  margin: 0 0 8px;
-  padding-left: 20px;
-  font-size: 14px;
-}
-.sugg .sg-guide li {
-  margin: 0 0 10px;
-}
-.sugg .sg-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0 0 2px;
-}
-.sugg .sg-files code,
-.sugg .sg-f code {
-  font-size: 12.5px;
-}
-.sugg details {
-  margin: 4px 0 8px;
-  font-size: 13.5px;
-}
-.sugg summary {
-  cursor: pointer;
-  color: var(--ink2);
-}
-.sugg .sg-f {
-  margin: 8px 0 0 12px;
-}
-.sugg .sg-none {
-  margin: 0 0 8px;
-  color: var(--ink2);
-  font-size: 14px;
-}
 .dnav a.sug {
   font-weight: 600;
 }
