@@ -18,6 +18,13 @@ import { dirname, join } from 'node:path'
 import { repoRoot } from './config.ts'
 import { stateDir } from './state.ts'
 
+/**
+ * `factory launch`'s exit code when it made a box but couldn't finish it
+ * (tag it, label its issue): the launch is not retried, since a second box
+ * would duplicate it; `factory status` lists the box as untagged.
+ */
+export const LAUNCH_BOX_UNFINISHED = 3
+
 export type QueuedLaunch = { key: string; argv: string[]; at: string }
 
 /** The queue, a JSON array in the state directory, oldest first. */
@@ -117,8 +124,13 @@ export async function runLaunches(
         const code = await launch([...e.argv, '--apply'])
         log(`${new Date().toISOString()} ${e.key}: exit ${code}`)
         // A refused or failed launch (a dirty checkout, a usage error, no
-        // box made) is queued again by the next heartbeat (2026-12-09).
-        if (code !== 0) failed(e.key)
+        // box made) is queued again by the next heartbeat (2026-12-09); one
+        // that made a box it couldn't finish is not.
+        if (code === LAUNCH_BOX_UNFINISHED)
+          log(
+            `${new Date().toISOString()} ${e.key}: a box was made but not finished; not retried (factory status lists it untagged)`,
+          )
+        else if (code !== 0) failed(e.key)
       } catch (err) {
         log(`${new Date().toISOString()} ${e.key}: failed: ${(err as Error).message}`)
         failed(e.key)

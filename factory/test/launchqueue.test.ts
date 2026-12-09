@@ -92,3 +92,20 @@ test('a launch that fails or is refused hands its key back, so the heartbeat que
   )
   assert.deepEqual(back, ['refused', 'threw'])
 })
+
+test('a launch that made a box it could not finish keeps its key', async () => {
+  const d = dir()
+  const q = new LaunchQueue(join(d, 'q.json'))
+  q.add('refused', ['next'])
+  q.add('unfinished', ['pr-review', '--pr', '2'])
+  const codes: Record<string, number> = { next: 1, 'pr-review': 3 }
+  const forgot: string[] = []
+  await runLaunches(
+    q,
+    join(d, 'lock'),
+    async (argv) => codes[argv[0]!]!,
+    () => {},
+    (key) => forgot.push(key),
+  )
+  assert.deepEqual(forgot, ['refused'])
+})

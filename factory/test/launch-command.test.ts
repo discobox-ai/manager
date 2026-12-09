@@ -290,14 +290,15 @@ test('a run that errors but prints a box id still tags and labels it', async () 
   const d = deps()
   d.dbx.out = { code: 1, stdout: 'sbx_testnew00002 created\n', stderr: 'decode error' }
   const { plan } = planLaunch(deliver, facts({ issue: detail() }))
-  assert.equal(await executeLaunch(plan, d), 'sbx_testnew00002')
+  assert.deepEqual(await executeLaunch(plan, d), { id: 'sbx_testnew00002', ok: true })
   assert.equal(d.dbx.calls[1]?.[1], 'sbx_testnew00002')
 })
 
 test('a failed tag is reported, and the issue still says which box has it', async () => {
   const d = deps()
   d.dbx.failTag = true
-  assert.equal(await launch(deliver, d, { apply: true }), 1)
+  // A box was made: exit 3, so the launch runner doesn't make a second one.
+  assert.equal(await launch(deliver, d, { apply: true }), 3)
   assert.match(d.err.join('\n'), /FAILED tag sbx_testnew00001: 409/)
   assert.equal(d.gh.calls.length, 3)
 })

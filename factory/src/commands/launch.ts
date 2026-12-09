@@ -16,6 +16,7 @@ import type { Candidate } from '../next.ts'
 import { blocked, missingLabels, rank, route } from '../next.ts'
 import { stateDir } from '../state.ts'
 import { capacity } from '../world.ts'
+import { LAUNCH_BOX_UNFINISHED } from '../launchqueue.ts'
 
 export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--pr N] [--job JOB] [-p PROMPT]
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
@@ -79,7 +80,9 @@ export function realSystem(self: string): System {
     },
     async ghSecret() {
       return delegatedGitHubSecret(
-        await runOk(['discobox-access', 'list', '-json'], { timeoutMs: 60_000 }),
+        await runOk(['discobox-access', 'list', '-json'], {
+          timeoutMs: 60_000,
+        }),
       )
     },
     async runEnv() {
@@ -279,11 +282,21 @@ export async function launch(
     deps.printErr('(dry run: --apply launches it)')
     return 0
   }
-  return (await executeLaunch(plan, deps)) ? 0 : 1
+  const r = await executeLaunch(plan, deps)
+  // A box made but left untagged or unlabelled is not a failed launch: a
+  // second one would duplicate it (2026-12-09: three untagged pr-review boxes
+  // on a down archil pool, each relaunched by the next heartbeat).
+  return r.ok ? 0 : r.id ? LAUNCH_BOX_UNFINISHED : 1
 }
 
-/** Runs the box, then tags it and moves its issue. Returns the box id, or '' on failure. */
-export async function executeLaunch(p: LaunchPlan, deps: LaunchDeps): Promise<string> {
+/**
+ * Runs the box, then tags it and moves its issue. Returns the box id ('' when
+ * no box was made) and whether every step after the run succeeded.
+ */
+export async function executeLaunch(
+  p: LaunchPlan,
+  deps: LaunchDeps,
+): Promise<{ id: string; ok: boolean }> {
   const { sys } = deps
   const out = await deps.dbx.run(p.runArgs, await sys.runEnv())
   const text = `${out.stdout}${out.stderr}`
@@ -294,7 +307,7 @@ export async function executeLaunch(p: LaunchPlan, deps: LaunchDeps): Promise<st
     deps.printErr(
       "launch: no box ID in the output. A launch that errors can still make a box: look in 'discobox ls' before launching again",
     )
-    return ''
+    return { id: '', ok: false }
   }
   let ok = true
   try {
@@ -332,7 +345,7 @@ export async function executeLaunch(p: LaunchPlan, deps: LaunchDeps): Promise<st
     }
   }
   deps.print(id)
-  return ok ? id : ''
+  return { id, ok }
 }
 
 /** At most this many issues are read whole looking for one that can start. */
@@ -401,7 +414,13 @@ export async function pickNext(deps: LaunchDeps): Promise<Pick | undefined> {
       deps.printErr(`skip ${i.repo}#${i.number}: ${r.skip}`)
       continue
     }
-    pick = { cand, detail, skill: r.skill, prompt: r.prompt, why: `${cand.why}; ${r.why}` }
+    pick = {
+      cand,
+      detail,
+      skill: r.skill,
+      prompt: r.prompt,
+      why: `${cand.why}; ${r.why}`,
+    }
     break
   }
   if (skipped.size > 0)
