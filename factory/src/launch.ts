@@ -500,7 +500,7 @@ export function planLaunch(
       )
     runArgs.push('--bind', b)
   }
-  runArgs.push(a.noSource ? '--no-source' : `https://github.com/${a.repo}@${base}`)
+  runArgs.push(a.noSource ? '--no-source' : `https://github.com/${a.repo}.git@${base}`)
   // Only public repositories: from inside a box the CLI lends no Git
   // credentials, so a private one never arrives.
   for (const inc of a.includes) {

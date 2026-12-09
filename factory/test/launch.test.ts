@@ -39,7 +39,7 @@ test('a plain deliver launch: the command, the tags, and in progress after', () 
     '/m/worker-skills',
     '--bind',
     'github-bot:GH_TOKEN,policy=roles/github-deliver.json,owner=example-org,repo=app,forkOwner=the-bot',
-    'https://github.com/example-org/app@main',
+    'https://github.com/example-org/app.git@main',
     '-p',
     'Deliver issue #5 in example-org/app.',
   ])
@@ -153,7 +153,7 @@ test('a feature track whose epic lists the issue gives the base; #50 is not #5',
   const listed = planLaunch(deliver(), facts({ epics: new Map([[9, '- [ ] #5\n- [ ] #6']]) }, c))
   assert.equal(listed.plan.base, 'track/console')
   assert.equal(listed.plan.track, 9)
-  assert.ok(listed.plan.runArgs.includes('https://github.com/example-org/app@track/console'))
+  assert.ok(listed.plan.runArgs.includes('https://github.com/example-org/app.git@track/console'))
   const other = planLaunch(deliver(), facts({ epics: new Map([[9, '- [ ] #50']]) }, c))
   assert.equal(other.plan.base, 'main')
   assert.equal(planLaunch(deliver({ base: 'b' }), facts({}, c)).plan.base, 'b')
