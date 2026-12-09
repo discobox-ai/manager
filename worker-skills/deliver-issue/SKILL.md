@@ -204,9 +204,9 @@ gh pr checks $P --repo $REPO --json name,bucket
 
   A fix is new code: review it, verify it if it changes behaviour, commit on
   top, push, get CI green again.
-- **A "Don't merge as is" Merge score** (a bot comment `**Merge score** at
-  <head>: **<n>/100 · Don't merge as is**`, a pr-review box's verdict
-  below 60; owner, 2026-11-19, 2026-12-08): answer its concerns as you would a
+- **A Merge score below 80** (a bot comment `**Merge score** at
+  <head>: **<n>/100 · <verdict>**` with n under 80, a pr-review box's
+  review; owner, 2026-11-19, 2026-12-08, 2026-12-09): answer its concerns as you would a
   review's. Read its review guide, its "Costs the most" findings and the
   draft findings it lists. For each:
   - right: fix it (review, verify, commit on top, push). The new head is

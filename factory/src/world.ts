@@ -133,9 +133,18 @@ export const boxForPr = (w: World, pr: OpenPr): Box | undefined =>
  * `needs-input` or `blocked` tag first (a deliver box tagged ready beside a
  * blocked rebase box, 2026-12-08), else the first.
  */
+/** Boxes that review a PR rather than work on it. */
+const REVIEW_JOBS = ['pr-review', 'community']
+
 export function prWorker(w: World, pr: OpenPr): Box | undefined {
+  // Only boxes that work on the PR: a pr-review or community-review box is
+  // tagged with it too, and must never be woken to change it (2026-12-09).
   const all = w.boxes.filter(
-    (b) => isLive(b) && b.tags.repo === pr.repo && b.tags.pr === String(pr.number),
+    (b) =>
+      isLive(b) &&
+      b.tags.repo === pr.repo &&
+      b.tags.pr === String(pr.number) &&
+      !REVIEW_JOBS.includes(b.tags.job ?? ''),
   )
   // Prefer a box that can be woken: not held, and not down on a closed
   // Default pool (2026-12-09: a stopped Default rebase box hid the PR's

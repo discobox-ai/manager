@@ -126,8 +126,8 @@ it is done.
   give it after the gate's refusal reason: `score <n>/100 <verdict>,
   <concern>: <its first sentence>`. To review again when the owner asks,
   launch another `pr-review` box for it.
-- **Don't merge as is (below 60):** wake the PR's worker with one line,
-  "the PR review says don't merge as is; answer it (deliver-issue §6)". A
+- **Below 80** (owner, 2026-12-09): the heartbeat's `score-low` rule wakes
+  the PR's worker to address the review (deliver-issue §6); you don't. A
   push it makes goes back through the Process check to `status/in-review`,
   which starts a fresh review.
 

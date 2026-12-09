@@ -6,6 +6,7 @@ import { missingLine, processMissing } from '../src/rules/process-missing.ts'
 import { ownerPrComment } from '../src/rules/owner-pr-comment.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
 import { prReview } from '../src/rules/pr-review.ts'
+import { scoreLow } from '../src/rules/score-low.ts'
 import { MemoryWakeLog } from '../src/state.ts'
 import { BOT, OWNER, box, config, issue, pr, processCheck, world } from './helpers.ts'
 
@@ -243,4 +244,52 @@ test("an ADR PR by its issue's type/adr label needs no Process check, whatever f
     closes: [{ number: 7, state: 'OPEN', labels: ['type/adr', 'adr-fast-track'] }],
   }
   assert.equal(processUnchecked.run(world({ repo: { prs: [fast] } }))[0]?.kind, 'flag')
+})
+
+test('score-low: a Merge score below 80 at the head wakes the worker once; 80+, an old head, or an answer: nothing (owner, 2026-12-09)', () => {
+  const scored = (n: number, sha = HEAD) => ({
+    author: BOT,
+    at: '2026-11-29T10:00:00Z',
+    body: `**Merge score** at \`${sha}\`: **${n}/100 · Needs changes** (concern: tests)`,
+  })
+  const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const [a] = scoreLow.run(
+    world({ boxes: [ready], repo: { prs: [pr({ comments: [scored(73)] })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.match(a.line, /73\/100/)
+  for (const p of [
+    pr({ comments: [scored(80)] }),
+    pr({ comments: [scored(40, 'abcdef0000000000000000000000000000000000')] }),
+    pr({
+      comments: [
+        scored(40),
+        {
+          author: BOT,
+          at: '2026-11-29T11:00:00Z',
+          body: '**Response to merge score** at `1234567`\n\n- x: fixed',
+        },
+      ],
+    }),
+  ])
+    assert.deepEqual(scoreLow.run(world({ boxes: [ready], repo: { prs: [p] } })), [])
+  const wakes = new MemoryWakeLog([`score-low:${pr().repo}#100@${HEAD}`])
+  assert.deepEqual(
+    scoreLow.run(world({ wakes, boxes: [ready], repo: { prs: [pr({ comments: [scored(50)] })] } })),
+    [],
+  )
+})
+
+test('prWorker never picks a pr-review or community-review box', () => {
+  const reviewer = box({ pr: '100', job: 'pr-review', ready: '' })
+  const worker = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const [a] = processMissing.run(
+    world({ boxes: [reviewer, worker], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, worker.id)
+  const [f] = processMissing.run(
+    world({ boxes: [reviewer], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.equal(f?.kind, 'flag')
 })

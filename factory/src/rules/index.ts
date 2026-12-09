@@ -15,6 +15,7 @@ import { prReview } from './pr-review.ts'
 import { processMissing } from './process-missing.ts'
 import { processUnchecked } from './process-unchecked.ts'
 import type { Rule } from './rule.ts'
+import { scoreLow } from './score-low.ts'
 import { skills } from './skills.ts'
 import { staleInProgress } from './stale-in-progress.ts'
 import { stuckDrafts } from './stuck-drafts.ts'
@@ -32,6 +33,7 @@ export const RULES: readonly Rule[] = [
   conflict,
   ciFailed,
   processMissing,
+  scoreLow,
   ownerPrComment,
   longlived,
   skills,
