@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { LaunchQueue, runLaunches, takeLock } from '../src/launchqueue.ts'
+import { LaunchHold, LaunchQueue, runLaunches, takeLock } from '../src/launchqueue.ts'
 
 const dir = () => mkdtempSync(join(tmpdir(), 'launchq-'))
 
@@ -108,4 +108,42 @@ test('a launch that made a box it could not finish keeps its key', async () => {
     (key) => forgot.push(key),
   )
   assert.deepEqual(forgot, ['refused'])
+})
+
+test('a pool that is down holds the queue: the launch goes back to the head, nothing behind it runs', async () => {
+  const d = dir()
+  const q = new LaunchQueue(join(d, 'q.json'))
+  q.add('a', ['pr-review', '--pr', '1'])
+  q.add('b', ['pr-review', '--pr', '2'])
+  const hold = new LaunchHold(join(d, 'hold.json'))
+  const ran: string[] = []
+  const forgot: string[] = []
+  await runLaunches(
+    q,
+    join(d, 'lock'),
+    async (argv) => (ran.push(argv[2]!), 4),
+    () => {},
+    (key) => forgot.push(key),
+    hold,
+  )
+  assert.deepEqual(ran, ['1'])
+  assert.deepEqual(forgot, [])
+  assert.deepEqual(
+    q.read().map((e) => e.key),
+    ['a', 'b'],
+  )
+  assert.ok(hold.active())
+  // A runner started during the hold launches nothing.
+  const again = await runLaunches(
+    q,
+    join(d, 'lock'),
+    async () => (ran.push('x'), 0),
+    () => {},
+    undefined,
+    hold,
+  )
+  assert.equal(again, 0)
+  assert.deepEqual(ran, ['1'])
+  // After it, the queue drains.
+  assert.equal(hold.active(new Date(Date.now() + 11 * 60_000)), undefined)
 })

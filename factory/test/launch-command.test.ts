@@ -303,6 +303,22 @@ test('a failed tag is reported, and the issue still says which box has it', asyn
   assert.equal(d.gh.calls.length, 3)
 })
 
+test('a box its pool never delivered source to is removed, and the launch says the pool is down', async () => {
+  const d = deps()
+  d.dbx.failTag = true
+  d.dbx.out = {
+    code: 1,
+    stdout: '',
+    stderr:
+      'discobox sbx_testnew00001 is awaiting source; retry with ...: timed out waiting for pool source pull\n',
+  }
+  assert.equal(await launch(deliver, d, { apply: true }), 4)
+  assert.ok(d.dbx.calls.some((c) => c[0] === 'rm' && c[1] === 'sbx_testnew00001'))
+  assert.match(d.err.join('\n'), /removed sbx_testnew00001/)
+  // Its issue isn't moved: no box holds it.
+  assert.equal(d.gh.calls.length, 0)
+})
+
 // ---------------------------------------------------------------- launch next
 
 const migrated = [...STATUS_LABELS, ...TYPE_LABELS]

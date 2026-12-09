@@ -25,6 +25,43 @@ import { stateDir } from './state.ts'
  */
 export const LAUNCH_BOX_UNFINISHED = 3
 
+/**
+ * `factory launch`'s exit code when the pool couldn't deliver the new box its
+ * source (archil's pool agent not ready, 2026-12-09): the box was removed, or
+ * said it couldn't be. The runner puts the launch back at the head of the
+ * queue and holds every launch for HOLD_MINUTES, then tries again: one probe
+ * a hold, not one dead box per queued launch.
+ */
+export const LAUNCH_POOL_DOWN = 4
+export const HOLD_MINUTES = 10
+
+export type Hold = { until: string; why: string }
+
+/** The pool hold, a JSON file in the state directory. */
+export class LaunchHold {
+  readonly path: string
+  constructor(path = join(stateDir(), 'launch-hold.json')) {
+    this.path = path
+  }
+
+  /** The hold in force at `now`, if any. */
+  active(now = new Date()): Hold | undefined {
+    try {
+      const h = JSON.parse(readFileSync(this.path, 'utf8')) as Hold
+      return Date.parse(h.until) > now.getTime() ? h : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  set(why: string, now = new Date()): Hold {
+    const h = { until: new Date(now.getTime() + HOLD_MINUTES * 60_000).toISOString(), why }
+    mkdirSync(dirname(this.path), { recursive: true })
+    writeFileSync(this.path, `${JSON.stringify(h)}\n`)
+    return h
+  }
+}
+
 export type QueuedLaunch = { key: string; argv: string[]; at: string }
 
 /** The queue, a JSON array in the state directory, oldest first. */
@@ -57,6 +94,12 @@ export class LaunchQueue {
     q.push({ key, argv, at: now.toISOString() })
     this.write(q)
     return true
+  }
+
+  /** Puts a launch back at the head of the queue. */
+  unshift(e: QueuedLaunch): void {
+    const q = this.read().filter((x) => x.key !== e.key)
+    this.write([e, ...q])
   }
 
   /** Takes the oldest launch off the queue. */
@@ -113,7 +156,13 @@ export async function runLaunches(
   log: (line: string) => void,
   /** Called with a launch's key when it failed, so the heartbeat queues it again. */
   failed: (key: string) => void = () => {},
+  hold?: LaunchHold,
 ): Promise<number> {
+  const held = hold?.active()
+  if (held) {
+    log(`${new Date().toISOString()} held until ${held.until}: ${held.why}`)
+    return 0
+  }
   const release = takeLock(lockPath)
   if (!release) return 0
   let n = 0
@@ -126,6 +175,17 @@ export async function runLaunches(
         // A refused or failed launch (a dirty checkout, a usage error, no
         // box made) is queued again by the next heartbeat (2026-12-09); one
         // that made a box it couldn't finish is not.
+        if (code === LAUNCH_POOL_DOWN) {
+          // The pool can't deliver source: every launch behind this one would
+          // leave a dead box too (2026-12-09). Keep them all queued and stop.
+          queue.unshift(e)
+          const h = (hold ?? new LaunchHold()).set(`the pool couldn't deliver ${e.key}'s source`)
+          log(
+            `${new Date().toISOString()} ${e.key}: the pool is down; holding launches until ${h.until}`,
+          )
+          n++
+          break
+        }
         if (code === LAUNCH_BOX_UNFINISHED)
           log(
             `${new Date().toISOString()} ${e.key}: a box was made but not finished; not retried (factory status lists it untagged)`,

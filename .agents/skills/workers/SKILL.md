@@ -60,6 +60,13 @@ live box (five a run), and its `pr-review` rule queues each due review. A
 background launch runner (`factory launch-runner`, `factory/src/launchqueue.ts`)
 works the queue one launch at a time, with every gate `factory launch`
 applies, and logs to `~/.local/state/discobox-manager/launch-runner.log`.
+A launch that made a box it couldn't tag exits 3 and isn't retried
+(`factory status` lists the box untagged). One whose pool never delivered
+the box its source (archil's pool agent not ready, 2026-12-09) removes the
+box, exits 4, and **holds the queue**: the launch goes back to its head,
+nothing runs for 10 minutes (`launch-hold.json`), then the next heartbeat's
+runner tries again, so a down pool costs one probe a hold, not a dead box
+per queued launch. Leave held launches queued; don't relaunch them by hand.
 Launch by hand only what the heartbeat doesn't: an owner's direct request,
 a fix-ci or rebase it flags, a long-lived box.
 

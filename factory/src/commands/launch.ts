@@ -16,7 +16,7 @@ import type { Candidate } from '../next.ts'
 import { blocked, missingLabels, rank, route } from '../next.ts'
 import { stateDir } from '../state.ts'
 import { capacity } from '../world.ts'
-import { LAUNCH_BOX_UNFINISHED } from '../launchqueue.ts'
+import { LAUNCH_BOX_UNFINISHED, LAUNCH_POOL_DOWN } from '../launchqueue.ts'
 
 export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--pr N] [--job JOB] [-p PROMPT]
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
@@ -286,7 +286,9 @@ export async function launch(
   // A box made but left untagged or unlabelled is not a failed launch: a
   // second one would duplicate it (2026-12-09: three untagged pr-review boxes
   // on a down archil pool, each relaunched by the next heartbeat).
-  return r.ok ? 0 : r.id ? LAUNCH_BOX_UNFINISHED : 1
+  if (r.ok) return 0
+  if (r.poolDown) return LAUNCH_POOL_DOWN
+  return r.id ? LAUNCH_BOX_UNFINISHED : 1
 }
 
 /**
@@ -296,7 +298,7 @@ export async function launch(
 export async function executeLaunch(
   p: LaunchPlan,
   deps: LaunchDeps,
-): Promise<{ id: string; ok: boolean }> {
+): Promise<{ id: string; ok: boolean; poolDown?: boolean }> {
   const { sys } = deps
   const out = await deps.dbx.run(p.runArgs, await sys.runEnv())
   const text = `${out.stdout}${out.stderr}`
@@ -315,6 +317,19 @@ export async function executeLaunch(
   } catch (e) {
     ok = false
     deps.printErr(`FAILED tag ${id}: ${(e as Error).message}`)
+    // The pool never delivered its source (2026-12-09: archil's pool agent
+    // not ready): the box has never run, and would start untagged once the
+    // pool recovers. Remove it; the launch is retried after a hold.
+    if (/is awaiting source/.test(text)) {
+      try {
+        await deps.dbx.rm(id)
+        deps.printErr(`removed ${id}: its pool never delivered its source`)
+        return { id: '', ok: false, poolDown: true }
+      } catch (err) {
+        deps.printErr(`could not remove ${id}: ${(err as Error).message}`)
+        return { id, ok: false, poolDown: true }
+      }
+    }
   }
   // A pr-review box leaves its findings as tuicr drafts for the owner, and
   // the box images carry no tuicr: copy this box's static binary in
