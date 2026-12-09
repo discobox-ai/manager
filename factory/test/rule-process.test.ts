@@ -319,3 +319,13 @@ test("an old merge-score box's score counts for nothing: the PR gets a pr-review
   assert.equal(prReview.run(world({ repo: { prs: [p] } }))[0]?.kind, 'flag')
   assert.equal(wantInReview(p, BOT).want, false)
 })
+
+test('ci-failed: a red PR whose worker is down on a closed Default pool is flagged for a fix-ci worker (2026-12-09, #1618)', () => {
+  const closed = config((c) => (c.workers.localClosed = true))
+  const b = box({ issue: '7', pr: '100', job: 'deliver', blocked: '', ready: '' })
+  const [f] = ciFailed.run(
+    world({ config: closed, boxes: [b], repo: { prs: [pr({ ci: 'FAILURE' })] } }),
+  )
+  assert.ok(f?.kind === 'flag')
+  assert.match(f.what, /down on Default .*launch a fix-ci worker/)
+})

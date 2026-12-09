@@ -12,7 +12,7 @@ import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { heldBy, isBot, mayWake, prWorker, wakeable } from '../world.ts'
+import { closedHere, heldBy, isBot, mayWake, prWorker, wakeable } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'ci-failed'
@@ -36,6 +36,19 @@ function run(w: World): Action[] {
           rule: RULE,
           subject: name,
           what: `checks failed at ${pr.headOid.slice(0, 7)} and no box holds it: launch a fix-ci worker`,
+          why: 'CI failed',
+          gate: GATES.ciFailed,
+        })
+        continue
+      }
+      // Its worker down on a closed Default pool can't be woken: a red PR
+      // sat so for days (2026-12-09, #1618, the archil hostname fix).
+      if (closedHere(w, b)) {
+        out.push({
+          kind: 'flag',
+          rule: RULE,
+          subject: name,
+          what: `checks failed at ${pr.headOid.slice(0, 7)} and its worker discobox:///${b.id} is down on ${w.config.workers.localPool} (workers.localClosed): launch a fix-ci worker`,
           why: 'CI failed',
           gate: GATES.ciFailed,
         })
