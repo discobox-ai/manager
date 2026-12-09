@@ -64,11 +64,18 @@ export type Want = { want: boolean | 'skip'; why: string; gate: (typeof GATES)[k
 /** A PR in review needs a Merge score of at least this at its head, or an impasse (owner, 2026-12-09). */
 export const REVIEW_BAR = 90
 
-/** The bot's Merge scores on the PR, oldest first: head sha prefix and score. */
+/**
+ * The bot's Merge scores from pr-review boxes, oldest first: head sha
+ * prefix and score. The long-lived merge-score box's older comments, same
+ * first line but signed "from the merge-score box", don't count: every PR
+ * goes through the pr-review process (owner, 2026-12-09: "backpopulate this
+ * process to all PRs ... include those that have a merge score from the old
+ * style").
+ */
 export function mergeScores(pr: OpenPr, bot: string): { sha: string; score: number; at: string }[] {
   const out: { sha: string; score: number; at: string }[] = []
   for (const c of pr.comments) {
-    if (c.author !== bot) continue
+    if (c.author !== bot || /from the merge-score box/i.test(c.body)) continue
     const m = /^\s*\*\*Merge score\*\*\s+at\s+`([0-9a-f]+)`:\s*\*\*(\d+)\s*\/\s*100/.exec(c.body)
     if (m) out.push({ sha: m[1]!, score: Number(m[2]), at: c.at })
   }

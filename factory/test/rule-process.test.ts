@@ -6,6 +6,7 @@ import { missingLine, processMissing } from '../src/rules/process-missing.ts'
 import { ownerPrComment } from '../src/rules/owner-pr-comment.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
 import { prReview } from '../src/rules/pr-review.ts'
+import { wantInReview } from '../src/rules/pr-in-review.ts'
 import { scoreLow } from '../src/rules/score-low.ts'
 import { MemoryWakeLog } from '../src/state.ts'
 import { BOT, OWNER, box, config, issue, pr, processCheck, world } from './helpers.ts'
@@ -305,4 +306,16 @@ test('prWorker never picks a pr-review or community-review box', () => {
     world({ boxes: [reviewer], repo: { prs: [pr({ comments: [missing()] })] } }),
   )
   assert.equal(f?.kind, 'flag')
+})
+
+test("an old merge-score box's score counts for nothing: the PR gets a pr-review (owner, 2026-12-09)", () => {
+  const p = pr({ headCommittedAt: '2026-11-29T10:00:00Z' })
+  const old = {
+    author: BOT,
+    at: '2026-11-29T10:30:00Z',
+    body: `**Merge score** at \`${HEAD.slice(0, 7)}\`: **95/100 · Merge as is** (concern: none)\n\nFine.\n\nAdvisory, from the merge-score box (owner, 2026-11-19). It merges nothing: the owner decides.`,
+  }
+  p.comments = [processCheck(p), old]
+  assert.equal(prReview.run(world({ repo: { prs: [p] } }))[0]?.kind, 'flag')
+  assert.equal(wantInReview(p, BOT).want, false)
 })
