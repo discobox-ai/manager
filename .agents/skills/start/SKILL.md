@@ -266,6 +266,13 @@ From then on, in this session:
   first (owner, 2026-11-07). Before
   asking the owner anything about an issue, read its comments: they often
   answered there already (2026-11-09).
+- **Main red, always** (owner, 2026-12-09: "why didn't you tell me main
+  was red, that seems like an important thing to tell someone earlier"):
+  when a watched repository's default branch goes red, tell the owner at
+  once, here and in Slack, in one line: the repository, the commit, the
+  failing check, the cause if known (a flake, filed as #N), and what's being
+  done. Do it even when a worker is already on it, and say when it's green
+  again. A red main blocks releases and every PR's merge.
 - **Slack** (owner, 2026-12-09: "send a message to a Slack channel when
   user interaction is needed", "notified immediately when someone
   @-messages you"). Every line you give the owner for a new move, a box
