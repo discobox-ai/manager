@@ -74,7 +74,40 @@ async function slackCall(
   return j
 }
 
-/** Posts to the channel (in a thread with `thread`); returns the message's ts. */
+/**
+ * Splits a message into parts Slack posts whole: at most `max` characters,
+ * at line breaks, and a code block cut between parts is closed at the end of
+ * one and opened again at the start of the next (2026-12-09: a 4,100-character
+ * script came out as two messages with the fence split between them).
+ */
+export function splitForSlack(text: string, max = 3500): string[] {
+  if (text.length <= max) return [text]
+  // A line too long for a part on its own is cut into pieces first.
+  const lines = text.split('\n').flatMap((l) => {
+    const out: string[] = []
+    for (let i = 0; i < l.length; i += max - 8) out.push(l.slice(i, i + max - 8))
+    return out.length ? out : ['']
+  })
+  const parts: string[] = []
+  let cur: string[] = []
+  let len = 0
+  let inCode = false
+  for (const line of lines) {
+    // Room for this line, its newline, and a closing fence.
+    if (cur.length > 0 && len + line.length + 1 + 4 > max) {
+      parts.push((inCode ? [...cur, '```'] : cur).join('\n'))
+      cur = inCode ? ['```'] : []
+      len = inCode ? 4 : 0
+    }
+    cur.push(line)
+    len += line.length + 1
+    if (line.trimStart().startsWith('```')) inCode = !inCode
+  }
+  if (cur.length > 0) parts.push(cur.join('\n'))
+  return parts
+}
+
+/** Posts to the channel (in a thread with `thread`); returns the first message's ts. */
 export async function postMessage(
   token: string,
   channel: string,
@@ -82,13 +115,17 @@ export async function postMessage(
   thread?: string,
   f: Fetch = fetch,
 ): Promise<string> {
-  const j = await slackCall(
-    'chat.postMessage',
-    token,
-    { channel, text, unfurl_links: false, ...(thread ? { thread_ts: thread } : {}) },
-    f,
-  )
-  return String(j.ts)
+  let first = ''
+  for (const part of splitForSlack(text)) {
+    const j = await slackCall(
+      'chat.postMessage',
+      token,
+      { channel, text: part, unfurl_links: false, ...(thread ? { thread_ts: thread } : {}) },
+      f,
+    )
+    first ||= String(j.ts)
+  }
+  return first
 }
 
 /** A message to the factory, as the inbox keeps it. */

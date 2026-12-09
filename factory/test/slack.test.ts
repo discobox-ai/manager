@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Person } from '../src/slack.ts'
-import { postMessage, readFrame } from '../src/slack.ts'
+import { postMessage, readFrame, splitForSlack } from '../src/slack.ts'
 
 const OWNER = 'U0OWNER'
 const PEOPLE: Person[] = [
@@ -154,4 +154,21 @@ test("a reply in a thread the factory is in is kept without a mention; elsewhere
     })
   assert.equal(readFrame(reply('1.2'), PEOPLE, new Set(['1.2'])).message?.thread, '1.2')
   assert.equal(readFrame(reply('9.9'), PEOPLE, new Set(['1.2'])).message, undefined)
+})
+
+test('a long message is split at lines, each part under the limit, a code block closed and reopened across parts', () => {
+  const code = Array.from({ length: 60 }, (_, i) => `line ${i} ${'x'.repeat(40)}`)
+  const text = ['intro', '```', ...code, '```', 'outro'].join('\n')
+  const parts = splitForSlack(text, 800)
+  assert.ok(parts.length > 1)
+  for (const p of parts) {
+    assert.ok(p.length <= 800, `part of ${p.length}`)
+    assert.equal((p.match(/```/g) ?? []).length % 2, 0, 'every part has whole code blocks')
+  }
+  const lines = parts
+    .join('\n')
+    .split('\n')
+    .filter((l) => l !== '```')
+  assert.deepEqual(lines, ['intro', ...code, 'outro'])
+  assert.deepEqual(splitForSlack('short'), ['short'])
 })
