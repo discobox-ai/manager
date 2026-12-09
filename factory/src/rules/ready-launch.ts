@@ -6,8 +6,10 @@
 // which routes the skill (triage, ADR, fast track, delivery) with all
 // its gates; at most BATCH a run, so a backlog doesn't flood the pool.
 //
-// gates.md row: "`status/ready` and a free slot".
+// gates.md rows: "`status/ready` and a free slot"; "New issue, no `status/*`
+// label, in a migrated repository" (`launch next` routes it to triage-issue).
 import { GATES } from '../gates.ts'
+import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
 import type { World } from '../world.ts'
 import { boxesForIssue, isLive, mayLaunch } from '../world.ts'
@@ -24,7 +26,13 @@ function run(w: World): Action[] {
   for (const repo of w.repos.values()) {
     for (const i of repo.issues) {
       if (out.length >= BATCH) return out
-      if (!i.labels.includes('status/ready')) continue
+      // Ready, or new: no status label, no triage verdict waiting to be
+      // applied, not a tracking issue (2026-12-09: #2287 and #2288 sat
+      // untriaged; gates.md says a new issue gets its triage worker).
+      const ready = i.labels.includes('status/ready')
+      const untriaged =
+        !i.labels.some((l) => l.startsWith('status/')) && !i.verdict && !i.labels.includes(TRACKING)
+      if (!ready && !untriaged) continue
       if (boxesForIssue(w, repo.name, i.number).some(isLive)) continue
       const once = `ready:${repo.name}#${i.number}@${bucket}`
       if (w.wakes.has(once) || !mayLaunch(w, i.number)) continue
@@ -36,12 +44,12 @@ function run(w: World): Action[] {
         issue: i.number,
         argv: ['next', '--repo', repo.name, '--issue', String(i.number)],
         once,
-        why: `status/ready with no box`,
-        gate: GATES.readySlot,
+        why: ready ? `status/ready with no box` : 'new, with no status label: triage',
+        gate: ready ? GATES.readySlot : GATES.newIssue,
       })
     }
   }
   return out
 }
 
-export const readyLaunch: Rule = { name: RULE, gates: [GATES.readySlot], run }
+export const readyLaunch: Rule = { name: RULE, gates: [GATES.readySlot, GATES.newIssue], run }

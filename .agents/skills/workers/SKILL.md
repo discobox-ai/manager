@@ -55,8 +55,9 @@ naming its gates row or `manager.yaml` key:
 
 **The heartbeat launches ready work itself** (owner, 2026-12-09: "yes
 build it, we need to fix this crap"). On `--apply`, its `ready-launch`
-rule queues a `factory launch next` for each `status/ready` issue with no
-live box (five a run), and its `pr-review` rule queues each due review. A
+rule queues a `factory launch next --repo R --issue N` for each
+`status/ready` issue, and each new issue with no status label (its
+triage), with no live box (five a run), and its `pr-review` rule queues each due review. A
 background launch runner (`factory launch-runner`, `factory/src/launchqueue.ts`)
 works the queue one launch at a time, with every gate `factory launch`
 applies, and logs to `~/.local/state/discobox-manager/launch-runner.log`.

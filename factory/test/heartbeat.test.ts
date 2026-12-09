@@ -58,6 +58,7 @@ test('the fixture world: each rule finds its case', async () => {
     'longlived wakeBox', // the pr-check box is down
     'pr-in-review label', // PR 30: green, the bot's Process check
     'pr-in-review label', // PR 31: an ADR PR, conflict allowed
+    'ready-launch launch', // app#43: untriaged, no box: its triage
     'pr-milestone setMilestone', // PR 20: its issue moved to v1.1
     'waiting-external closeIssue', // app#40: 50 days with no reply
     'stale-in-progress flag', // app#13: in progress, no box
@@ -91,11 +92,13 @@ test('a dry run changes nothing', async () => {
 test('--apply acts, in order', async () => {
   const gh = new FakeGitHub(repos())
   const dbx = new FakeDiscobox(fixtureBoxes())
+  const queued: string[] = []
   const out = await heartbeat({
     config: config(),
     gh,
     dbx,
     wakes: new MemoryWakeLog(),
+    enqueueLaunch: (argv) => queued.push(argv.join(' ')),
     apply: true,
     now: NOW,
     print: () => {},
@@ -130,6 +133,7 @@ test('--apply acts, in order', async () => {
       'sendKey sbx_testprcheck01',
     ],
   )
+  assert.deepEqual(queued, ['next --repo example-org/app --issue 43'])
 })
 
 test('--only runs the rules named', async () => {

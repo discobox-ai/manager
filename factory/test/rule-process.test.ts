@@ -369,3 +369,14 @@ test('ready-launch: a ready issue with no live box queues one `launch next`, at 
   const stopped = config((c) => (c.workers.stopped = true))
   assert.deepEqual(readyLaunch.run(world({ config: stopped, repo: { issues } })), [])
 })
+
+test('ready-launch: a new issue with no status label queues its triage; a tracking or labelled one does not (2026-12-09, #2287)', () => {
+  const fresh = issue({ number: 2287, labels: ['type/bug'] })
+  const tracking = issue({ number: 2290, labels: ['tracking'] })
+  const blocked = issue({ number: 2291, labels: ['status/blocked'] })
+  const acts = readyLaunch.run(world({ repo: { issues: [fresh, tracking, blocked] } }))
+  assert.equal(acts.length, 1)
+  const [a] = acts
+  assert.ok(a?.kind === 'launch')
+  assert.deepEqual(a.argv?.slice(-2), ['--issue', '2287'])
+})
