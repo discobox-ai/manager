@@ -218,3 +218,14 @@ test('blocked-stale: at most BATCH a run, the oldest first', () => {
     ['app#10', 'app#11', 'app#12', 'app#13', 'app#14'],
   )
 })
+
+test('prWorker: a wakeable box on the overflow pool beats one down on a closed Default pool', () => {
+  const closed = config((c) => (c.workers.localClosed = true))
+  const down = box({ pr: '100', job: 'rebase' })
+  const away = box({ issue: '7', pr: '100', job: 'deliver' }, { pool: 'overflow' })
+  const [a] = processMissing.run(
+    world({ config: closed, boxes: [down, away], repo: { prs: [pr({ comments: [missing()] })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, away.id)
+})

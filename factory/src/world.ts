@@ -137,7 +137,10 @@ export function prWorker(w: World, pr: OpenPr): Box | undefined {
   const all = w.boxes.filter(
     (b) => isLive(b) && b.tags.repo === pr.repo && b.tags.pr === String(pr.number),
   )
-  return all.find((b) => !heldBy(b)) ?? all[0]
+  // Prefer a box that can be woken: not held, and not down on a closed
+  // Default pool (2026-12-09: a stopped Default rebase box hid the PR's
+  // deliver box on archil, so the rule asked for a relaunch instead).
+  return all.find((b) => !heldBy(b) && !closedHere(w, b)) ?? all.find((b) => !heldBy(b)) ?? all[0]
 }
 
 export const boxesForIssue = (w: World, repo: string, n: number): Box[] =>
