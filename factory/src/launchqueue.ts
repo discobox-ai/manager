@@ -157,6 +157,8 @@ export async function runLaunches(
   /** Called with a launch's key when it failed, so the heartbeat queues it again. */
   failed: (key: string) => void = () => {},
   hold?: LaunchHold,
+  /** Why a queued launch is no longer wanted (a box already does it), checked just before it runs. */
+  stale: (e: QueuedLaunch) => Promise<string | undefined> = async () => undefined,
 ): Promise<number> {
   const held = hold?.active()
   if (held) {
@@ -168,6 +170,11 @@ export async function runLaunches(
   let n = 0
   try {
     for (let e = queue.shift(); e; e = queue.shift()) {
+      const why = await stale(e).catch(() => undefined)
+      if (why) {
+        log(`${new Date().toISOString()} ${e.key}: skipped: ${why}`)
+        continue
+      }
       log(`${new Date().toISOString()} launch ${e.key}: factory launch ${e.argv.join(' ')} --apply`)
       try {
         const code = await launch([...e.argv, '--apply'])
@@ -213,4 +220,27 @@ export function startRunner(): void {
   })
   child.unref()
   closeSync(out)
+}
+
+/**
+ * A queued pr-review whose PR already has a review box made at or after the
+ * time the review became due (the key's `@<ms>`): the heartbeat queued it
+ * while an earlier key's launch for the same PR was still waiting
+ * (2026-12-09: two reviews of #2181 at one head, 84 and 81).
+ */
+export function staleReview(
+  key: string,
+  boxes: { tags: Record<string, string>; createdAt: string }[],
+): string | undefined {
+  const m = /^pr-review:(.+)#(\d+)@(\d+)$/.exec(key)
+  if (!m) return undefined
+  const [, repo, pr, due] = m
+  const b = boxes.find(
+    (x) =>
+      x.tags.job === 'pr-review' &&
+      x.tags.repo === repo &&
+      x.tags.pr === pr &&
+      Date.parse(x.createdAt) >= Number(due),
+  )
+  return b ? `a review of ${repo}#${pr} was already started after it was due` : undefined
 }

@@ -5,7 +5,14 @@ import { CliDiscobox, selfId } from './discobox.ts'
 import { token } from './access.ts'
 import { FetchGitHub } from './github.ts'
 import { heartbeat } from './commands/heartbeat.ts'
-import { LaunchHold, LaunchQueue, RUNNER_LOCK, runLaunches, startRunner } from './launchqueue.ts'
+import {
+  LaunchHold,
+  LaunchQueue,
+  RUNNER_LOCK,
+  runLaunches,
+  staleReview,
+  startRunner,
+} from './launchqueue.ts'
 import type { LaunchDeps } from './commands/launch.ts'
 import { LAUNCH_USAGE, launch, launchNext, parseLaunchArgv, realSystem } from './commands/launch.ts'
 import { LaunchUsageError } from './launch.ts'
@@ -117,6 +124,10 @@ async function main(argv: string[]): Promise<number> {
       print,
       (key) => new FileWakeLog().forget(key),
       new LaunchHold(),
+      async (e) =>
+        e.key.startsWith('pr-review:')
+          ? staleReview(e.key, await new CliDiscobox().list())
+          : undefined,
     )
     return 0
   }

@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { LaunchHold, LaunchQueue, runLaunches, takeLock } from '../src/launchqueue.ts'
+import { LaunchHold, LaunchQueue, runLaunches, staleReview, takeLock } from '../src/launchqueue.ts'
 
 const dir = () => mkdtempSync(join(tmpdir(), 'launchq-'))
 
@@ -146,4 +146,32 @@ test('a pool that is down holds the queue: the launch goes back to the head, not
   assert.deepEqual(ran, ['1'])
   // After it, the queue drains.
   assert.equal(hold.active(new Date(Date.now() + 11 * 60_000)), undefined)
+})
+
+test('a queued review is skipped when a review box for its PR was made after it was due (#2181)', async () => {
+  const due = Date.parse('2026-12-09T07:59:11Z')
+  const key = `pr-review:o/r#2181@${due}`
+  const review = (createdAt: string) => ({
+    tags: { job: 'pr-review', repo: 'o/r', pr: '2181' },
+    createdAt,
+  })
+  assert.match(staleReview(key, [review('2026-12-09T08:08:29Z')]) ?? '', /already started/)
+  assert.equal(staleReview(key, [review('2026-12-09T07:00:00Z')]), undefined)
+  assert.equal(staleReview('ready:o/r#5@1', [review('2026-12-09T08:08:29Z')]), undefined)
+
+  const d = dir()
+  const q = new LaunchQueue(join(d, 'q.json'))
+  q.add(key, ['pr-review'])
+  q.add('b', ['next'])
+  const ran: string[] = []
+  await runLaunches(
+    q,
+    join(d, 'lock'),
+    async (argv) => (ran.push(argv[0]!), 0),
+    () => {},
+    undefined,
+    undefined,
+    async (e) => staleReview(e.key, [review('2026-12-09T08:08:29Z')]),
+  )
+  assert.deepEqual(ran, ['next'])
 })
