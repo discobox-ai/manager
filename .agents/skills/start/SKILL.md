@@ -266,7 +266,10 @@ From then on, in this session:
   "$(discobox-access env)"`; it posts as the factory's Slack app, from
   `SLACK_BOT_TOKEN`). Same rules as here: box, issue and topic for a box's
   question; your own questions in full; nothing from a private repository
-  beyond what you'd say here. Status chatter stays here.
+  beyond what you'd say here. Status chatter stays here. Format for
+  reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
+  a line, a bold heading per group (`*Archil keys*`) with a blank line
+  before it, and `•` bullets, never several items run together with `·`.
   The owner answers by mentioning the app or messaging it directly: the
   `Slack listener` service (`.discobox/services/50-slack-listen.sh`) keeps
   only the owner's own messages and appends each to
