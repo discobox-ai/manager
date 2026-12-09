@@ -20,6 +20,7 @@ The manager tagged the box at launch:
 | `issue=<N>` | The issue, in that repository. Absent on an ad-hoc or prototype box until `submit` files one. |
 | `job=<triage\|adr\|deliver\|fix\|rebase\|adhoc\|prototype>` | The job. |
 | `base=<branch>` | The branch you start from and your PR targets. It can differ from GitHub's default branch. |
+| `clone=<branch>` | Only on a private repository's box: it started with no source, and you clone it yourself (below). |
 
 ```bash
 REPO=$(jq -r '.tags.repo // empty' ~/.discobox/meta.json)
@@ -32,6 +33,25 @@ On a fresh box the tags may lag a few seconds: if `repo` is missing, check
 again for a minute. Still missing on a box started for a job: the launch went
 wrong; tag `blocked` and say so. Never take the repository from a git remote:
 `origin` and `discobox` are the box's own mirrors, not GitHub.
+
+**No source: clone it** (a `clone` tag; 2026-12-09). A private repository's
+source can't be delivered to a box the manager launches, so the box starts
+empty. Clone it yourself, once, with your bound credential, and work there:
+
+```bash
+CLONE=$(jq -r '.tags.clone // empty' ~/.discobox/meta.json)
+if [ -n "$CLONE" ] && [ ! -d "/workspace/${REPO#*/}/.git" ]; then
+  git -c credential.helper= \
+      -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+      clone --branch "$CLONE" "https://github.com/$REPO.git" "/workspace/${REPO#*/}"
+fi
+```
+
+Use the same credential helper for every later `fetch` and `push` there.
+The `.git` in the URL matters: your credential's git routes name it. A
+triage box's credential (`github-triage`) has no git routes, so the clone is
+refused: read the files you need through the API instead (`gh api
+repos/$REPO/contents/<path>?ref=$CLONE`).
 
 **One issue per box.** Asked to work on another issue than the `issue` tag
 names: say it needs a new box. Don't clear the checkout or the context to make

@@ -6,7 +6,13 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 
 /** `harness` (optional): the repository's own worker harness, over workers.harness. */
-export type Repo = { name: string; defaultBranch: string; harness?: string }
+export type Repo = {
+  name: string
+  defaultBranch: string
+  harness?: string
+  /** A private repository: its boxes start with no source and clone it themselves. */
+  private?: boolean
+}
 
 /** A feature track (workers, Feature tracks): its epic's issues branch from `branch`. */
 export type Track = { repo: string; branch: string; epic: number }
@@ -106,6 +112,7 @@ export function parseConfig(text: string): Config {
       throw new ConfigError(`manager.yaml: repos[${i}].name ${name} is not owner/name`)
     const repo: Repo = { name, defaultBranch: str(o, 'defaultBranch', `repos[${i}]`) }
     if (o.harness !== undefined) repo.harness = str(o, 'harness', `repos[${i}]`)
+    if (o.private !== undefined) repo.private = bool(o, 'private', `repos[${i}]`)
     return repo
   })
   const tracks = list(root, 'tracks', '').map((t, i) => {

@@ -500,7 +500,13 @@ export function planLaunch(
       )
     runArgs.push('--bind', b)
   }
-  runArgs.push(a.noSource ? '--no-source' : `https://github.com/${a.repo}.git@${base}`)
+  // A private repository's source never reaches a box launched from a box:
+  // the pool fetches it, and the CLI can't lend this box's proxied GitHub
+  // credential (2026-12-09: release-validation boxes sat "starting" for 40
+  // minutes). Such a box starts with no source and clones the repository
+  // itself with its own bound credential (worker skill, No source).
+  const noSource = a.noSource || !!repo.private
+  runArgs.push(noSource ? '--no-source' : `https://github.com/${a.repo}.git@${base}`)
   // Only public repositories: from inside a box the CLI lends no Git
   // credentials, so a private one never arrives.
   for (const inc of a.includes) {
@@ -515,6 +521,8 @@ export function planLaunch(
   if (fork) tags.fork = fork
   tags.base = base
   if (pool.pool) tags.pool = pool.pool
+  // Tells the worker to clone its repository at base itself (worker skill, No source).
+  if (repo.private && !a.noSource) tags.clone = base
   const description = a.issue !== undefined ? `${name}#${a.issue}: ${f.issue?.title ?? ''}` : ''
 
   // In progress means a box (owner, 2026-11-16): set only here, after the box

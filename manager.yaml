@@ -18,6 +18,9 @@ repos:
     defaultBranch: main
   - name: discobox-ai/release-validation
     defaultBranch: main
+    # Private: its boxes start with no source and clone it themselves, since
+    # a box launched from this one never gets a private source (2026-12-09).
+    private: true
   - name: discobox-ai/review
     defaultBranch: main
   # The docs site, blog and home page. main is the trunk and the preview

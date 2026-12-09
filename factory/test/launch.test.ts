@@ -479,3 +479,13 @@ test('a rebase or CI-fix worker may start beside the issue’s old box, but not 
   const twice = [...old, up({ job: 'rebase', issue: '5' })]
   assert.deepEqual(reasons(rebase, facts({ boxes: twice })), ['held'])
 })
+
+test('a private repository: no source, and a clone tag naming the base (2026-12-09)', () => {
+  const c = cfg((_w, conf) => {
+    conf.repos = conf.repos.map((r) => (r.name === APP ? { ...r, private: true } : r))
+  })
+  const { plan } = planLaunch(deliver(), facts({}, c))
+  assert.ok(plan.runArgs.includes('--no-source'))
+  assert.ok(!plan.runArgs.some((x) => x.startsWith('https://github.com/')))
+  assert.equal(plan.tags.clone, 'main')
+})
