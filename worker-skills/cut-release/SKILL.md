@@ -1,10 +1,10 @@
 ---
 name: cut-release
-description: Cut a release tag, or the pool VM guest tags a release needs first — ask the owner for a credential that can create tags in the repository, create the annotated tags on the commit named in the prompt, and stop. Nothing else: no build, no watching, no validation, no other GitHub write. Use when the manager starts a box with /cut-release.
+description: Cut a release tag, the pool VM guest tags a release needs first, or vm's libkrun runtime tag — ask the owner for a credential that can create tags in the repository, create the annotated tags on the commit named in the prompt, and stop. Nothing else: no build, no watching, no validation, no other GitHub write. Use when the manager starts a box with /cut-release.
 allowed-tools: Bash, Read, Skill
 metadata:
   discobox.role: none
-  argument-hint: "<owner/repo> <tag> [<tag>…] <commit sha>   (e.g. discobox-ai/discobox v0.19.0-rc.4 3e05cef1…, or discobox-ai/discobox vm/v10 vm-kernel/v4 3e05cef1…)"
+  argument-hint: "<owner/repo> <tag> [<tag>…] <commit sha>   (e.g. discobox-ai/discobox v0.19.0-rc.4 3e05cef1…, discobox-ai/discobox vm/v10 vm-kernel/v4 3e05cef1…, or discobox-ai/vm krun/v1 6691506…)"
 ---
 
 # Cut a release tag
@@ -20,6 +20,12 @@ guest is stale is preceded by a box tagging `vm/v<n>` and/or
 publish them. The manager then has the pins bumped by a worker's PR, and
 starts a second box for the release tag (`workers`, `releases.md`). One box
 never tags both a guest and a release.
+
+**Runtime tags** (discobox-ai/vm only; owner, 2026-12-09: "cut krun/v1"):
+`krun/v<n>` starts vm's "libkrun runtime" workflow
+(`.github/workflows/krun-runtime.yml`), which publishes the libkrun runtime
+that vm pins by digest (vm#82). One box tags one kind: a release, guests,
+or a runtime.
 
 The box starts empty (`--no-source`) and is bound **no** credential. The bot
 can't create tags (it has Triage), so you ask the owner for theirs, scoped to
@@ -38,13 +44,20 @@ with no token):
   **guest tags** (discobox only): `vm/v<n>` and/or `vm-kernel/v<n>`, each
   `<n>` one more than the newest of its line
   (`GET /repos/$REPO/git/matching-refs/tags/vm/v`, `.../tags/vm-kernel/v`;
-  compare the numbers, not the strings).
+  compare the numbers, not the strings), or one **runtime tag** (vm only):
+  `krun/v<n>`, `<n>` one more than the newest `krun/v*`
+  (`.../matching-refs/tags/krun/v`; none yet means `v1`). A runtime tag
+  isn't stale-checked: the owner names it when the runtime should publish.
 - `GET /repos/$REPO/git/ref/tags/$TAG` is 404: the tag doesn't exist yet.
 - `GET /repos/$REPO/commits/$SHA` exists, and is on the default branch
   (`GET /repos/$REPO/compare/$SHA...<default branch>` has `status` `ahead`
   or `identical`).
 - That commit's CI is green: `GET /repos/$REPO/commits/$SHA/check-runs`, every
-  run `completed` with `success`, `skipped` or `neutral`. **And complete:**
+  run `completed` with `success`, `skipped` or `neutral`. **Count only CI's
+  check runs**, those of the workflow(s) the last full CI run on the default
+  branch belongs to (each run's `check_suite` names its workflow run). Another
+  workflow's runs on the commit, such as vm's "Agent" workflow, whose
+  `release` job fails on every push to main (2026-12-09), are not CI. **And complete:**
   the same set of check names as the last full CI run on the default branch
   (the most recent push run with the most jobs). A run that skipped or never
   created jobs (v0.19.1-rc.1's commit ran 3 of 8, 2026-11-09) is not green:
