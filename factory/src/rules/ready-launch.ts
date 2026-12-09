@@ -49,7 +49,10 @@ function run(w: World): Action[] {
         continue
       }
       if (boxesForIssue(w, repo.name, i.number).some(isLive)) continue
-      const once = `ready:${repo.name}#${i.number}@${bucket}`
+      // Triage and delivery are separate launches of one issue: a key per
+      // stage, or the triage's key holds its delivery for six hours
+      // (2026-12-09, vm#294 and vm#295).
+      const once = `${ready ? 'ready' : 'triage'}:${repo.name}#${i.number}@${bucket}`
       if (w.wakes.has(once) || !mayLaunch(w, i.number)) continue
       out.push({
         kind: 'launch',

@@ -379,6 +379,11 @@ test('ready-launch: a new issue with no status label queues its triage; a tracki
   const [a] = acts
   assert.ok(a?.kind === 'launch')
   assert.deepEqual(a.argv?.slice(-2), ['--issue', '2287'])
+  // Its triage's key doesn't hold its delivery once it's ready (vm#294).
+  assert.ok(a.once?.startsWith('triage:'))
+  const wakes = new MemoryWakeLog([a.once!])
+  const readied = { ...fresh, labels: ['status/ready'] }
+  assert.equal(readyLaunch.run(world({ wakes, repo: { issues: [readied] } })).length, 1)
 })
 
 test('ready-launch: a Flaky: report with no labels is labelled ready, not triaged (2026-12-09, #2297)', () => {
