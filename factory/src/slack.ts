@@ -179,7 +179,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
  * few hours) or the socket drops, backing off to a minute.
  */
 export async function listen(
-  appToken: string,
+  /**
+   * The app token, asked for again on every connect: a re-granted binding
+   * gets a new sentinel, and the one this process started with stops
+   * working (2026-12-09: invalid_auth on every reconnect after a restart).
+   */
+  appToken: () => Promise<string>,
   people: () => Person[],
   log: (l: string) => void,
 ): Promise<never> {
@@ -189,7 +194,7 @@ export async function listen(
   const seen: string[] = []
   for (;;) {
     try {
-      const { url } = (await slackCall('apps.connections.open', appToken, {})) as {
+      const { url } = (await slackCall('apps.connections.open', await appToken(), {})) as {
         url: string
       }
       await new Promise<void>((resolve) => {

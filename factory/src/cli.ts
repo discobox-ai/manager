@@ -164,9 +164,22 @@ async function main(argv: string[]): Promise<number> {
     return 0
   }
   if (argv[0] === 'slack-listen') {
-    const token = process.env.SLACK_APP_TOKEN
-    if (!token) {
-      printErr('slack-listen: no SLACK_APP_TOKEN (eval "$(discobox-access env)")')
+    // The token's current sentinel, from discobox-access, on every connect.
+    const token = async (): Promise<string> => {
+      const out = await runOk(['discobox-access', 'env', '--json'], { timeoutMs: 60_000 }).catch(
+        () => '',
+      )
+      try {
+        const v = (JSON.parse(out) as { variables?: Record<string, unknown> }).variables
+          ?.SLACK_APP_TOKEN
+        if (typeof v === 'string' && v) return v
+      } catch {
+        // Fall back to the environment.
+      }
+      return process.env.SLACK_APP_TOKEN ?? ''
+    }
+    if (!(await token())) {
+      printErr('slack-listen: no SLACK_APP_TOKEN bound to this box')
       return 2
     }
     // The list is read again for each frame, so an edit to slack.json
