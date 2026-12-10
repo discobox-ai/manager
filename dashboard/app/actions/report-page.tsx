@@ -217,6 +217,7 @@ export function Shell(
           <script innerHTML={unsafeHTML(DRILL_JS)} />
           <script innerHTML={unsafeHTML(GROUPS_JS)} />
           <script src={asset('mine.js')} defer></script>
+          <script src={asset('pins.js')} defer></script>
           <script src={asset('review.js')} defer></script>
           <script src={asset('lightbox.js')} defer></script>
         </>
