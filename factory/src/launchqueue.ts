@@ -28,36 +28,70 @@ export const LAUNCH_BOX_UNFINISHED = 3
 /**
  * `factory launch`'s exit code when the pool couldn't deliver the new box its
  * source (archil's pool agent not ready, 2026-12-09): the box was removed, or
- * said it couldn't be. The runner puts the launch back at the head of the
- * queue and holds every launch for HOLD_MINUTES, then tries again: one probe
- * a hold, not one dead box per queued launch.
+ * said it couldn't be, and that pool is held for HOLD_MINUTES. The runner
+ * puts the launch back at the head of the queue; it goes to another pool if
+ * one is free, else the queue waits: one probe a hold, not one dead box per
+ * queued launch.
  */
 export const LAUNCH_POOL_DOWN = 4
 export const HOLD_MINUTES = 10
 
 export type Hold = { until: string; why: string }
 
-/** The pool hold, a JSON file in the state directory. */
+/**
+ * The pool holds, a JSON file in the state directory: one per pool, so a pool
+ * that can't deliver source holds only its own launches and the others go on
+ * (owner, 2026-12-10: boxd beside archil). An old single hold counts for every
+ * pool.
+ */
 export class LaunchHold {
   readonly path: string
   constructor(path = join(stateDir(), 'launch-hold.json')) {
     this.path = path
   }
 
-  /** The hold in force at `now`, if any. */
-  active(now = new Date()): Hold | undefined {
+  private read(): Record<string, Hold> {
     try {
-      const h = JSON.parse(readFileSync(this.path, 'utf8')) as Hold
-      return Date.parse(h.until) > now.getTime() ? h : undefined
+      const v = JSON.parse(readFileSync(this.path, 'utf8')) as
+        | Hold
+        | { pools?: Record<string, Hold> }
+      if ('until' in v) return { '*': v }
+      return v.pools ?? {}
     } catch {
-      return undefined
+      return {}
     }
   }
 
-  set(why: string, now = new Date()): Hold {
+  /** The pools held at `now`; '*' means every pool. */
+  held(now = new Date()): string[] {
+    return Object.entries(this.read())
+      .filter(([, h]) => Date.parse(h.until) > now.getTime())
+      .map(([p]) => p)
+  }
+
+  /** Whether every one of `pools` is held at `now`. */
+  allHeld(pools: string[], now = new Date()): boolean {
+    const h = this.held(now)
+    return h.includes('*') || (pools.length > 0 && pools.every((p) => h.includes(p)))
+  }
+
+  /** The hold on `pool` in force at `now`, if any. */
+  active(pool = '*', now = new Date()): Hold | undefined {
+    const all = this.read()
+    const h = all[pool] ?? all['*']
+    return h && Date.parse(h.until) > now.getTime() ? h : undefined
+  }
+
+  set(pool: string, why: string, now = new Date()): Hold {
     const h = { until: new Date(now.getTime() + HOLD_MINUTES * 60_000).toISOString(), why }
+    const all = Object.fromEntries(
+      Object.entries(this.read()).filter(
+        ([p, x]) => p !== '*' && Date.parse(x.until) > now.getTime(),
+      ),
+    )
+    all[pool] = h
     mkdirSync(dirname(this.path), { recursive: true })
-    writeFileSync(this.path, `${JSON.stringify(h)}\n`)
+    writeFileSync(this.path, `${JSON.stringify({ pools: all })}\n`)
     return h
   }
 }
@@ -159,15 +193,18 @@ export async function runLaunches(
   hold?: LaunchHold,
   /** Why a queued launch is no longer wanted (a box already does it), checked just before it runs. */
   stale: (e: QueuedLaunch) => Promise<string | undefined> = async () => undefined,
+  /** The pools launches can go to: when every one is held, the runner waits. */
+  pools: string[] = [],
 ): Promise<number> {
-  const held = hold?.active()
-  if (held) {
-    log(`${new Date().toISOString()} held until ${held.until}: ${held.why}`)
+  const allHeld = () => (hold ? hold.allHeld(pools) : false)
+  if (allHeld()) {
+    log(`${new Date().toISOString()} held: every pool (${pools.join(', ') || 'all'}) is held`)
     return 0
   }
   const release = takeLock(lockPath)
   if (!release) return 0
   let n = 0
+  const tries = new Map<string, number>()
   try {
     for (let e = queue.shift(); e; e = queue.shift()) {
       const why = await stale(e).catch(() => undefined)
@@ -183,15 +220,20 @@ export async function runLaunches(
         // box made) is queued again by the next heartbeat (2026-12-09); one
         // that made a box it couldn't finish is not.
         if (code === LAUNCH_POOL_DOWN) {
-          // The pool can't deliver source: every launch behind this one would
-          // leave a dead box too (2026-12-09). Keep them all queued and stop.
+          // The launch held the pool that couldn't deliver its source (it
+          // knows which). Keep this launch queued; while another pool is
+          // free, carry on and it goes there; once every pool is held, or it
+          // failed twice this run, stop (2026-12-09, 2026-12-10).
           queue.unshift(e)
-          const h = (hold ?? new LaunchHold()).set(`the pool couldn't deliver ${e.key}'s source`)
-          log(
-            `${new Date().toISOString()} ${e.key}: the pool is down; holding launches until ${h.until}`,
-          )
+          const twice = (tries.get(e.key) ?? 0) >= 1
+          tries.set(e.key, (tries.get(e.key) ?? 0) + 1)
           n++
-          break
+          if (allHeld() || twice) {
+            log(`${new Date().toISOString()} ${e.key}: no pool can take it now; holding the queue`)
+            break
+          }
+          log(`${new Date().toISOString()} ${e.key}: its pool is held; trying another`)
+          continue
         }
         if (code === LAUNCH_BOX_UNFINISHED)
           log(

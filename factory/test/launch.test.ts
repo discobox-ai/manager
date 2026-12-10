@@ -495,3 +495,19 @@ test('a private repository: no source, and a clone tag naming the base (2026-12-
   assert.ok(!plan.runArgs.some((x) => x.startsWith('https://github.com/')))
   assert.equal(plan.tags.clone, 'main')
 })
+
+test('overflow: a new box goes to the free overflow pool with the fewest of ours (owner, 2026-12-10)', () => {
+  const c = cfg((w) => {
+    w.localClosed = true
+    w.overflowPools = ['archil', 'boxd']
+  })
+  const two = [
+    up({ job: 'deliver', issue: '1' }, { pool: 'archil' }),
+    up({ job: 'deliver', issue: '2' }, { pool: 'archil' }),
+    up({ job: 'deliver', issue: '3' }, { pool: 'boxd' }),
+  ]
+  assert.equal(pool(deliver(), facts({ boxes: two }, c)), 'boxd')
+  assert.equal(pool(deliver(), facts({ boxes: [] }, c)), 'archil')
+  // A held pool is skipped.
+  assert.equal(pool(deliver(), { ...facts({ boxes: [] }, c), heldPools: ['archil'] }), 'boxd')
+})

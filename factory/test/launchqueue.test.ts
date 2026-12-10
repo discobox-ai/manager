@@ -110,7 +110,7 @@ test('a launch that made a box it could not finish keeps its key', async () => {
   assert.deepEqual(forgot, ['refused'])
 })
 
-test('a pool that is down holds the queue: the launch goes back to the head, nothing behind it runs', async () => {
+test('a pool that is down holds its own launches; with no other pool free, the queue waits', async () => {
   const d = dir()
   const q = new LaunchQueue(join(d, 'q.json'))
   q.add('a', ['pr-review', '--pr', '1'])
@@ -118,13 +118,21 @@ test('a pool that is down holds the queue: the launch goes back to the head, not
   const hold = new LaunchHold(join(d, 'hold.json'))
   const ran: string[] = []
   const forgot: string[] = []
+  // The launch holds the pool it tried (factory launch knows which) and exits 4.
+  const failOnArchil = async (argv: string[]) => (
+    ran.push(argv[2]!),
+    hold.set('archil', 'no source'),
+    4
+  )
   await runLaunches(
     q,
     join(d, 'lock'),
-    async (argv) => (ran.push(argv[2]!), 4),
+    failOnArchil,
     () => {},
     (key) => forgot.push(key),
     hold,
+    undefined,
+    ['archil'],
   )
   assert.deepEqual(ran, ['1'])
   assert.deepEqual(forgot, [])
@@ -132,7 +140,7 @@ test('a pool that is down holds the queue: the launch goes back to the head, not
     q.read().map((e) => e.key),
     ['a', 'b'],
   )
-  assert.ok(hold.active())
+  assert.ok(hold.active('archil'))
   // A runner started during the hold launches nothing.
   const again = await runLaunches(
     q,
@@ -141,11 +149,39 @@ test('a pool that is down holds the queue: the launch goes back to the head, not
     () => {},
     undefined,
     hold,
+    undefined,
+    ['archil'],
   )
   assert.equal(again, 0)
   assert.deepEqual(ran, ['1'])
   // After it, the queue drains.
-  assert.equal(hold.active(new Date(Date.now() + 11 * 60_000)), undefined)
+  assert.equal(hold.active('archil', new Date(Date.now() + 11 * 60_000)), undefined)
+})
+
+test('with another pool free, a launch whose pool failed goes there and the queue carries on (owner, 2026-12-10)', async () => {
+  const d = dir()
+  const q = new LaunchQueue(join(d, 'q.json'))
+  q.add('a', ['pr-review', '--pr', '1'])
+  q.add('b', ['pr-review', '--pr', '2'])
+  const hold = new LaunchHold(join(d, 'hold.json'))
+  const ran: string[] = []
+  let first = true
+  const launch = async (argv: string[]) => {
+    ran.push(argv[2]!)
+    if (first) {
+      first = false
+      hold.set('archil', 'no source')
+      return 4
+    }
+    return 0
+  }
+  await runLaunches(q, join(d, 'lock'), launch, () => {}, undefined, hold, undefined, [
+    'archil',
+    'boxd',
+  ])
+  assert.deepEqual(ran, ['1', '1', '2'])
+  assert.deepEqual(q.read(), [])
+  assert.deepEqual(hold.held(), ['archil'])
 })
 
 test('a queued review is skipped when a review box for its PR was made after it was due (#2181)', async () => {

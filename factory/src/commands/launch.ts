@@ -16,7 +16,7 @@ import type { Candidate } from '../next.ts'
 import { blocked, missingLabels, rank, route } from '../next.ts'
 import { stateDir } from '../state.ts'
 import { capacity } from '../world.ts'
-import { LAUNCH_BOX_UNFINISHED, LAUNCH_POOL_DOWN } from '../launchqueue.ts'
+import { LAUNCH_BOX_UNFINISHED, LAUNCH_POOL_DOWN, LaunchHold } from '../launchqueue.ts'
 
 export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--pr N] [--job JOB] [-p PROMPT]
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
@@ -31,6 +31,10 @@ export interface System {
   host(): { load1: number; freeGiB: number }
   checkout(): Promise<{ clean: boolean; atOriginMain: boolean }>
   ghSecret(): Promise<string>
+  /** Pools held after a failed source delivery (launchqueue.ts, LaunchHold). */
+  heldPools?(): string[]
+  /** Holds a pool that couldn't deliver a new box its source. */
+  holdPool?(pool: string, why: string): void
   /** The environment `discobox run` gets: discobox-access's exports and the git helper. */
   runEnv(): Promise<NodeJS.ProcessEnv>
   lastLocalLaunch(): number | undefined
@@ -61,6 +65,8 @@ export function realSystem(self: string): System {
   const git = (...args: string[]) => runOk(['git', ...args], { cwd: repoRoot, timeoutMs: 60_000 })
   return {
     self,
+    heldPools: () => new LaunchHold().held(),
+    holdPool: (pool, why) => void new LaunchHold().set(pool, why),
     nowSec: () => Math.floor(Date.now() / 1000),
     host: () => {
       const fs = statfsSync('/')
@@ -285,6 +291,7 @@ export async function launch(
     epics,
     ghSecret,
     skillsDir: sys.skillsDir,
+    heldPools: sys.heldPools?.() ?? [],
   })
   for (const l of describePlan(plan)) deps.print(l)
   for (const r of refusals) deps.printErr(`refused: ${r.message}  (${r.cites})`)
@@ -332,6 +339,7 @@ export async function executeLaunch(
     // not ready): the box has never run, and would start untagged once the
     // pool recovers. Remove it; the launch is retried after a hold.
     if (/is awaiting source/.test(text)) {
+      sys.holdPool?.(p.pool || deps.config.workers.localPool, `it couldn't deliver ${id}'s source`)
       try {
         await deps.dbx.rm(id)
         deps.printErr(`removed ${id}: its pool never delivered its source`)

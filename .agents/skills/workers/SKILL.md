@@ -628,9 +628,18 @@ their session, or they opened it): leave it and say so.
 `scripts/factory launch` puts a box on the local default pool while the host has
 room: `/proc/loadavg`'s 1-minute figure at or below `disk.maxLoad` and free
 disk on `/` at or above `disk.minFreeGiB`. Past either, it launches on
-`workers.overflowPool`, says why in its plan line, and tags the box `pool=archil`.
-With no overflow pool set it refuses. `workers.max` counts boxes on every
-pool.
+an overflow pool, says why in its plan line, and tags the box with it
+(`pool=archil`, `pool=boxd`). With no overflow pool set it refuses.
+`workers.max` counts boxes on every pool.
+
+**Overflow is spread evenly** (owner, 2026-12-10: "add boxd into the
+rotation ... evenly create the same number across boxd and archil"):
+`workers.overflowPools` lists them, and a new box goes to the one with the
+fewest live boxes of ours. A pool that just failed to deliver a box its
+source is held for 10 minutes (`launch-hold.json`, per pool) and skipped;
+the launch runner sends the launch to another pool, and waits only when
+every pool is held. `--owner-local` puts one job the owner allowed on the
+closed local pool.
 
 **This host's load and disk gate only boxes that go to this host** (owner,
 2026-12-01: "the load is only to gate boxes going to local, not to gate the

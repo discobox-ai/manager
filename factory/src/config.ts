@@ -32,6 +32,8 @@ export type Config = {
     /** The harness the factory's own boxes run: the long-lived ones and Norm (owner, 2026-12-07). */
     processHarness: string
     overflowPool: string
+    /** Every overflow pool, when more than overflowPool; a new box goes to the one with the fewest of ours (owner, 2026-12-10). */
+    overflowPools: string[]
     localMax: number
     localPool: string
     localGapSeconds: number
@@ -156,6 +158,10 @@ export function parseConfig(text: string): Config {
       bugHarness: str(w, 'bugHarness', 'workers'),
       processHarness: str(w, 'processHarness', 'workers'),
       overflowPool: str(w, 'overflowPool', 'workers'),
+      overflowPools:
+        (w as Record<string, unknown>).overflowPools === undefined
+          ? []
+          : strList(w, 'overflowPools', 'workers'),
       localMax: num(w, 'localMax', 'workers'),
       localPool: str(w, 'localPool', 'workers'),
       localGapSeconds: num(w, 'localGapSeconds', 'workers'),

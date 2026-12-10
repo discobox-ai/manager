@@ -170,6 +170,10 @@ async function main(argv: string[]): Promise<number> {
         e.key.startsWith('pr-review:')
           ? staleReview(e.key, await new CliDiscobox().list())
           : undefined,
+      (() => {
+        const w = loadConfig().workers
+        return w.overflowPools.length > 0 ? w.overflowPools : [w.overflowPool]
+      })(),
     )
     return 0
   }

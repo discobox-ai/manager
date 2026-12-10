@@ -76,6 +76,35 @@ export type LaunchFacts = {
   ghSecret: string
   /** This checkout's worker-skills directory, absolute. */
   skillsDir: string
+  /** Pools held after failing to deliver a box its source ('*' is every pool). */
+  heldPools?: string[]
+}
+
+/**
+ * The overflow pool a new box goes to: of workers.overflowPools not held, the
+ * one with the fewest live boxes of ours, so they fill evenly (owner,
+ * 2026-12-10: "evenly create the same number across boxd and archil"); ties
+ * go to the earlier in the list. '' when none is free.
+ */
+export function pickOverflow(f: LaunchFacts): string {
+  const w = f.config.workers
+  const pools = w.overflowPools?.length ? w.overflowPools : w.overflowPool ? [w.overflowPool] : []
+  const held = f.heldPools ?? []
+  if (held.includes('*')) return ''
+  const live = f.boxes.filter(
+    (b) => (b.state === 'running' || b.state === 'starting') && (!f.self || b.createdBy === f.self),
+  )
+  const free = pools.filter((p) => !held.includes(p))
+  let best = ''
+  let fewest = Infinity
+  for (const p of free) {
+    const n = live.filter((b) => b.pool === p).length
+    if (n < fewest) {
+      best = p
+      fewest = n
+    }
+  }
+  return best
 }
 
 /** A launch that can't be built as asked: a bad flag or a missing file. */
@@ -210,7 +239,7 @@ type PoolChoice = { pool: string; why: string; refusal?: LaunchRefusal }
  */
 export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
   const w = f.config.workers
-  const overflow = w.overflowPool
+  const overflow = pickOverflow(f)
   // Long-lived and live-run boxes never overflow: only worker jobs do.
   let local = a.local || !OVERFLOW_SKILLS.includes(a.skill)
   const live = !!f.issue && f.issue.body.includes('**live**')
