@@ -122,62 +122,109 @@
     return tr
   }
 
-  function group(cls, where, summaryClass, count, chevFirst) {
+  // The "Pinned · snoozed" group starts folded; which ones the viewer opened
+  // is kept here (not in folded-groups, which assumes a group starts open).
+  const OPENED = 'pinned-snoozed-open'
+  const opened = () => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(OPENED) || '[]'))
+    } catch {
+      return new Set()
+    }
+  }
+
+  function group(cls, where, summaryClass, title, count, chevFirst, snoozed) {
     const d = document.createElement('details')
     d.className = `${cls} pinned-group`
-    // grp: so the page's own script remembers it folded, like every group.
-    d.dataset.k = `grp:${where}:pinned`
-    d.open = !folded().has(d.dataset.k)
+    if (snoozed) {
+      d.dataset.pinsK = `${where}:snoozed`
+      d.open = opened().has(d.dataset.pinsK)
+    } else {
+      // grp: so the page's own script remembers it folded, like every group.
+      d.dataset.k = `grp:${where}:pinned`
+      d.open = !folded().has(d.dataset.k)
+    }
     const s = document.createElement('summary')
     s.className = summaryClass
-    if (chevFirst) s.innerHTML = '<span class="chev"></span>Pinned <span></span>'
-    else s.innerHTML = '<span><span class="chev"></span>Pinned</span><span></span>'
+    if (chevFirst) s.innerHTML = '<span class="chev"></span><span></span> <span></span>'
+    else s.innerHTML = '<span><span class="chev"></span><span></span></span><span></span>'
+    s.querySelector('.chev').nextElementSibling.textContent = title
     s.lastElementChild.textContent = String(count)
     d.appendChild(s)
     return d
   }
 
-  // The Pinned group at the top of the rail and of the index, rebuilt.
+  // A pin is snoozed when its row on the page sits in the Snoozed group.
+  const isSnoozed = (o) => !!o?.closest('details.g-snoozed, details[data-k="grp:index:snoozed"]')
+
+  // The Pinned group at the top of the rail and of the index, and under it
+  // "Pinned · snoozed" (folded at first) when a pin is snoozed; rebuilt.
   function build(pins) {
     document.querySelectorAll('.pinned-group').forEach((g) => g.remove())
     const originals = new Map(keyed(document).map((el) => [el.dataset.key, el]))
+    const awake = pins.filter((p) => !isSnoozed(originals.get(p.key)))
+    const asleep = pins.filter((p) => isSnoozed(originals.get(p.key)))
 
     const rail = document.querySelector('aside.rail')
     if (rail) {
-      const g = group('rgrp g-pinned', 'rail', 'rail-h', pins.length, false)
-      if (!pins.length) {
-        const e = document.createElement('div')
-        e.className = 'pinned-empty'
-        e.textContent = 'Pin a PR or issue with ☆'
-        g.appendChild(e)
-      }
-      for (const p of pins) {
+      const railItem = (p) => {
         const o = originals.get(p.key)
         const c = o && o.matches('.rail a.rp') ? o.cloneNode(true) : stubLink(p)
         if (!c.querySelector(':scope > .pin')) c.appendChild(button(p.key, true))
-        g.appendChild(c)
+        return c
+      }
+      const groups = []
+      if (awake.length || !asleep.length) {
+        const g = group('rgrp g-pinned', 'rail', 'rail-h', 'Pinned', awake.length, false, false)
+        if (!pins.length) {
+          const e = document.createElement('div')
+          e.className = 'pinned-empty'
+          e.textContent = 'Pin a PR or issue with ☆'
+          g.appendChild(e)
+        }
+        awake.forEach((p) => g.appendChild(railItem(p)))
+        groups.push(g)
+      }
+      if (asleep.length) {
+        const g = group(
+          'rgrp g-pinned',
+          'rail',
+          'rail-h',
+          'Pinned · snoozed',
+          asleep.length,
+          false,
+          true,
+        )
+        asleep.forEach((p) => g.appendChild(railItem(p)))
+        groups.push(g)
       }
       const top = rail.querySelector(':scope > .rail-top')
-      top ? top.after(g) : rail.prepend(g)
+      top ? top.after(...groups) : rail.prepend(...groups)
     }
 
     const first = document.querySelector('details.igrp')
     if (first && pins.length) {
-      const g = group('igrp', 'index', 'idx-g', pins.length, true)
-      const table = document.createElement('table')
-      table.className = 'idx-t'
-      const body = document.createElement('tbody')
       const cols = Math.max(
         2,
         ...[...document.querySelectorAll('table.idx-t tbody tr')].map((r) => r.children.length),
       )
-      for (const p of pins) {
-        const o = originals.get(p.key)
-        body.appendChild(o && o.tagName === 'TR' ? o.cloneNode(true) : stubRow(p, cols))
+      const indexGroup = (list, title, snoozed) => {
+        const g = group('igrp', 'index', 'idx-g', title, list.length, true, snoozed)
+        const table = document.createElement('table')
+        table.className = 'idx-t'
+        const body = document.createElement('tbody')
+        for (const p of list) {
+          const o = originals.get(p.key)
+          body.appendChild(o && o.tagName === 'TR' ? o.cloneNode(true) : stubRow(p, cols))
+        }
+        table.appendChild(body)
+        g.appendChild(table)
+        return g
       }
-      table.appendChild(body)
-      g.appendChild(table)
-      first.before(g)
+      const groups = []
+      if (awake.length) groups.push(indexGroup(awake, 'Pinned', false))
+      if (asleep.length) groups.push(indexGroup(asleep, 'Pinned · snoozed', true))
+      first.before(...groups)
     }
   }
 
@@ -227,6 +274,19 @@
     e.preventDefault()
     toggle(b.dataset.pin)
   })
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const d = e.target
+      if (!(d instanceof HTMLDetailsElement) || !d.dataset.pinsK) return
+      const o = opened()
+      d.open ? o.add(d.dataset.pinsK) : o.delete(d.dataset.pinsK)
+      try {
+        localStorage.setItem(OPENED, JSON.stringify([...o]))
+      } catch {}
+    },
+    true,
+  )
   // Another tab pinned or unpinned something.
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) apply()
