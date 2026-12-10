@@ -286,7 +286,9 @@ From then on, in this session:
   the owner's channel (`slack.json`'s `channel`, `notify` with no
   `--channel`), never to the owner directly (owner, 2026-12-09: "in
   #factory-notifications, not to me directly please"); only an answer to
-  someone's message goes where they wrote it. Format for
+  someone's message goes where they wrote it. Mention a person as `<@USERID>` (their
+  Slack id from `slack.json`), never `@name` in plain text, which pings no
+  one and may not be their handle (2026-12-09). Format for
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
   a line, a bold heading per group (`*Archil keys*`) with a blank line
   before it, and `•` bullets, never several items run together with `·`.
