@@ -1,6 +1,6 @@
 ---
 name: merge-gate
-description: Hold the owner's merge credential for discobox-ai/discobox, discobox-ai/vm and discobox-ai/release-validation, watch their open PRs, and rebase-merge one only when it is from ibuildthecloud-bot and passes its gates — in discobox and vm, for an issue opened by ibuildthecloud or ibuildthecloud-bot, every hard gate, nothing sensitive, and two independent reviews (security, complexity); in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
+description: Hold the owner's merge credential for discobox-ai/discobox, discobox-ai/vm and discobox-ai/release-validation, watch their open PRs, and rebase-merge one only when it is from ibuildthecloud-bot and passes its gates — in discobox and vm, for an issue opened by ibuildthecloud or ibuildthecloud-bot, every hard gate, nothing sensitive, and two independent reviews (security, complexity), or for a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened, the hard gates and the security review; in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
 allowed-tools: Bash, Read, Agent, Skill
 metadata:
   discobox.role: none
@@ -140,6 +140,30 @@ account is the owner's to merge).
   comment by `ibuildthecloud-bot` starting `**Process check** at` and naming
   this sha), with every box ticked and no "missing".
 - The body's Evidence says discobox-review was signed off.
+
+### Test-only PRs (owner, 2026-12-10)
+
+The owner: "if the PR is for only a test changed (and it's accompany
+DESIGN/REVIEW.md) and the issue for which the PR addresses and the PR itself
+are from ibuildthecloud-bot that we auto merge it." A PR is **test-only**
+when every file it changes is a test or a design note beside one:
+
+- a test: `*_test.go`, `*_test.*`, `*.test.*`, `**/testdata/**`,
+  `**/tests/**`, `test/**`;
+- a design note: `DESIGN.md` or `REVIEW.md`, anywhere, **only together with**
+  at least one test file (never alone);
+
+and **every issue it names was opened by `ibuildthecloud-bot`** (stricter
+than Gate 3: not the owner's issue). Gates 1, 2 and 3 apply as written. For
+a test-only PR:
+
+- **Gate 4 doesn't apply.** A test's name or path may hold a sensitive word
+  (`secret_test.go`, a proxy test) and still be only a test.
+- **Gate 5 runs the security reviewer only** (a test can still reach the
+  network or leak a secret); the complexity review is skipped.
+
+Say `Lane: test-only` in the verdict. Any non-test file other than a
+`DESIGN.md`/`REVIEW.md` beside a test: not test-only, all gates as usual.
 
 ### Gate 4: nothing big, impactful or sensitive
 
@@ -285,7 +309,7 @@ On the PR, merged or not:
 - Author: ibuildthecloud-bot from ibuildthecloud-bot/<name> ✓
 - State: CI <n>/<n> green, GitHub mergeable (clean), <n> behind main ✓
 - Process: <issue>, Process check at this sha, review signed off ✓
-- Scope: <files> files, <lines> lines (no size limit), no sensitive paths ✓
+- Scope: <files> files, <lines> lines (no size limit), no sensitive paths ✓ (or `Lane: test-only`, every file a test or a DESIGN/REVIEW.md beside one)
 - Security review: pass | block (<why>)
 - Complexity review: pass | block (<why>)
 
