@@ -5,6 +5,7 @@ import { readFileSync, statfsSync } from 'node:fs'
 import { loadavg } from 'node:os'
 import { join } from 'node:path'
 import type { Config } from './config.ts'
+import { owners } from './config.ts'
 import type { Box, Discobox } from './discobox.ts'
 import type { GitHub, OpenIssue, OpenPr, RepoState } from './github.ts'
 import { lookupsFor } from './github.ts'
@@ -219,7 +220,7 @@ export async function readWorld(opts: {
             r.name,
             await opts.gh.readRepo(r.name, lookupsFor(r.name, boxes), {
               issues: triageHeld(r.name, boxes),
-              authors: [opts.config.owner, opts.config.github.forkOwner],
+              authors: [...owners(opts.config), opts.config.github.forkOwner],
             }),
           )
         } catch (e) {

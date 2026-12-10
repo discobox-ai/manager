@@ -5,6 +5,13 @@
 # The owner: Darren Shepherd, GitHub @ibuildthecloud. This repository is
 # public: no email addresses or other personal data here.
 owner: ibuildthecloud
+# Co-owners: their words count as the owner's (owner, 2026-12-10: "he should
+# be treated as an owner same as me"; "his GitHub login is also thedadams,
+# look up his id"). By GitHub login and numeric id; on Slack they're matched
+# by id in the state directory's slack.json.
+coOwners:
+  - login: thedadams
+    id: 3682717
 
 # Repositories the manager watches and works in. `defaultBranch` is what
 # workers branch from and PRs target (the box's `base` tag), even when it

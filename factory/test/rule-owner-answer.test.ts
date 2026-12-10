@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ownerAnswer } from '../src/rules/owner-answer.ts'
-import { BOT, OWNER, issue, world } from './helpers.ts'
+import { BOT, OWNER, config, issue, world } from './helpers.ts'
 
 const ev = (label: string, at: string) => ({ label, at })
 const subjects = (w: Parameters<typeof ownerAnswer.run>[0]) =>
@@ -83,4 +83,23 @@ test('no flag before the owner answers, once the loop moved it on or replied aft
     },
   })
   assert.deepEqual(subjects(w), [])
+})
+
+test("a co-owner's comment counts as the owner's; anyone else's doesn't (owner, 2026-12-10)", () => {
+  const w = (author: string) =>
+    world({
+      config: config((c) => (c.coOwners = [{ login: 'a-co-owner', id: 1 }])),
+      repo: {
+        issues: [
+          issue({
+            number: 7,
+            labels: ['status/needs-decision'],
+            labelEvents: [ev('status/needs-decision', '2026-11-20T00:00:00Z')],
+            comments: [{ author, at: '2026-12-01T00:00:00Z' }],
+          }),
+        ],
+      },
+    })
+  assert.equal(ownerAnswer.run(w('a-co-owner'))[0]?.kind, 'flag')
+  assert.deepEqual(ownerAnswer.run(w('someone-else')), [])
 })

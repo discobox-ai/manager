@@ -17,8 +17,12 @@ export type Repo = {
 /** A feature track (workers, Feature tracks): its epic's issues branch from `branch`. */
 export type Track = { repo: string; branch: string; epic: number }
 
+/** Someone the owner named to count as the owner (CLAUDE.md), by GitHub login and id. */
+export type CoOwner = { login: string; id: number }
+
 export type Config = {
   owner: string
+  coOwners: CoOwner[]
   repos: Repo[]
   release: { repo: string; milestone: string; alsoIn: string[]; next: string }
   focus: string[]
@@ -130,8 +134,15 @@ export function parseConfig(text: string): Config {
     }
     return x
   })
+  const coOwners = (Array.isArray(root.coOwners) ? root.coOwners : []).map((x, i) => {
+    const o = x as Record<string, unknown>
+    if (typeof o?.login !== 'string' || typeof o?.id !== 'number')
+      throw new ConfigError(`manager.yaml: coOwners[${i}] needs a login and a numeric id`)
+    return { login: o.login, id: o.id }
+  })
   return {
     owner: str(root, 'owner', ''),
+    coOwners,
     repos,
     release: {
       repo: str(rel, 'repo', 'release'),
@@ -177,3 +188,9 @@ export function loadConfig(path = join(repoRoot, 'manager.yaml')): Config {
 
 /** The bot account the manager and its workers act as. */
 export const botLogin = (c: Config): string => c.github.forkOwner
+
+/** The owner's GitHub login and every co-owner's: whose words count as the owner's. */
+export const owners = (c: Pick<Config, 'owner' | 'coOwners'>): string[] => [
+  c.owner,
+  ...(c.coOwners ?? []).map((o) => o.login),
+]

@@ -34,6 +34,7 @@ import type { Config } from '../config.ts'
 import type { World } from '../world.ts'
 import { isLive } from '../world.ts'
 import type { Rule } from './rule.ts'
+import { owners } from '../config.ts'
 
 const RULE = 'triage-verdict'
 const gate = GATES.triageVerdict
@@ -99,7 +100,7 @@ export function verdictActions(opts: {
       verdict: v,
       issueLabels: issue.labels,
       issueAuthor: issue.author,
-      fastTrack: fastTrackAuthors(opts.config.owner, opts.config.github.forkOwner),
+      fastTrack: fastTrackAuthors(owners(opts.config), opts.config.github.forkOwner),
       repoLabels: opts.repoLabels,
     })
     if (c.add.length > 0 || c.remove.length > 0)

@@ -19,6 +19,7 @@ import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import type { Rule } from './rule.ts'
+import { owners } from '../config.ts'
 
 const RULE = 'owner-answer'
 const LABELS = ['status/needs-decision', 'status/needs-input']
@@ -31,7 +32,9 @@ function run(w: World): Action[] {
       if (!label) continue
       const bot = i.comments.filter((c) => c.author === w.config.github.forkOwner).at(-1)?.at ?? ''
       const since = [statusSince(i), bot].sort().at(-1) ?? ''
-      const answer = i.comments.filter((c) => c.author === w.config.owner && c.at > since).at(-1)
+      const answer = i.comments
+        .filter((c) => owners(w.config).includes(c.author) && c.at > since)
+        .at(-1)
       if (!answer) continue
       out.push({
         kind: 'flag',

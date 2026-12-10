@@ -97,7 +97,10 @@ export function parseVerdict(body: string): Verdict | undefined {
 }
 
 /** Who may have an ADR fast-tracked: the owner and the bot (gates.md, Triage verdict). */
-export const fastTrackAuthors = (owner: string, bot: string): string[] => [owner, bot]
+export const fastTrackAuthors = (owner: string | string[], bot: string): string[] => [
+  ...(Array.isArray(owner) ? owner : [owner]),
+  bot,
+]
 
 export type Change = {
   add: string[]

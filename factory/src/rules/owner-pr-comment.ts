@@ -20,6 +20,7 @@ import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import { closedHere, isBot, mayWake, prWorker, wakeable } from '../world.ts'
 import type { Rule } from './rule.ts'
+import { owners } from '../config.ts'
 
 const RULE = 'owner-pr-comment'
 const GRACE_MS = 10 * 60 * 1000
@@ -27,8 +28,11 @@ const GRACE_MS = 10 * 60 * 1000
 const MACHINE = /^\*\*[^*\n]+\*\* at `/
 
 /** The owner's latest comment on the PR that nothing has answered yet. */
-export function unanswered(pr: OpenPr, owner: string, bot: string): Comment | undefined {
-  const mine = pr.comments.filter((c) => c.author === owner && !MACHINE.test(c.body.trimStart()))
+export function unanswered(pr: OpenPr, owner: string | string[], bot: string): Comment | undefined {
+  const who = Array.isArray(owner) ? owner : [owner]
+  const mine = pr.comments.filter(
+    (c) => who.includes(c.author) && !MACHINE.test(c.body.trimStart()),
+  )
   const last = mine.at(-1)
   if (!last) return undefined
   const at = Date.parse(last.at)
@@ -47,7 +51,7 @@ function run(w: World): Action[] {
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       if (pr.labels.includes('status/paused')) continue
-      const c = unanswered(pr, w.config.owner, bot)
+      const c = unanswered(pr, owners(w.config), bot)
       if (!c || w.now.getTime() - Date.parse(c.at) < GRACE_MS) continue
       const key = `owner-pr-comment:${repo.name}#${pr.number}@${c.at}`
       if (w.wakes.has(key)) continue

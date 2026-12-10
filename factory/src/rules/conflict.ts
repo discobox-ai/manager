@@ -22,6 +22,7 @@ import type { OpenPr } from '../github.ts'
 import { isBot, isLive, mayWake, wakeable, closedHere } from '../world.ts'
 import { isAdrPr } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
+import { owners } from '../config.ts'
 
 const RULE = 'conflict'
 
@@ -40,7 +41,7 @@ function run(w: World): Action[] {
       )
         continue
       if (pr.labels.includes('status/paused')) continue
-      if (isAdrPr(pr) && pr.reviews[w.config.owner] !== 'APPROVED') continue
+      if (isAdrPr(pr) && !owners(w.config).some((o) => pr.reviews[o] === 'APPROVED')) continue
       const key = `conflict:${repo.name}#${pr.number}@${pr.headOid}:${repo.baseHead}`
       if (w.wakes.has(key)) continue
       const name = ref(repo.name, pr.number)

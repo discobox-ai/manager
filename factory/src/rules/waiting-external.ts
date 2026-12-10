@@ -20,6 +20,7 @@ import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import type { Rule } from './rule.ts'
+import { owners } from '../config.ts'
 
 const RULE = 'waiting-external'
 const LABEL = 'status/waiting-external'
@@ -34,7 +35,12 @@ export type Verdict =
   | { kind: 'unasked'; age: number }
   | { kind: 'waiting'; age: number }
 
-export function judge(i: WaitingIssue, owner: string, bot: string, now: Date): Verdict | undefined {
+export function judge(
+  i: WaitingIssue,
+  owner: string | string[],
+  bot: string,
+  now: Date,
+): Verdict | undefined {
   const since = i.labelEvents
     .filter((e) => e.label === LABEL)
     .map((e) => e.at)
@@ -43,7 +49,8 @@ export function judge(i: WaitingIssue, owner: string, bot: string, now: Date): V
   if (!since) return undefined
   const sinceMs = Date.parse(since)
   const age = Math.floor((now.getTime() - sinceMs) / DAY_MS)
-  const ours = (login: string) => login === owner || login === bot
+  const ours = (login: string) =>
+    (Array.isArray(owner) ? owner.includes(login) : login === owner) || login === bot
   if (i.comments.some((c) => c.at > since && !ours(c.author))) return { kind: 'replied', age }
   // The asking comment may come just before the label: count the day before.
   const asked = [
@@ -66,7 +73,7 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const i of repo.waiting) {
-      const v = judge(i, w.config.owner, w.config.github.forkOwner, w.now)
+      const v = judge(i, owners(w.config), w.config.github.forkOwner, w.now)
       if (!v) continue
       const name = ref(repo.name, i.number)
       const gate = GATES.waitingExternal
