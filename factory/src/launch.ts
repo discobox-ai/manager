@@ -34,6 +34,12 @@ export type LaunchArgs = {
   local: boolean
   ignoreLoad: boolean
   ignorePause: boolean
+  /**
+   * --owner-local: the owner allowed this one job on the local pool while it
+   * is closed (owner, 2026-12-10, discobox#2359: "run that one on the default
+   * pool"). Counted against workers.localOnlyMax like a local-only job.
+   */
+  ownerLocal?: boolean
 }
 
 export const launchArgs = (a: Pick<LaunchArgs, 'skill' | 'repo'> & Partial<LaunchArgs>) =>
@@ -233,7 +239,7 @@ export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
       why: 'workers.localClosed is true',
       refusal: new LaunchRefusal('closed', 'manager.yaml workers.localClosed', msg),
     })
-    const workerJob = OVERFLOW_SKILLS.includes(a.skill) && !live
+    const workerJob = OVERFLOW_SKILLS.includes(a.skill) && !live && !a.ownerLocal
     if (workerJob) {
       if (pool) return closed(`workers.localClosed is true: no worker job launches on ${pool}`)
       if (!overflow)
@@ -253,7 +259,9 @@ export function choosePool(a: LaunchArgs, f: LaunchFacts): PoolChoice {
       }
     return {
       pool: '',
-      why: `a local-only job (${here + 1} of ${w.localOnlyMax} on ${w.localPool})`,
+      why: a.ownerLocal
+        ? `the owner allowed it on ${w.localPool} (${here + 1} of ${w.localOnlyMax})`
+        : `a local-only job (${here + 1} of ${w.localOnlyMax} on ${w.localPool})`,
     }
   }
   if (!pool && !a.ignoreLoad) {

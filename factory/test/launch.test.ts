@@ -426,6 +426,12 @@ test('pool: localClosed sends worker jobs to the overflow pool; long-lived and l
     pool(deliver({ pool: 'Default' }), facts({}, c)),
     /refused closed: .*no worker job launches on Default/,
   )
+  // --owner-local: one job the owner allowed here, within localOnlyMax (#2359)
+  assert.equal(pool(deliver({ ownerLocal: true }), facts({}, c)), 'local')
+  assert.match(
+    pool(deliver({ ownerLocal: true }), facts({ boxes: two }, c)),
+    /refused busy: .*workers.localOnlyMax is 2/,
+  )
   assert.equal(pool(deliver({ pool: 'other' }), facts({}, c)), 'other')
   const none = cfg((w) => {
     w.localClosed = true

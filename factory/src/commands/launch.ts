@@ -21,7 +21,7 @@ import { LAUNCH_BOX_UNFINISHED, LAUNCH_POOL_DOWN } from '../launchqueue.ts'
 export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--pr N] [--job JOB] [-p PROMPT]
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
                 [-i OWNER/REPO[@REF]]... [--no-source] [--no-label] [--pool POOL] [--local]
-                [--ignore-load] [--ignore-pause] [--apply]
+                [--ignore-load] [--ignore-pause] [--owner-local] [--apply]
 factory launch next [--repo OWNER/NAME --issue N] [--apply]`
 
 /** The host and this checkout: what a launch reads beyond GitHub and `discobox ls`. */
@@ -200,6 +200,7 @@ export function parseLaunchArgv(argv: string[]): {
       case '--local':
       case '--ignore-load':
       case '--ignore-pause':
+      case '--owner-local':
         flags.push(f)
         break
       case '--apply':
@@ -242,6 +243,7 @@ export function parseLaunchArgv(argv: string[]): {
       local: flags.includes('--local'),
       ignoreLoad: flags.includes('--ignore-load'),
       ignorePause: flags.includes('--ignore-pause'),
+      ...(flags.includes('--owner-local') ? { ownerLocal: true } : {}),
     },
   }
 }
