@@ -65,6 +65,12 @@ export type OpenIssue = {
    * readRepo's VerdictScope picks: undefined otherwise, or when it has none.
    */
   verdict?: VerdictComment
+  /**
+   * For a status/blocked issue: the issues and PRs (same repository) named by
+   * the newest comment that says what it's blocked on; read only for blocked
+   * issues, undefined when no comment names one.
+   */
+  blockers?: number[]
 }
 
 /** A comment with its body and its last edit (a re-triage edits its verdict). */
@@ -359,6 +365,38 @@ export function verdictCandidates(issues: OpenIssue[], scope: VerdictScope): num
     .map((i) => i.number)
 }
 
+/** A comment that says what an issue is blocked on. */
+const BLOCKING = /\bblock(ed|s|ing)?\b|\bwaits?\s+(on|for)\b|\buntil\b/i
+
+/**
+ * The numbers (same repository) the newest blocking comment of each issue in
+ * a verdictQuery answer names: `#N`, or `<repo>#N` for this repository.
+ */
+export function parseBlockers(data: J, repo: string): Map<number, number[]> {
+  const out = new Map<number, number[]>()
+  const self = repo.toLowerCase()
+  for (const [k, v] of Object.entries((data.repository ?? {}) as J)) {
+    const n = Number(k.slice(1))
+    if (!k.startsWith('v') || !Number.isInteger(n) || !v) continue
+    const c = ((v as J).comments?.nodes ?? [])
+      .filter((x: J) => typeof x?.body === 'string' && BLOCKING.test(x.body))
+      .at(-1) as J | undefined
+    if (!c) continue
+    const refs = new Set<number>()
+    for (const m of (c.body as string).matchAll(/(?:([\w.-]+\/[\w.-]+))?#(\d+)\b/g)) {
+      if (m[1] && m[1].toLowerCase() !== self) continue
+      const r = Number(m[2])
+      if (r !== n) refs.add(r)
+    }
+    if (refs.size > 0)
+      out.set(
+        n,
+        [...refs].sort((a, b) => a - b),
+      )
+  }
+  return out
+}
+
 /** The last `**Triage` comment of each issue in a verdictQuery answer. */
 export function parseVerdicts(data: J): Map<number, VerdictComment> {
   const out = new Map<number, VerdictComment>()
@@ -572,6 +610,17 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
       for (const i of state.issues) {
         const v = found.get(i.number)
         if (v) i.verdict = v
+      }
+    }
+    // What each blocked issue waits on, from its comments (2026-12-10: Rex
+    // phase 2 sat blocked 16 hours after phase 1 merged).
+    const blocked = state.issues.filter((i) => i.labels.includes('status/blocked'))
+    if (blocked.length > 0) {
+      const data = await this.graphql(verdictQuery(blocked.map((i) => i.number)), { owner, name })
+      const found = parseBlockers(data, repo)
+      for (const i of blocked) {
+        const b = found.get(i.number)
+        if (b) i.blockers = b
       }
     }
     return state

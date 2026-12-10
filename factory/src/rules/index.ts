@@ -1,5 +1,6 @@
 import { ciApproval } from './ci-approval.ts'
 import { blockedStale } from './blocked-stale.ts'
+import { blockerDone } from './blocker-done.ts'
 import { ciFailed } from './ci-failed.ts'
 import { conflict } from './conflict.ts'
 import { finished } from './finished.ts'
@@ -49,6 +50,7 @@ export const RULES: readonly Rule[] = [
   ownerAttention,
   staleInProgress,
   processUnchecked,
+  blockerDone,
   blockedStale,
   liveness,
 ]

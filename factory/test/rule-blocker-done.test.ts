@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { parseBlockers } from '../src/github.ts'
+import { blockerDone } from '../src/rules/blocker-done.ts'
+import { APP, issue, pr, world } from './helpers.ts'
+
+test('the newest blocking comment names the blockers, this repository only', () => {
+  const data = {
+    repository: {
+      v2221: {
+        comments: {
+          nodes: [
+            { body: 'Blocked on #10.', createdAt: '1' },
+            {
+              body: 'ADR #2227 is merged. Phase 1 (#2220) is being delivered; this stays blocked until it merges. Also other/repo#5 and #2221.',
+              createdAt: '2',
+            },
+            { body: 'An unrelated note about #99.', createdAt: '3' },
+          ],
+        },
+      },
+    },
+  }
+  assert.deepEqual(parseBlockers(data, APP).get(2221), [2220, 2227])
+})
+
+test('a blocked issue whose named blockers all closed is flagged for the loop at once (owner, 2026-12-10, Rex phase 2)', () => {
+  const blocked = issue({ number: 2221, labels: ['status/blocked'] })
+  blocked.blockers = [2220, 2227]
+  const [a, ...rest] = blockerDone.run(world({ repo: { issues: [blocked] } }))
+  assert.deepEqual(rest, [])
+  assert.ok(a?.kind === 'flag')
+  assert.match(a.what, /#2220, #2227/)
+})
+
+test('one blocker still open, or none named, keeps it blocked', () => {
+  const blocked = issue({ number: 2222, labels: ['status/blocked'] })
+  blocked.blockers = [2221, 2227]
+  const open = issue({ number: 2221, labels: ['status/ready'] })
+  assert.deepEqual(blockerDone.run(world({ repo: { issues: [blocked, open] } })), [])
+  const byPr = issue({ number: 2223, labels: ['status/blocked'] })
+  byPr.blockers = [100]
+  assert.deepEqual(
+    blockerDone.run(world({ repo: { issues: [byPr], prs: [pr({ number: 100 })] } })),
+    [],
+  )
+  const none = issue({ number: 2224, labels: ['status/blocked'] })
+  assert.deepEqual(blockerDone.run(world({ repo: { issues: [none] } })), [])
+})

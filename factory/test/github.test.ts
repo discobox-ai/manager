@@ -106,6 +106,7 @@ test('verdicts are read only for issues that need them, in a second query', asyn
   const answers = [
     JSON.parse(readFixture('graphql-app.json')),
     JSON.parse(readFixture('graphql-verdicts.json')),
+    { data: { repository: {} } }, // the blocked issues' comments (blocker-done)
   ]
   globalThis.fetch = ((_url: string, init: RequestInit) => {
     seen.push(JSON.parse(String(init.body)).query as string)
@@ -113,8 +114,9 @@ test('verdicts are read only for issues that need them, in a second query', asyn
   }) as typeof fetch
   const r = await new FetchGitHub('t').readRepo(APP, [], { issues: [], authors: [OWNER, BOT] })
   // #42: no status, the bot commented. #43: the reporter's comment came after
-  // the bot's, which is older than its last status label: not read.
-  assert.equal(seen.length, 2)
+  // the bot's, which is older than its last status label: not read. The
+  // fixture's blocked issues get a third read, for their blockers.
+  assert.equal(seen.length, 3)
   assert.match(seen[1] ?? '', /v42: issue\(number:42\)/)
   assert.doesNotMatch(seen[1] ?? '', /v43:/)
   const i = r.issues.find((x) => x.number === 42)
@@ -126,7 +128,8 @@ test('verdicts are read only for issues that need them, in a second query', asyn
 test('no verdict scope: one query', async () => {
   const seen = stubFetch(200, JSON.parse(readFixture('graphql-app.json')))
   await new FetchGitHub('t').readRepo(APP, [])
-  assert.equal(seen.length, 1)
+  // One query, and one more for the fixture's blocked issues (blocker-done).
+  assert.equal(seen.length, 2)
 })
 
 test('parseVerdicts takes the last **Triage comment', () => {

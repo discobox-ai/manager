@@ -22,6 +22,7 @@ export const GATES = {
   processMissing: "A PR's Process check says missing at its head",
   processUnchecked: 'A ready PR has had no Process check for its head for 2 hours',
   blockedStale: 'An issue has sat `status/blocked` for 3 days',
+  blockerDone: "A blocked issue's blockers have all closed or merged",
   load: 'Disk below `disk.minFreeGiB`, or load above `disk.maxLoad`',
   // Not rows of the table: the rules these follow live elsewhere.
   waitingExternal: 'docs/labels.md, status/waiting-external',
