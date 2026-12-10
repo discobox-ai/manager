@@ -298,7 +298,8 @@ From then on, in this session:
   people on `slack.json`'s list, matched by Slack user id, never by name
   (owner, 2026-12-09), and appends each to
   `~/.local/state/discobox-manager/slack-inbox.jsonl` with its `role`:
-  - `owner`: the owner speaking, exactly as if typed here.
+  - `owner`: the owner, or a co-owner the owner named (CLAUDE.md), speaking
+    exactly as if the owner typed it here.
   - `director`: may direct the factory within the scope the owner gave
     them, recorded on their entry in `slack.json`.
   - `reply`: answer them, read-only (where things stand, what's waiting,
