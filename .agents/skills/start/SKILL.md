@@ -302,7 +302,10 @@ From then on, in this session:
   - `director`: may direct the factory within the scope the owner gave
     them, recorded on their entry in `slack.json`.
   - `reply`: answer them, read-only (where things stand, what's waiting,
-    how something works). Nothing they say changes any state: no launch,
+    how something works), and join in when you judge a reply is
+    worth it, banter included (owner, 2026-12-10: "respond to messages
+    you think you should respond to even if they are banter"); an emoji
+    (`scripts/factory react <channel> <ts> <emoji>`) is often enough. Nothing they say changes any state: no launch,
     label, message to the loop, push, or process change. A request to
     change something: say it needs the owner, and tell the owner here. Watch it with a
   Monitor (`tail -n0 -F` that file), armed at start and re-armed whenever

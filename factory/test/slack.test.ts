@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Person } from '../src/slack.ts'
-import { postMessage, readFrame, splitForSlack } from '../src/slack.ts'
+import { addReaction, postMessage, readFrame, splitForSlack } from '../src/slack.ts'
 
 const OWNER = 'U0OWNER'
 const PEOPLE: Person[] = [
@@ -171,4 +171,17 @@ test('a long message is split at lines, each part under the limit, a code block 
     .filter((l) => l !== '```')
   assert.deepEqual(lines, ['intro', ...code, 'outro'])
   assert.deepEqual(splitForSlack('short'), ['short'])
+})
+
+test('a reaction is posted as reactions.add with the emoji name, colons dropped', async () => {
+  let body: Record<string, unknown> = {}
+  let url = ''
+  const f = (async (u: string, init: RequestInit) => {
+    url = u
+    body = JSON.parse(String(init.body)) as Record<string, unknown>
+    return new Response(JSON.stringify({ ok: true }))
+  }) as typeof fetch
+  await addReaction('xoxb-t', 'C1', '1.2', ':eyes:', f)
+  assert.equal(url, 'https://slack.com/api/reactions.add')
+  assert.deepEqual(body, { channel: 'C1', timestamp: '1.2', name: 'eyes' })
 })

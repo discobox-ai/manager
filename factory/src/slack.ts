@@ -128,6 +128,22 @@ export async function postMessage(
   return first
 }
 
+/** Puts an emoji reaction (a name, no colons) on a message. */
+export async function addReaction(
+  token: string,
+  channel: string,
+  ts: string,
+  name: string,
+  f: Fetch = fetch,
+): Promise<void> {
+  await slackCall(
+    'reactions.add',
+    token,
+    { channel, timestamp: ts, name: name.replace(/:/g, '') },
+    f,
+  )
+}
+
 /** A message to the factory, as the inbox keeps it. */
 export type InboxMessage = {
   /** Who sent it, by Slack id and the handle on the list, and what they may do. */

@@ -34,7 +34,7 @@ import { checkoutBlocks, readSkills } from './skills.ts'
 import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
-import { listen, postMessage, readSlackConfig, rememberThread } from './slack.ts'
+import { addReaction, listen, postMessage, readSlackConfig, rememberThread } from './slack.ts'
 import { ARCHIL_SECRET, archilRefusal, type SecretRequest } from './archil-keys.ts'
 
 const USAGE = `usage: factory <command> [--apply]
@@ -45,6 +45,8 @@ const USAGE = `usage: factory <command> [--apply]
   notify [--channel ID] [--thread TS] <text>
       post to the owner's Slack channel (or --channel, a DM's) (slack.json in the state directory)
       as the factory's app; prints the message's ts.
+  react <channel> <ts> <emoji>
+      put an emoji reaction on a Slack message, as the factory's app.
   slack-listen
       hold the Slack Socket Mode connection and append the owner's mentions
       and DMs to slack-inbox.jsonl (run by .discobox/services/50-slack-listen.sh).
@@ -194,6 +196,17 @@ async function main(argv: string[]): Promise<number> {
     // A thread it posts in is one it's in: replies there reach it unmentioned.
     rememberThread(thread ?? ts)
     print(ts)
+    return 0
+  }
+  if (argv[0] === 'react') {
+    // factory react <channel> <ts> <emoji>: an emoji on a message.
+    const [channel, ts, name] = argv.slice(1)
+    const token = process.env.SLACK_BOT_TOKEN
+    if (!channel || !ts || !name || !token) {
+      printErr('usage: factory react <channel> <ts> <emoji> (SLACK_BOT_TOKEN set)')
+      return 2
+    }
+    await addReaction(token, channel, ts, name)
     return 0
   }
   if (argv[0] === 'slack-listen') {
