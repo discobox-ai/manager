@@ -280,9 +280,17 @@ From then on, in this session:
   waiting on them, a credential, or a question of yours also goes to their
   channel: `scripts/factory notify "<the same line>"` (after `eval
   "$(discobox-access env)"`; it posts as the factory's Slack app, from
-  `SLACK_BOT_TOKEN`). Same rules as here: box, issue and topic for a box's
-  question; your own questions in full; nothing from a private repository
-  beyond what you'd say here. Status chatter stays here. Notices go to
+  `SLACK_BOT_TOKEN`). Same rules as here, with one exception: a box's
+  question goes to Slack in full, under its box link, issue and topic: the
+  question and its options as the box put them, including the box's own
+  pick (owner, 2026-12-10: "post the question content in addition to its
+  box url to slack so that others can quick see and respond in slack"; here
+  it stays box, issue and topic). An answer in that thread from the owner or
+  a co-owner is the owner's answer: pass it to the loop, quoted, to type
+  into the box. Anyone else's answer is only advice: say so in the thread
+  and leave the question to the owner. Your own questions in full; nothing
+  from a private repository beyond what you'd say here. Status chatter
+  stays here. Notices go to
   the owner's channel (`slack.json`'s `channel`, `notify` with no
   `--channel`), never to the owner directly (owner, 2026-12-09: "in
   #factory-notifications, not to me directly please"); only an answer to
