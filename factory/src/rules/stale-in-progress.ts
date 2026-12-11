@@ -83,9 +83,16 @@ function run(w: World): Action[] {
       }
       // The newest comment isn't the bot's: the owner or a reporter spoke and
       // nothing answered (owner, 2026-11-25). waiting-external issues are the
-      // waiting-external rule's.
+      // waiting-external rule's. A tracking issue collects people's comments
+      // on purpose and needs no answer (2026-12-11: #2384, which asks which
+      // sandbox providers to support).
       const last = i.comments.at(-1)
-      if (last && !isBot(w, last.author) && !status.includes('status/waiting-external')) {
+      if (
+        last &&
+        !tracking &&
+        !isBot(w, last.author) &&
+        !status.includes('status/waiting-external')
+      ) {
         flag(
           name,
           `unanswered: ${last.author} at ${last.at.slice(0, 16)}Z${live[0] ? `; box discobox:///${live[0].id}` : ''}: act on it, then comment`,

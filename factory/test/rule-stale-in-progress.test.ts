@@ -51,7 +51,7 @@ test('untriaged and ready-idle', () => {
   assert.match(l[1] ?? '', /app#1: untriaged/)
 })
 
-test("unanswered: the newest comment isn't the bot's (owner, 2026-11-25), unless waiting-external", () => {
+test("unanswered: the newest comment isn't the bot's (owner, 2026-11-25), unless waiting-external or tracking", () => {
   const spoke = { author: 'the-owner', at: '2026-11-29T10:00:00Z' }
   const w = world({
     boxes: [
@@ -62,6 +62,7 @@ test("unanswered: the newest comment isn't the bot's (owner, 2026-11-25), unless
       issues: [
         issue({ number: 1, labels: ['status/in-progress'], comments: [spoke] }),
         issue({ number: 2, labels: ['status/waiting-external'], comments: [spoke] }),
+        issue({ number: 3, labels: ['tracking'], comments: [spoke] }),
       ],
     },
   })
