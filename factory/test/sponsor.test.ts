@@ -7,7 +7,9 @@ import type { Candidate } from '../src/next.ts'
 import { blocked } from '../src/next.ts'
 import { readyLaunch } from '../src/rules/ready-launch.ts'
 import { TEST_ONLY, sponsorOf, unsponsored } from '../src/sponsor.ts'
-import { APP, config, issue, world } from './helpers.ts'
+import { sponsorCount, waitingForSponsor } from '../src/rules/sponsor-count.ts'
+import { MemoryWakeLog } from '../src/state.ts'
+import { APP, SPONSORED, config, issue, world } from './helpers.ts'
 
 const BOT = 'the-bot'
 const at = (n: number) => `2026-12-1${n}T00:00:00Z`
@@ -63,4 +65,35 @@ test('launch next and ready-launch skip an unsponsored ready issue', () => {
   assert.deepEqual(readyLaunch.run(world({ config: c, repo: { issues: [unsponsoredIssue] } })), [])
   const testOnly = { ...unsponsoredIssue, labels: ['status/ready', TEST_ONLY] }
   assert.equal(readyLaunch.run(world({ config: c, repo: { issues: [testOnly] } })).length, 1)
+})
+
+test('sponsor-count: once a day after 16:00 UTC, the number of triaged and unsponsored ready issues', () => {
+  const c = config((c) => (c.github.forkOwner = BOT))
+  const issues = [
+    issue({ number: 1, labels: ['status/triaged'] }),
+    issue({ number: 2, labels: ['status/triaged', 'tracking'] }),
+    issue({
+      number: 3,
+      labels: ['status/ready'],
+      labelEvents: [{ label: 'status/ready', at: at(0), by: BOT }],
+    }),
+    issue({ number: 4, labels: ['status/ready'], ...SPONSORED }),
+    issue({ number: 5, labels: ['status/in-progress'] }),
+  ]
+  const morning = world({ config: c, now: new Date('2026-12-11T15:00:00Z'), repo: { issues } })
+  assert.deepEqual(sponsorCount.run(morning), [])
+  const evening = world({ config: c, now: new Date('2026-12-11T17:00:00Z'), repo: { issues } })
+  assert.equal(waitingForSponsor(evening), 2)
+  const [a, ...rest] = sponsorCount.run(evening)
+  assert.deepEqual(rest, [])
+  assert.ok(a?.kind === 'notify')
+  assert.match(a.text, /2 triaged issues/)
+  assert.equal(a.once, 'sponsor-count:2026-12-11')
+  const posted = world({
+    config: c,
+    now: new Date('2026-12-11T18:00:00Z'),
+    wakes: new MemoryWakeLog([a.once]),
+    repo: { issues },
+  })
+  assert.deepEqual(sponsorCount.run(posted), [])
 })

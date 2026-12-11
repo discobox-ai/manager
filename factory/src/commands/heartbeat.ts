@@ -111,6 +111,8 @@ export async function heartbeat(opts: {
   alive?: AliveLog
   /** Queues a launch for the background runner (launchqueue.ts); unset, launches fail. */
   enqueueLaunch?: (argv: string[], key: string) => void
+  /** Posts to the owner's Slack channel; false when it couldn't. Unset: nothing posts. */
+  notify?: (text: string) => Promise<boolean>
 }): Promise<Outcome> {
   const print = opts.print ?? ((l: string) => console.log(l))
   const rules = selectRules(opts.only)
@@ -145,6 +147,7 @@ export async function heartbeat(opts: {
         wakes: opts.wakes,
         skillsDir,
         enqueueLaunch: opts.enqueueLaunch,
+        notify: opts.notify,
         ...opts.timing,
       })
     : []

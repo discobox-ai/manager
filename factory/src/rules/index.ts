@@ -18,6 +18,7 @@ import { processUnchecked } from './process-unchecked.ts'
 import type { Rule } from './rule.ts'
 import { scoreLow } from './score-low.ts'
 import { skills } from './skills.ts'
+import { sponsorCount } from './sponsor-count.ts'
 import { staleInProgress } from './stale-in-progress.ts'
 import { stuckDrafts } from './stuck-drafts.ts'
 import { triageVerdict } from './triage-verdict.ts'
@@ -50,6 +51,7 @@ export const RULES: readonly Rule[] = [
   processUnchecked,
   blockerDone,
   blockedStale,
+  sponsorCount,
   liveness,
 ]
 

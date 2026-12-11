@@ -106,6 +106,11 @@ export type Action = Base &
     | { kind: 'flag'; subject: string; what: string }
     /** For the owner, through manager-chat: printed, never executed. */
     | { kind: 'tellOwner'; subject: string; what: string }
+    /**
+     * Post one line to the owner's Slack channel (#factory-notifications),
+     * once per `once` key: recorded only when it was posted.
+     */
+    | { kind: 'notify'; text: string; once: string }
   )
 
 export type Kind = Action['kind']
@@ -169,6 +174,9 @@ export function describe(a: Action): string {
       break
     case 'tellOwner':
       what = `tell the owner ${a.subject}: ${a.what}`
+      break
+    case 'notify':
+      what = `post to the owner's channel: ${a.text}`
       break
   }
   return `${a.rule}: ${what}  (${a.why}; gates: ${a.gate})`
@@ -332,6 +340,11 @@ export type Deps = {
   skillsDir?: string
   /** Queues a launch for the background runner; unset, a launch fails. */
   enqueueLaunch?: (argv: string[], key: string) => void
+  /**
+   * Posts a line to the owner's Slack channel; false when it couldn't (no
+   * token), so the `once` key isn't spent. Unset: nothing is posted.
+   */
+  notify?: (text: string) => Promise<boolean>
 }
 
 export type Failure = { action: Action; error: string }
@@ -385,6 +398,9 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
         throw new Error('no launch queue: `scripts/factory launch` launches it')
       deps.enqueueLaunch(a.argv, a.once)
       deps.wakes.record(a.once)
+      return
+    case 'notify':
+      if (deps.notify && (await deps.notify(a.text))) deps.wakes.record(a.once)
       return
     case 'flag':
     case 'tellOwner':

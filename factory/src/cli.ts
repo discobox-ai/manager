@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util'
 import { loadConfig } from './config.ts'
 import { CliDiscobox, selfId } from './discobox.ts'
-import { token } from './access.ts'
+import { accessEnv, token } from './access.ts'
 import { FetchGitHub } from './github.ts'
 import { heartbeat } from './commands/heartbeat.ts'
 import {
@@ -301,6 +301,17 @@ async function main(argv: string[]): Promise<number> {
         enqueueLaunch: (argv, key) => {
           new LaunchQueue().add(key, argv)
           startRunner()
+        },
+        // The daily sponsor count (sponsor-count rule) posts here; with no
+        // Slack token it says so and waits for a run that has one.
+        notify: async (text) => {
+          const t = process.env.SLACK_BOT_TOKEN || (await accessEnv()).SLACK_BOT_TOKEN
+          if (!t) {
+            printErr('check: no SLACK_BOT_TOKEN: the daily sponsor count waits for a run with one')
+            return false
+          }
+          await postMessage(t, readSlackConfig().channel, text)
+          return true
         },
         skills: {
           dir: skillsDir,
