@@ -46,6 +46,10 @@ test('anything else still goes to the owner', () => {
   )
   assert.match(archilRefusal(req({ delegate: { routes: [] } }), [vm]) ?? '', /delegate/)
   assert.match(
+    archilRefusal(req({ justification: 'needs the raw key value as a file' }), [vm]) ?? '',
+    /raw/,
+  )
+  assert.match(
     archilRefusal(req({ use: { routes: [{ hosts: ['*.archil.com', 'evil.example'] }] } }), [vm]) ??
       '',
     /outside archil/,

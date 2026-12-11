@@ -48,6 +48,7 @@ export type SecretRequest = {
   sandboxId: string
   use?: { routes?: { hosts?: string[] }[] } | null
   delegate?: unknown
+  justification?: string
 }
 
 /** The provider a request asks a key for, by its variable (never a raw one). */
@@ -60,6 +61,10 @@ export function providerRefusal(r: SecretRequest, boxes: Box[]): string | undefi
   const p = providerOf(r)
   if (!p) return 'not a provider key'
   if (r.delegate) return 'asks to delegate it'
+  // A request can't ask for the raw value (only the approver chooses it), so
+  // one whose reason says it needs it is left for the owner, who alone
+  // grants raw (2026-12-11: #2240's was answered with a stand-in it can't use).
+  if (/\braw\b/i.test(r.justification ?? '')) return 'says it needs the raw value'
   const hosts = (r.use?.routes ?? []).flatMap((x) => x.hosts ?? [])
   if (hosts.length === 0 || !hosts.every(p.host)) return `a route outside ${p.name}`
   const box = boxes.find((b) => b.id === r.sandboxId)
