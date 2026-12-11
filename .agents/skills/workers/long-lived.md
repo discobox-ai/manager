@@ -77,8 +77,8 @@ label with needs rebase ... simple is good" (owner, 2026-11-25). GitHub's
 merge queue and auto-merge are not used.
 
 - **It asks the owner for their own credential**, API only; no git push.
-- **It runs one script** (`worker-skills/merge-queue/merge-bot`) every two
-  minutes. A PR the owner approved that is green, out of draft and
+- **It runs one script** (`worker-skills/merge-queue/merge-bot`) whenever
+  a watched PR changes, and every 15 minutes as a fallback. A PR the owner approved that is green, out of draft and
   conflict-free is merged (rebase). A conflict is labelled `needs-rebase`. A
   head whose patch differs from the approved commit's gets one
   "re-approve" comment. Changing the policy means changing that script.

@@ -37,9 +37,15 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hoo
   args="$args -route GET api.github.com/repos/$repo/**"
 done
 discobox-access request -name github-queue -env-var GH_TOKEN -ttl 720h $args \
+  -route 'POST api.github.com/graphql graphql=query' \
   -justification "The owner's merge bot (2026-11-25): merge a PR in discobox or vm that ibuildthecloud approved once it is green and conflict-free (rebase); label needs-rebase on a conflict; comment when a change since the approval needs a re-approval. No git push, no settings, no workflows." \
   -wait -timeout 24h
 ```
+
+GraphQL is queries only: the `github-repo` watches (§2) read with it. A
+credential granted before 2026-12-11 has no GraphQL route, and the watches
+fail with "no route to POST api.github.com/graphql": ask again the same
+way, and until it's granted, keep `merge-bot` at `every=2m`.
 
 Tag the box `needs-input` while it waits. Denied: tag `blocked`, say so,
 stop. When it lapses, ask again the same way.

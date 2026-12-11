@@ -49,11 +49,16 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/release-validation; 
   args="$args -route GET api.github.com/repos/$repo/**"
 done
 discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
+  -route 'POST api.github.com/graphql graphql=query' \
   -justification "Auto-merge (rebase) PRs authored by ibuildthecloud-bot in discobox and vm that pass the merge gate (owner, 2026-11-14), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
   -wait -timeout 24h
 ```
 
 No push, no `git/refs`, no branch update, no settings, no workflow routes.
+GraphQL is queries only: the `github-repo` watch (§2) reads with it.
+A credential granted before 2026-12-11 has no GraphQL route, and the watch
+fails with "no route to POST api.github.com/graphql": ask again the same
+way, and until it's granted, list the open PRs every 2 minutes instead.
 Tag the box `needs-input` while it waits; denied: tag `blocked`, say so,
 stop. When it lapses, ask again the same way. A granted credential whose
 routes (`discobox-access list`) miss one of the three repositories: ask
