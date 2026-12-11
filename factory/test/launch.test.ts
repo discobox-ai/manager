@@ -10,7 +10,6 @@ import {
   LaunchUsageError,
   choosePool,
   describePlan,
-  fastTrackPrompt,
   launchArgs,
   planLaunch,
 } from '../src/launch.ts'
@@ -97,15 +96,9 @@ test('role none binds nothing; --no-source, -i and --bind go through', () => {
   ])
 })
 
-test('the fast-track prompt names the issue and fits the judge', () => {
-  const p = fastTrackPrompt('discobox-ai/discobox', 12345)
-  assert.match(p, /^Fast track: deliver issue #12345 in discobox-ai\/discobox\./)
-  assert.ok(Buffer.byteLength(p) <= 256)
-})
-
-test('an adr-fast-track issue delivered with no -p gets the fast-track prompt', () => {
-  const fast = planLaunch(deliver(), facts({ issue: detail({ labels: ['adr-fast-track'] }) })).plan
-  assert.ok(fast.runArgs.includes(fastTrackPrompt(APP, 5)))
+test('an issue still labelled adr-fast-track gets the plain prompt: there is no fast track (owner, 2026-12-11)', () => {
+  const left = planLaunch(deliver(), facts({ issue: detail({ labels: ['adr-fast-track'] }) })).plan
+  assert.ok(left.runArgs.includes(`Deliver issue #5 in ${APP}.`))
   const plain = planLaunch(deliver(), facts({ issue: detail() })).plan
   assert.ok(plain.runArgs.includes(`Deliver issue #5 in ${APP}.`))
   const given = planLaunch(

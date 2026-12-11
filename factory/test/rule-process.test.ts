@@ -247,7 +247,7 @@ test('prWorker: a wakeable box on the overflow pool beats one down on a closed D
   assert.equal(a.box.id, away.id)
 })
 
-test("an ADR PR by its issue's type/adr label needs no Process check, whatever files it touches (2026-12-09)", () => {
+test('an ADR PR needs no Process check; a PR with code that closes the same type/adr issue does (owner, 2026-12-11)', () => {
   const p = pr({
     headCommittedAt: '2026-11-29T09:00:00Z',
     files: ['docs/adr/0001-x.md', 'sandbox-agent/DESIGN.md'],
@@ -255,11 +255,8 @@ test("an ADR PR by its issue's type/adr label needs no Process check, whatever f
     closes: [{ number: 7, state: 'OPEN', labels: ['type/adr'] }],
   })
   assert.deepEqual(processUnchecked.run(world({ repo: { prs: [p] } })), [])
-  const fast = {
-    ...p,
-    closes: [{ number: 7, state: 'OPEN', labels: ['type/adr', 'adr-fast-track'] }],
-  }
-  assert.equal(processUnchecked.run(world({ repo: { prs: [fast] } }))[0]?.kind, 'flag')
+  const code = { ...p, files: [...p.files, 'sandbox-agent/agent.go'], changedFiles: 3 }
+  assert.equal(processUnchecked.run(world({ repo: { prs: [code] } }))[0]?.kind, 'flag')
 })
 
 test('an ADR PR that also notes itself in a REVIEW.md needs no Process check (2026-12-11, vm#321)', () => {

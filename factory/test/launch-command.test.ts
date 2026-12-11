@@ -377,10 +377,10 @@ test('launch next: picks by Next up, routes the skill, says why, and launches it
     d.out[0] ?? '',
     /^next: example-org\/app#6 \(fast\) gets deliver-issue: status\/ready;/,
   )
-  assert.match(d.out[0] ?? '', /adr-fast-track/)
   assert.match(d.err.join('\n'), /skipped: 1 held by a live box/)
+  // A leftover adr-fast-track label changes nothing (owner, 2026-12-11).
   const run = d.dbx.calls.find((c) => c[0] === 'run')?.[1] as string[]
-  assert.match(run.at(-1) ?? '', /^Fast track: deliver issue #6 in example-org\/app\./)
+  assert.match(run.at(-1) ?? '', /^Deliver issue #6 in example-org\/app\./)
 })
 
 test('launch next --repo --issue starts that issue, not the one ranked first (2026-12-09, vm#292)', async () => {

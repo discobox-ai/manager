@@ -6,8 +6,6 @@
 //     draft, every check green, no conflict, and a Process check for its head.
 //   "An ADR PR is green (a conflict doesn't matter)": in review with no
 //     Process check, even with a conflict; it isn't rebased until approved.
-//   "A fast-track PR ... is green": a PR closing an adr-fast-track issue is a
-//     code PR, checked like any implementation PR, whatever its files.
 //
 // Label changes re-run CI (the workflows trigger on labeled/unlabeled), so a
 // PR whose checks are pending, or whose mergeability GitHub is still
@@ -22,22 +20,43 @@ import type { World } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const LABEL = 'status/in-review'
-const FAST_TRACK = 'adr-fast-track'
-
-export const isFastTrack = (pr: OpenPr): boolean =>
-  pr.closes.some((i) => i.labels.includes(FAST_TRACK))
 
 /**
- * An ADR PR, not a fast-track one: it closes a `type/adr` issue, or every
- * file is under an adr/ directory. The same test pr-check uses to skip it
- * (worker-skills/pr-check: "`type/adr` on its issue, or it only adds or
- * edits `docs/adr/**`"); with files alone, an ADR PR that also touched a
- * DESIGN.md waited forever for a Process check pr-check never posts
- * (2026-12-09, #1812 and #1937).
+ * The issue numbers a PR is for: those it closes in its own repository, and
+ * a `Part of #N` in its body (an ADR PR says that, never `Closes`).
+ */
+export function prIssues(pr: Pick<OpenPr, 'repo' | 'body' | 'closes'>): number[] {
+  const out = new Set<number>()
+  for (const c of pr.closes) if (!c.repo || c.repo === pr.repo) out.add(c.number)
+  for (const m of pr.body.matchAll(/Part of #(\d+)\b/gi)) out.add(Number(m[1]))
+  return [...out]
+}
+
+/**
+ * Who may approve a PR for the owner: the owner, a co-owner, and the
+ * assignees of the issues it's for, its sponsors (owner, 2026-12-11: "it is
+ * the assignee's responsibility to review and approve the ADR. An owner
+ * approving it is also a valid approval").
+ */
+export function approvers(
+  pr: Pick<OpenPr, 'repo' | 'body' | 'closes'>,
+  issues: { number: number; assignees?: string[] }[],
+  ownerLogins: string[],
+): string[] {
+  const nums = new Set(prIssues(pr))
+  const sponsors = issues.filter((i) => nums.has(i.number)).flatMap((i) => i.assignees ?? [])
+  return [...new Set([...ownerLogins, ...sponsors])]
+}
+
+/**
+ * An ADR PR: its files are ADRs, plus any DESIGN.md or REVIEW.md the
+ * decision touches, with at least one ADR. The same test pr-check uses to
+ * skip it (worker-skills/pr-check). Its files decide, not its issue's
+ * `type/adr`: the PR that implements an accepted ADR closes that issue too,
+ * and is code (owner, 2026-12-11: the fast track, an ADR and its code in one
+ * PR, is gone).
  */
 export function isAdrPr(pr: OpenPr): boolean {
-  if (isFastTrack(pr)) return false
-  if (pr.closes.some((i) => i.labels.includes('type/adr'))) return true
   // Its files: ADRs, plus any DESIGN.md or REVIEW.md the decision touches
   // (2026-12-11: vm#321, an ADR that also noted itself in a REVIEW.md, was
   // flagged for a Process check pr-check rightly never posts).
@@ -149,7 +168,7 @@ export function wantInReview(pr: OpenPr, bot: string): Want {
 /** Ready for its PR review: out of draft, green, no conflict, and its Process check (an ADR PR needs none). */
 export function readyForReview(pr: OpenPr, bot: string): Want {
   const adr = isAdrPr(pr)
-  const gate = adr ? GATES.adrPrGreen : isFastTrack(pr) ? GATES.fastTrackGreen : GATES.implPrGreen
+  const gate = adr ? GATES.adrPrGreen : GATES.implPrGreen
   if (pr.isDraft) return { want: false, why: 'a draft', gate }
   if (pr.ci === 'PENDING' || pr.ci === 'EXPECTED' || pr.mergeable === 'UNKNOWN') {
     return { want: 'skip', why: 'checks or mergeability pending', gate }
@@ -202,6 +221,6 @@ function run(w: World): Action[] {
 
 export const prInReview: Rule = {
   name: 'pr-in-review',
-  gates: [GATES.implPrGreen, GATES.adrPrGreen, GATES.fastTrackGreen],
+  gates: [GATES.implPrGreen, GATES.adrPrGreen],
   run,
 }

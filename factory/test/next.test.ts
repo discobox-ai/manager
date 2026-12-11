@@ -229,13 +229,12 @@ test('route: a design question and no ADR: propose-adr', () => {
   assert.ok('skill' in t && t.skill === 'propose-adr')
 })
 
-test('route: adr-fast-track: deliver-issue with the fast-track prompt', () => {
+test('route: a leftover adr-fast-track label is ignored: propose-adr first (owner, 2026-12-11)', () => {
   const r = routeOf(ready('adr-fast-track'), {
     comments: [verdict('ready to deliver, needs a design first')],
   })
   assert.ok('skill' in r)
-  assert.equal(r.skill, 'deliver-issue')
-  assert.match(r.prompt ?? '', /^Fast track: deliver issue #5 in example-org\/app\./)
+  assert.equal(r.skill, 'propose-adr')
 })
 
 test('route: an accepted (merged) ADR covers it: deliver-issue', () => {

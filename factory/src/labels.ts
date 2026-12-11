@@ -70,12 +70,6 @@ export const LABELS: readonly LabelSpec[] = [
     description: 'Merged by the merge-gate box with the owner credential; audit me',
   },
   {
-    name: 'adr-fast-track',
-    color: '5319e7',
-    description:
-      'On an issue: its ADR (Accepted) and implementation go in one PR; approving the PR approves both',
-  },
-  {
     name: 'tracking',
     color: 'bfdadc',
     description: 'Tracks other issues or owner steps; no worker is started for it',

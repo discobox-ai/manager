@@ -108,12 +108,12 @@ test('an ADR PR still needs green checks and to be out of draft', () => {
   assert.deepEqual(changes([pr({ number: 2, files, changedFiles: 1, isDraft: true })]), [])
 })
 
-test('a PR closing an adr-fast-track issue is a code PR, even if only its ADR is in yet', () => {
+test('a PR closing a type/adr issue with code in it is a code PR: its files decide (owner, 2026-12-11)', () => {
   const ft = pr({
     number: 1,
-    files: ['docs/adr/0010-y.md'],
-    changedFiles: 1,
-    closes: [{ number: 5, state: 'OPEN', labels: ['adr-fast-track'] }],
+    files: ['docs/adr/0010-y.md', 'server/main.go'],
+    changedFiles: 2,
+    closes: [{ number: 5, state: 'OPEN', labels: ['type/adr'] }],
   })
   assert.deepEqual(changes([ft]), [], 'no Process check: not in review')
   ft.comments = [processCheck(ft), review(ft)]

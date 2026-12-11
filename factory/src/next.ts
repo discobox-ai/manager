@@ -6,7 +6,6 @@ import type { Config } from './config.ts'
 import { botLogin } from './config.ts'
 import type { Box } from './discobox.ts'
 import type { IssueDetail, Queue, QueueIssue } from './github.ts'
-import { fastTrackPrompt } from './launch.ts'
 import { STATUS_LABELS, TRACKING, TYPE_LABELS } from './labels.ts'
 import { lastVerdict, nextOf, triageAction } from './triage.ts'
 import { isLive } from './world.ts'
@@ -196,18 +195,12 @@ const adrPrs = (d: IssueDetail) =>
 /**
  * The worker skill for an issue (gates.md, "`status/ready` and a free
  * slot"): with no design question, or one an accepted ADR covers,
- * `deliver-issue`; otherwise `deliver-issue` on the fast track if the issue
- * is labelled `adr-fast-track`, else `propose-adr`. Untriaged: `triage-issue`.
+ * `deliver-issue`; otherwise `propose-adr`, the ADR in its own PR (owner,
+ * 2026-12-11: no fast track; a leftover `adr-fast-track` label is ignored).
+ * Untriaged: `triage-issue`.
  */
 export function route(cand: Candidate, d: IssueDetail): Route {
   if (cand.kind === 'triage') return { skill: 'triage-issue', why: 'no status/* label: triage it' }
-  const n = cand.issue.number
-  if (d.labels.includes('adr-fast-track'))
-    return {
-      skill: 'deliver-issue',
-      prompt: fastTrackPrompt(d.repo, n),
-      why: 'adr-fast-track: the ADR and its implementation in one PR',
-    }
   const next = verdictNext(d)
   const action = next === undefined ? undefined : triageAction(next)
   const said = `triage says "${(next ?? '').slice(0, 60)}"`

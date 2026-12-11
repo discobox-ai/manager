@@ -79,7 +79,7 @@ test('a verdict replaces the type and priority the issue had, and every other st
   assert.deepEqual(l?.remove, ['type/feature', 'priority/low', 'status/blocked'])
 })
 
-test('needs an ADR, by the owner or the bot: adr-fast-track, and triaged for a sponsor (owner, 2026-12-11)', () => {
+test('needs an ADR, by the owner or the bot: triaged for a sponsor, and no fast track (owner, 2026-12-11)', () => {
   for (const author of [OWNER, BOT]) {
     const acts = runOn([
       issue({
@@ -89,7 +89,7 @@ test('needs an ADR, by the owner or the bot: adr-fast-track, and triaged for a s
       }),
     ])
     const [l] = only(acts, 'label')
-    assert.ok(l?.add.includes('adr-fast-track'), author)
+    assert.ok(!l?.add.includes('adr-fast-track'), author)
     assert.ok(l?.add.includes('status/triaged'), author)
   }
 })
@@ -287,7 +287,7 @@ test('verdictChange keeps one type and the highest priority', () => {
     },
     issueLabels: [],
     issueAuthor: 'x',
-    fastTrack: [],
+    ownersAndBot: [],
     repoLabels: undefined,
   })
   assert.deepEqual(c.add, ['priority/high', 'type/bug', 'status/triaged'])
@@ -302,7 +302,7 @@ test('a test-only verdict: status/ready and test-only, the one kind needing no s
     verdict: { labels: ['type/flake'], next: 'ready to deliver, test only', action: 'test-only' },
     issueLabels: [],
     issueAuthor: 'x',
-    fastTrack: [],
+    ownersAndBot: [],
     repoLabels: undefined,
   })
   assert.deepEqual(c.add, ['type/flake', 'priority/high', 'status/ready', 'test-only'])
@@ -318,7 +318,7 @@ test('needs something from the reporter: waiting-external, unless the reporter i
       },
       issueLabels: [],
       issueAuthor,
-      fastTrack: ['the-owner', 'a-co-owner', 'the-bot'],
+      ownersAndBot: ['the-owner', 'a-co-owner', 'the-bot'],
       repoLabels: undefined,
     }).status
   assert.equal(ask('someone'), 'status/waiting-external')

@@ -67,7 +67,7 @@ function busyWorld(c: Config): World {
             {
               number: 13,
               state: 'OPEN',
-              labels: ['adr-fast-track'],
+              labels: ['type/bug'],
               milestone: { number: 2, title: 'v1.0' },
             },
           ],

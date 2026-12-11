@@ -8,9 +8,8 @@
 // off, a decision made) is never undone by an old verdict.
 //
 // - Its labels and status go on (src/triage.ts verdictChange): one type and
-//   one priority, a type/flake at least priority/high, `adr-fast-track` for
-//   a design question from the owner or the bot, and the status its Next
-//   calls for in place of any other. Labels the repository doesn't have are
+//   one priority, a type/flake at least priority/high, and the status its
+//   Next calls for in place of any other. Labels the repository doesn't have are
 //   left off and said (scripts/apply-triage's POST failed whole on one).
 // - "Needs a decision": status/needs-decision, and the owner is told.
 // - "Needs … from the reporter": status/waiting-external (its comment asks
@@ -28,7 +27,7 @@ import { statusSince } from '../github.ts'
 import { STATUS_LABELS, TYPE_LABELS } from '../labels.ts'
 import type { Action, BoxRef } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
-import { fastTrackAuthors, parseVerdict, verdictChange } from '../triage.ts'
+import { ownersAndBot, parseVerdict, verdictChange } from '../triage.ts'
 import type { Box } from '../discobox.ts'
 import type { Config } from '../config.ts'
 import type { World } from '../world.ts'
@@ -100,7 +99,7 @@ export function verdictActions(opts: {
       verdict: v,
       issueLabels: issue.labels,
       issueAuthor: issue.author,
-      fastTrack: fastTrackAuthors(owners(opts.config), opts.config.github.forkOwner),
+      ownersAndBot: ownersAndBot(owners(opts.config), opts.config.github.forkOwner),
       repoLabels: opts.repoLabels,
     })
     if (c.add.length > 0 || c.remove.length > 0)

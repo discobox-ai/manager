@@ -13,7 +13,7 @@ none, which means new). The other groups describe it.
 | `status/needs-input` | Its worker is waiting on the owner in the box (a question on its screen) | manager, from the box's `needs-input` tag or its screen |
 | `status/ready` | Go: the next free worker takes it, once it has a sponsor: the newest `status/ready` was put on by one of its assignees (owner, 2026-12-11: "The loop should only pickup issues that: 1. Has a person assigned. 2. One of the people assigned has put the status/ready label on the issue."), or it's `test-only` (Sponsors, below) | an assignee; the bot sets it only for test-only work |
 | `status/in-progress` | A box of ours is working on it: launched, tagged `issue=N`, and named on the issue ("**In progress:** … discobox:///<id>") | manager, only through `scripts/factory launch` |
-| `status/in-review` | Its PR is green, waiting for the owner. On a PR: ready for the owner's review now, the one label the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20); **and** its PR review at the head scored 90 or more, or the review is at an impasse (owner, 2026-12-09). Kept by `scripts/factory heartbeat --apply` (`pr-in-review`) | manager |
+| `status/in-review` | Its PR is green, waiting for a person's review. On a PR: ready for review now (an ADR PR by its issue's assignee, the sponsor, or an owner; owner, 2026-12-11), the one label the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20); **and** its PR review at the head scored 90 or more, or the review is at an impasse (owner, 2026-12-09). Kept by `scripts/factory heartbeat --apply` (`pr-in-review`) | manager |
 | `status/blocked` | Waiting on something specific that isn't done: another issue or PR (linked), an owner action, an outside fix. A comment says what | manager or worker |
 | `status/waiting-external` | Waiting on someone outside the project: a reporter's details, a vendor, an upstream fix. A comment **addresses them by @-mention** with the questions ("@login, could you …"), never only about them in the third person (owner, 2026-11-24). A reply from them takes it off and back to triage; 30 days with none closes the issue as not planned (owner, 2026-11-24). Kept by `scripts/factory heartbeat --apply` (`waiting-external`) | manager, when triage's `Next` is "needs … from the reporter" and the reporter is outside (the owner's, a co-owner's or the bot's own issue gets `status/needs-input`), or the owner says so |
 | `status/paused` | Parked on purpose: nothing wrong, just not now (its milestone isn't being worked, the owner deferred it). A comment says why and what resumes it | manager |
@@ -75,7 +75,6 @@ them.
 | Label | Means | Who sets it |
 |---|---|---|
 | `community` | A PR (or the issue filed for it) from outside the team, in the community review lane (owner, 2026-11-25; `community-review` worker skill) | manager |
-| `adr-fast-track` | On an **issue**: its ADR is written and implemented in one PR (owner, 2026-11-30; who qualifies: `docs/gates.md`, Triage verdict). Set at triage when the issue needs an ADR; the owner can take it off to send it back to an ADR PR alone. The PR that closes it is fast-track through it: its ADR goes in `Accepted`, and the owner's approval approves design and code together (owner, 2026-12-07); the merge gate never merges it (an ADR is sensitive) | manager |
 | `no-automerge` | The merge gate (`worker-skills/merge-gate`) leaves the PR alone; the owner reviews and merges it. Set by the manager when a PR the gate could take shouldn't merge without the owner (e.g. a low merge score), removed only when the owner says | manager |
 | `needs-rebase` | On a PR the owner approved: it conflicts with its base. The manager wakes its worker to rebase (`workers`, The merge bot) | the merge bot (`merge-queue`) |
 | `auto-merged` | On a PR: the merge-gate box merged it, for the owner's audit (`manager.yaml` `autoMerge.label`) | the merge-gate box |
@@ -107,6 +106,18 @@ issue a person already sponsored (its blocker closed, its ADR merged, its
 box retired mid-job): the sponsor is the newest person, not the bot, to put
 it on, so that keeps their sponsorship. On anything else the bot's own
 `status/ready` sponsors nothing, and the issue waits.
+
+**The sponsor approves the ADR** (owner, 2026-12-11: "it is the assignee's
+responsibility to review and approve the ADR. An owner approving it is also
+a valid approval, but the main responsibility is the sponsor"). An issue
+that needs a design gets its ADR in a PR of its own, which says `Part of
+#N`. The issue's assignee reviews that PR and approves it at its head; an
+owner's or co-owner's approval also counts. The merge bot merges it once
+it's approved and green, and merging accepts the ADR. A deliver worker then
+implements it in a second PR. There is no fast track that puts an ADR and
+its code in one PR (owner, 2026-12-11: "Remove that. We don't want it
+anymore."); an issue still labelled `adr-fast-track` is treated like any
+other design issue.
 
 An issue a box is already working on carries on (owner, 2026-12-11:
 "Anything that is already being actively worked on can continue"). PR jobs

@@ -82,8 +82,7 @@ export const STATUS_FOR: Record<TriageAction, string | undefined> = {
   platform: 'status/blocked',
   // Triage ends at status/triaged: a person sponsors the work by assigning
   // and readying it (owner, 2026-12-11). A design question still gets an
-  // ADR first when it's picked up (launch next routes it to propose-adr or
-  // the fast track).
+  // ADR first when it's picked up (launch next routes it to propose-adr).
   adr: 'status/triaged',
   blocked: 'status/blocked',
   deliver: 'status/triaged',
@@ -104,8 +103,8 @@ export function parseVerdict(body: string): Verdict | undefined {
   return { labels: proposedLabels(body), next, action: next ? triageAction(next) : 'review' }
 }
 
-/** Who may have an ADR fast-tracked: the owner and the bot (gates.md, Triage verdict). */
-export const fastTrackAuthors = (owner: string | string[], bot: string): string[] => [
+/** The owner, the co-owners and the bot: an issue they filed has no outside reporter. */
+export const ownersAndBot = (owner: string | string[], bot: string): string[] => [
   ...(Array.isArray(owner) ? owner : [owner]),
   bot,
 ]
@@ -123,14 +122,14 @@ export type Change = {
  * The labels a verdict changes on an issue, as gates.md's Triage verdict row
  * says: its type, areas, platform and priority (one type and one priority:
  * a verdict's replaces the issue's), a type/flake at least priority/high,
- * `adr-fast-track` for a design question from a qualifying author, and the
- * status its Next calls for in place of any other.
+ * and the status its Next calls for in place of any other.
  */
 export function verdictChange(opts: {
   verdict: Verdict
   issueLabels: string[]
   issueAuthor: string
-  fastTrack: string[]
+  /** The owner, co-owners and bot (ownersAndBot). */
+  ownersAndBot: string[]
   /** The repository's labels; undefined: unknown, propose them all. */
   repoLabels: string[] | undefined
 }): Change {
@@ -151,13 +150,11 @@ export function verdictChange(opts: {
     const top = PRIORITY_LABELS.find((p) => prios.includes(p))
     want = want.filter((l) => !l.startsWith('priority/') || l === top)
   }
-  const design = v.action === 'adr' || want.includes('type/adr')
-  if (design && opts.fastTrack.includes(opts.issueAuthor)) want.push('adr-fast-track')
   let status = STATUS_FOR[v.action]
   // A reporter who is the owner, a co-owner or the bot isn't an outside
   // party: their answer is the owner's input (2026-12-11: seven such issues,
   // #2329 among them, sat in waiting-external).
-  if (v.action === 'reporter' && opts.fastTrack.includes(opts.issueAuthor))
+  if (v.action === 'reporter' && opts.ownersAndBot.includes(opts.issueAuthor))
     status = 'status/needs-input'
   // A re-triage never takes back a ready someone already put on: it stays
   // ready (its sponsor, if any, still counts).
