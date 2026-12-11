@@ -172,6 +172,12 @@ export function readFrame(
   people: Person[],
   threads: Set<string> = new Set(),
   now = new Date(),
+  /**
+   * The owner's channel, whose every message the factory reads, mention or
+   * not (owner, 2026-12-11: "a channel that norm pays attention to"; a
+   * question there with no mention was dropped).
+   */
+  home?: string,
 ): { ack?: string; message?: InboxMessage; reconnect?: boolean } {
   let f: Record<string, unknown>
   try {
@@ -194,7 +200,12 @@ export function readFrame(
     (e.channel_type === 'channel' || e.channel_type === 'group') &&
     typeof e.thread_ts === 'string' &&
     threads.has(e.thread_ts)
-  if (!(kind === 'app_mention' || dm || inThread)) return { ack }
+  const inHome =
+    plain &&
+    !!home &&
+    e.channel === home &&
+    (e.channel_type === 'channel' || e.channel_type === 'group')
+  if (!(kind === 'app_mention' || dm || inThread || inHome)) return { ack }
   // By Slack id only: a display name or handle can be anyone's.
   const who = people.find((p) => p.id === e.user)
   if (!who) return { ack }
@@ -240,6 +251,8 @@ export async function listen(
   appToken: () => Promise<string>,
   people: () => Person[],
   log: (l: string) => void,
+  /** The owner's channel (slack.json's `channel`), read whole. */
+  home: () => string | undefined = () => undefined,
 ): Promise<never> {
   let backoff = 1000
   // A mention in a thread the factory is in arrives twice (app_mention and
@@ -257,7 +270,7 @@ export async function listen(
           log('connected')
         }
         ws.onmessage = (ev) => {
-          const r = readFrame(String(ev.data), people(), readThreads())
+          const r = readFrame(String(ev.data), people(), readThreads(), new Date(), home())
           if (r.ack) ws.send(JSON.stringify({ envelope_id: r.ack }))
           if (r.message && !seen.includes(r.message.ts)) {
             seen.push(r.message.ts)

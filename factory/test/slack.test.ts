@@ -185,3 +185,15 @@ test('a reaction is posted as reactions.add with the emoji name, colons dropped'
   assert.equal(url, 'https://slack.com/api/reactions.add')
   assert.deepEqual(body, { channel: 'C1', timestamp: '1.2', name: 'eyes' })
 })
+
+test("every message in the owner's channel is kept, mention or not; another channel's isn't (owner, 2026-12-11)", () => {
+  const msg = (channel: string, user = OWNER) =>
+    frame({ type: 'message', channel_type: 'channel', user, channel, ts: '7', text: 'hey norm' })
+  const now = new Date()
+  assert.equal(readFrame(msg('CHOME'), PEOPLE, new Set(), now, 'CHOME').message?.text, 'hey norm')
+  assert.equal(readFrame(msg('COTHER'), PEOPLE, new Set(), now, 'CHOME').message, undefined)
+  assert.equal(
+    readFrame(msg('CHOME', 'U0STRANGER'), PEOPLE, new Set(), now, 'CHOME').message,
+    undefined,
+  )
+})

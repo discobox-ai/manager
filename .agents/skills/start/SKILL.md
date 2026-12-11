@@ -304,8 +304,9 @@ From then on, in this session:
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
   a line, a bold heading per group (`*Archil keys*`) with a blank line
   before it, and `•` bullets, never several items run together with `·`.
-  People answer by mentioning the app, messaging it directly, or replying
-  in a thread it's in: the `Slack listener` service
+  People answer by mentioning the app, messaging it directly, replying
+  in a thread it's in, or writing anything in the owner's channel, which it
+  reads whole (owner, 2026-12-11: "a channel that norm pays attention to"): the `Slack listener` service
   (`.discobox/services/50-slack-listen.sh`) keeps only the messages of the
   people on `slack.json`'s list, matched by Slack user id, never by name
   (owner, 2026-12-09), and appends each to
@@ -324,7 +325,9 @@ From then on, in this session:
   Monitor (`tail -n0 -F` that file), armed at start and re-armed whenever
   it expires (the 15-minute liveness cron re-arms it if it lapsed). A line
   there is a person speaking, by the role above: act on it as that role
-  allows, and answer in its thread (`scripts/factory notify --channel <channel> --thread <thread> "..."`, both from the inbox line; a DM's `thread` is empty, so the answer goes in the conversation itself, owner, 2026-12-09).
+  allows: put 👀 on it (`scripts/factory react`) as soon as you start on
+  anything that takes more than a moment, since Slack shows bots no typing
+  indicator (owner, 2026-12-11), and answer in its thread (`scripts/factory notify --channel <channel> --thread <thread> "..."`, both from the inbox line; a DM's `thread` is empty, so the answer goes in the conversation itself, owner, 2026-12-09).
   The channel and the owner's Slack id are in `slack.json` in the state
   directory, not in this repository.
 - **The owner changes the process:** edit this repository and push it

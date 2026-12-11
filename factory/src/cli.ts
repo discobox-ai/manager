@@ -268,6 +268,7 @@ async function main(argv: string[]): Promise<number> {
       token,
       () => readSlackConfig().people,
       (l) => print(`${new Date().toISOString()} ${l}`),
+      () => readSlackConfig().channel,
     )
   }
   if (argv[0] === 'queue')
