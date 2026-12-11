@@ -154,6 +154,11 @@ export function verdictChange(opts: {
   const design = v.action === 'adr' || want.includes('type/adr')
   if (design && opts.fastTrack.includes(opts.issueAuthor)) want.push('adr-fast-track')
   let status = STATUS_FOR[v.action]
+  // A reporter who is the owner, a co-owner or the bot isn't an outside
+  // party: their answer is the owner's input (2026-12-11: seven such issues,
+  // #2329 among them, sat in waiting-external).
+  if (v.action === 'reporter' && opts.fastTrack.includes(opts.issueAuthor))
+    status = 'status/needs-input'
   // A re-triage never takes back a ready someone already put on: it stays
   // ready (its sponsor, if any, still counts).
   if (status === 'status/triaged' && opts.issueLabels.includes('status/ready'))

@@ -117,12 +117,18 @@ test('needs a decision: status/needs-decision, and the owner is told', () => {
   assert.match(t?.what ?? '', /decision between x and y/)
 })
 
-test('needs details from the reporter: status/waiting-external, never needs-input', () => {
+test('needs details from an outside reporter: status/waiting-external, never needs-input', () => {
   for (const next of [
     'needs the exact command from the reporter',
     'needs `discobox version` output from the reporter',
   ]) {
-    const acts = runOn([issue({ number: 11, verdict: verdict('type/bug · priority/low', next) })])
+    const acts = runOn([
+      issue({
+        number: 11,
+        author: 'a-reporter',
+        verdict: verdict('type/bug · priority/low', next),
+      }),
+    ])
     const [l] = only(acts, 'label')
     assert.ok(l?.add.includes('status/waiting-external'), next)
     assert.ok(!l?.add.includes('status/needs-input'), next)
@@ -300,4 +306,23 @@ test('a test-only verdict: status/ready and test-only, the one kind needing no s
     repoLabels: undefined,
   })
   assert.deepEqual(c.add, ['type/flake', 'priority/high', 'status/ready', 'test-only'])
+})
+
+test('needs something from the reporter: waiting-external, unless the reporter is the owner, a co-owner or the bot (needs-input)', () => {
+  const ask = (issueAuthor: string) =>
+    verdictChange({
+      verdict: {
+        labels: ['type/bug'],
+        next: 'needs the logs from the reporter',
+        action: 'reporter',
+      },
+      issueLabels: [],
+      issueAuthor,
+      fastTrack: ['the-owner', 'a-co-owner', 'the-bot'],
+      repoLabels: undefined,
+    }).status
+  assert.equal(ask('someone'), 'status/waiting-external')
+  assert.equal(ask('the-owner'), 'status/needs-input')
+  assert.equal(ask('a-co-owner'), 'status/needs-input')
+  assert.equal(ask('the-bot'), 'status/needs-input')
 })

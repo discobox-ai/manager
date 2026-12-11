@@ -40,7 +40,9 @@ description: How the manager handles incoming work — a new issue, an issue the
    `Next` values need more:
    - **"Needs … from the reporter"** (or another outside party: a vendor,
      an upstream fix): `status/waiting-external`, never `status/needs-input`
-     or `status/blocked`. The issue must carry a comment that **@-mentions
+     or `status/blocked`. A reporter who is the owner, a co-owner or the bot
+     isn't outside: that's `status/needs-input`, and the owner is told what
+     to send (2026-12-11: seven such issues sat in waiting-external). The issue must carry a comment that **@-mentions
      that party and asks them directly** ("@login, could you send …"); "the
      reporter needs to send …" isn't one (owner, 2026-11-24). If the verdict
      didn't post one, post it. The heartbeat's
