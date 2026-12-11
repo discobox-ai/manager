@@ -376,6 +376,12 @@ the task in yourself.
   `--scrollback N` the lines above. Read it before deciding a stopped box
   finished, asked something, or died (an API or credit error ends a turn
   without a question). Start a box only to type into it.
+- **A new box whose screen call says "retry or attach to start it"** isn't
+  broken: its primary terminal is waiting for a first attach (2026-12-11:
+  three main-install boxes sat 17 minutes this way, two of them retired as
+  dead). Attach once, briefly, with `timeout 20 discobox admin terminal
+  attach <id> primary </dev/null`, and the harness starts. Note it on the
+  discobox issue that tracks it, so it gets fixed rather than worked around.
 
 ## A question without its tag
 
