@@ -17,7 +17,7 @@ import {
   triageAction,
   verdictNext,
 } from '../src/next.ts'
-import { APP, box, config, detail } from './helpers.ts'
+import { APP, SPONSORED, box, config, detail } from './helpers.ts'
 
 const TOOLS = 'example-org/tools'
 
@@ -33,6 +33,7 @@ function qi(labels: string[], over: Partial<QueueIssue> = {}): QueueIssue {
     labels,
     milestone: '',
     body: '',
+    ...SPONSORED,
     ...over,
   }
 }

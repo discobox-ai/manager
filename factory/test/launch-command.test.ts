@@ -24,6 +24,7 @@ import {
   APP,
   FakeDiscobox,
   FakeGitHub,
+  SPONSORED,
   box,
   config,
   detail,
@@ -339,6 +340,7 @@ test('launch next: picks by Next up, routes the skill, says why, and launches it
           labels: ['status/ready', 'type/flake'],
           milestone: '',
           body: '',
+          ...SPONSORED,
         },
         {
           repo: APP,
@@ -349,6 +351,7 @@ test('launch next: picks by Next up, routes the skill, says why, and launches it
           labels: ['status/ready', 'adr-fast-track', 'priority/high'],
           milestone: '',
           body: '',
+          ...SPONSORED,
         },
         {
           repo: APP,
@@ -359,6 +362,7 @@ test('launch next: picks by Next up, routes the skill, says why, and launches it
           labels: ['status/ready'],
           milestone: '',
           body: '',
+          ...SPONSORED,
         },
       ],
     },
@@ -390,6 +394,7 @@ test('launch next --repo --issue starts that issue, not the one ranked first (20
     labels,
     milestone: '',
     body: '',
+    ...SPONSORED,
   })
   d.gh.queues = [
     {
@@ -432,6 +437,7 @@ test('launch next: nothing can start prints nothing on stdout and exits 0', asyn
           labels: ['status/ready'],
           milestone: '',
           body: '',
+          ...SPONSORED,
         },
       ],
     },

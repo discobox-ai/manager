@@ -8,7 +8,8 @@ export type CheckState = 'SUCCESS' | 'FAILURE' | 'ERROR' | 'PENDING' | 'EXPECTED
 export type Mergeable = 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
 
 export type Comment = { author: string; at: string; body: string }
-export type LabelEvent = { label: string; at: string }
+/** A label put on an issue or PR, and who put it on, when GitHub said. */
+export type LabelEvent = { label: string; at: string; by?: string }
 
 /** An open pull request. Only open ones are ever labelled (github skill, Closing). */
 export type OpenPr = {
@@ -173,6 +174,10 @@ export type QueueIssue = {
   labels: string[]
   milestone: string
   body: string
+  /** Logins assigned to it. */
+  assignees?: string[]
+  /** The last twenty labels put on it, oldest first, with who put each on. */
+  labelEvents?: LabelEvent[]
 }
 
 /** A repository's labels (is it migrated?) and every open issue. */
@@ -224,7 +229,7 @@ const PR_PAGE = `query($owner:String!,$name:String!,$after:String){repository(ow
 const ISSUES = (after: boolean) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
     nodes{number title author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
-      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}}}`
+      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}}}`
 
 export function repoQuery(lookups: number[]): string {
   const look = lookups
@@ -278,7 +283,9 @@ export const ISSUE_QUERY = `query($owner:String!,$name:String!,$n:Int!){reposito
 export const QUEUE_QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
   labels(first:100){nodes{name}}
   issues(states:OPEN,first:100,after:$after){pageInfo{hasNextPage endCursor}
-    nodes{number title body createdAt author{login} milestone{title} labels(first:50){nodes{name}}}}}}`
+    nodes{number title body createdAt author{login} milestone{title} labels(first:50){nodes{name}}
+      assignees(first:10){nodes{login}}
+      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}}}}}`
 
 const login = (a: J | null | undefined): string => (a && typeof a.login === 'string' ? a.login : '')
 const names = (c: J | null | undefined): string[] =>
@@ -290,7 +297,10 @@ const milestoneOf = (m: J | null | undefined): Milestone | null =>
 const events = (c: J | null | undefined): LabelEvent[] =>
   (c?.nodes ?? [])
     .filter((n: J) => n?.label?.name)
-    .map((n: J) => ({ label: n.label.name as string, at: n.createdAt as string }))
+    .map((n: J) => {
+      const by = login(n.actor)
+      return { label: n.label.name as string, at: n.createdAt as string, ...(by ? { by } : {}) }
+    })
 
 export function parsePr(repo: string, noCI: boolean, n: J): OpenPr {
   const commit = n.commits?.nodes?.[0]?.commit
@@ -526,6 +536,8 @@ export function parseQueue(repo: string, pages: J[]): Queue {
         labels: names(n.labels),
         milestone: n.milestone?.title ?? '',
         body: n.body ?? '',
+        assignees: logins(n.assignees),
+        labelEvents: events(n.timelineItems),
       })),
   }
 }

@@ -36,6 +36,15 @@ export const fixtureRepo = (name: string, file: string): RepoState =>
 export const APP = 'example-org/app'
 export const BOT = 'the-bot'
 export const OWNER = 'the-owner'
+
+/**
+ * An issue an assignee made ready: the sponsor the intake rule needs
+ * (src/sponsor.ts; owner, 2026-12-11).
+ */
+export const SPONSORED = {
+  assignees: ['a-dev'],
+  labelEvents: [{ label: 'status/ready', at: '2026-11-20T00:00:00Z', by: 'a-dev' }],
+}
 export const NOW = new Date('2026-11-29T12:00:00Z')
 
 let seq = 0

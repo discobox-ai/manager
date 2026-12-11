@@ -10,7 +10,7 @@ import { readyLaunch } from '../src/rules/ready-launch.ts'
 import { wantInReview } from '../src/rules/pr-in-review.ts'
 import { scoreLow } from '../src/rules/score-low.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import { BOT, OWNER, box, config, issue, pr, processCheck, world } from './helpers.ts'
+import { BOT, OWNER, SPONSORED, box, config, issue, pr, processCheck, world } from './helpers.ts'
 
 const HEAD = '1234567890abcdef1234567890abcdef12345678'
 const missing = (sha = HEAD) => ({
@@ -359,7 +359,7 @@ test('pr-review: a review already queued (its once key recorded) is not queued a
 
 test('ready-launch: a ready issue with no live box queues one `launch next`, at most BATCH a run, never while stopped', () => {
   const issues = Array.from({ length: 7 }, (_, i) =>
-    issue({ number: 40 + i, labels: ['status/ready'] }),
+    issue({ number: 40 + i, labels: ['status/ready'], ...SPONSORED }),
   )
   const acts = readyLaunch.run(world({ repo: { issues } }))
   assert.equal(acts.length, 5)
@@ -382,7 +382,7 @@ test('ready-launch: a new issue with no status label queues its triage; a tracki
   // Its triage's key doesn't hold its delivery once it's ready (vm#294).
   assert.ok(a.once?.startsWith('triage:'))
   const wakes = new MemoryWakeLog([a.once!])
-  const readied = { ...fresh, labels: ['status/ready'] }
+  const readied = { ...fresh, labels: ['status/ready'], ...SPONSORED }
   assert.equal(readyLaunch.run(world({ wakes, repo: { issues: [readied] } })).length, 1)
 })
 

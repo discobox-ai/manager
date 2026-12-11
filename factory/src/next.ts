@@ -3,12 +3,14 @@
 // `status/*` label, in a migrated repository"; docs/labels.md, Next up).
 // Pure: it ranks what commands/launch.ts read, and says why for each pick.
 import type { Config } from './config.ts'
+import { botLogin } from './config.ts'
 import type { Box } from './discobox.ts'
 import type { IssueDetail, Queue, QueueIssue } from './github.ts'
 import { fastTrackPrompt } from './launch.ts'
 import { STATUS_LABELS, TRACKING, TYPE_LABELS } from './labels.ts'
 import { lastVerdict, nextOf, triageAction } from './triage.ts'
 import { isLive } from './world.ts'
+import { unsponsored } from './sponsor.ts'
 
 export { STATUS_LABELS, TYPE_LABELS } from './labels.ts'
 export { triageAction } from './triage.ts'
@@ -148,6 +150,11 @@ export function blocked(
   const w = opts.config.workers
   if (w.paused && !w.pausedExcept.includes(i.number)) return 'outside workers.pausedExcept'
   if (cand.kind === 'triage' && opts.triageFull) return 'workers.triageMax reached'
+  // A person sponsors each piece of work (owner, 2026-12-11; src/sponsor.ts).
+  if (cand.kind === 'ready') {
+    const why = unsponsored(i, botLogin(opts.config))
+    if (why) return why
+  }
   return undefined
 }
 

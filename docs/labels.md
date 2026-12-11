@@ -11,7 +11,7 @@ none, which means new). The other groups describe it.
 | `status/triaged` | Scoped and labelled, waiting for priority or a slot | triage worker's verdict, applied by the manager |
 | `status/needs-decision` | The owner has to decide something before work starts; the issue says what | manager |
 | `status/needs-input` | Its worker is waiting on the owner in the box (a question on its screen) | manager, from the box's `needs-input` tag or its screen |
-| `status/ready` | Go: the next free worker takes it | owner, or the manager per `gates.md` |
+| `status/ready` | Go: the next free worker takes it, once it has a sponsor: the newest `status/ready` was put on by one of its assignees (owner, 2026-12-11: "The loop should only pickup issues that: 1. Has a person assigned. 2. One of the people assigned has put the status/ready label on the issue."), or it's `test-only` (Sponsors, below) | an assignee; the bot sets it only for test-only work |
 | `status/in-progress` | A box of ours is working on it: launched, tagged `issue=N`, and named on the issue ("**In progress:** … discobox:///<id>") | manager, only through `scripts/factory launch` |
 | `status/in-review` | Its PR is green, waiting for the owner. On a PR: ready for the owner's review now, the one label the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20); **and** its PR review at the head scored 90 or more, or the review is at an impasse (owner, 2026-12-09). Kept by `scripts/factory heartbeat --apply` (`pr-in-review`) | manager |
 | `status/blocked` | Waiting on something specific that isn't done: another issue or PR (linked), an owner action, an outside fix. A comment says what | manager or worker |
@@ -80,6 +80,27 @@ them.
 | `no-automerge` | The merge gate (`worker-skills/merge-gate`) leaves the PR alone; the owner reviews and merges it. Set by the manager when a PR the gate could take shouldn't merge without the owner (e.g. a low merge score), removed only when the owner says | manager |
 | `needs-rebase` | On a PR the owner approved: it conflicts with its base. The manager wakes its worker to rebase (`workers`, The merge bot) | the merge bot (`merge-queue`) |
 | `auto-merged` | On a PR: the merge-gate box merged it, for the owner's audit (`manager.yaml` `autoMerge.label`) | the merge-gate box |
+
+## Sponsors (owner, 2026-12-11)
+
+Work starts only when a person sponsors it: an issue is picked up for
+delivery or an ADR (`ready-launch`, `scripts/factory launch next`) only when
+the newest `status/ready` on it was put there by one of its current
+assignees, never the bot (`factory/src/sponsor.ts`). The bot doesn't assign
+anyone unless an owner or co-owner asks it to, so a person assigns and
+readies. Triage stays automatic and ends at `status/triaged`.
+
+The one exception (owner, 2026-12-11: "the only exception should be 'any
+change that only changes test code'"): an issue labelled `test-only`, which
+only a triage verdict sets, may start with the bot's own `status/ready`.
+
+An issue a box is already working on carries on (owner, 2026-12-11:
+"Anything that is already being actively worked on can continue"). PR jobs
+(rebase, fix-ci, a PR review) aren't issue pickups: unchanged.
+
+| Label | Means | Who sets it |
+|---|---|---|
+| `test-only` | The fix changes only test code (tests, test data, and a DESIGN.md or REVIEW.md beside a test): may be delivered and merged without a sponsor | manager, from a triage verdict only |
 
 ## Tracking
 

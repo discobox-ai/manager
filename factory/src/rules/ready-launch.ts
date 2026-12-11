@@ -1,4 +1,6 @@
-// ready-launch: an issue that is status/ready with no live box gets its
+// ready-launch: an issue that is status/ready with no live box, and a
+// sponsor (src/sponsor.ts: an assignee put status/ready on, or it's
+// test-only; owner, 2026-12-11), gets its
 // worker from the heartbeat itself, through the launch queue (owner,
 // 2026-12-09: ready issues sat for hours with free slots while the loop
 // launched by hand). Each queues one `factory launch next --repo R --issue
@@ -12,6 +14,8 @@ import { GATES } from '../gates.ts'
 import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
 import type { World } from '../world.ts'
+import { botLogin } from '../config.ts'
+import { unsponsored } from '../sponsor.ts'
 import { boxesForIssue, isLive, mayLaunch } from '../world.ts'
 import type { Rule } from './rule.ts'
 
@@ -49,6 +53,10 @@ function run(w: World): Action[] {
         continue
       }
       if (boxesForIssue(w, repo.name, i.number).some(isLive)) continue
+      // Only work a person sponsors starts (owner, 2026-12-11: "One of the
+      // people assigned has put the status/ready label on the issue"), or
+      // test-only work. An issue with a live box carries on (above).
+      if (ready && unsponsored(i, botLogin(w.config))) continue
       // Triage and delivery are separate launches of one issue: a key per
       // stage, or the triage's key holds its delivery for six hours
       // (2026-12-09, vm#294 and vm#295).

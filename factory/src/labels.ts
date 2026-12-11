@@ -50,6 +50,11 @@ export const LABELS: readonly LabelSpec[] = [
     description: 'A PR from outside the team, in the community review lane',
   },
   {
+    name: 'test-only',
+    color: 'bfd4f2',
+    description: 'The fix changes only test code: may be delivered and merged without a sponsor',
+  },
+  {
     name: 'no-automerge',
     color: 'b60205',
     description: 'The merge gate leaves this PR alone: the owner reviews and merges it',
