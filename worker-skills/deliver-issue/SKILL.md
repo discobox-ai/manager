@@ -30,14 +30,15 @@ skill has asked.
 - **Read the issue** (`gh api repos/$REPO/issues/$N` and its comments),
   every issue it names as a blocker or context, and the ADRs it cites. The
   triage comment, if there is one, holds the reproduction and a failing test.
-- **An ADR the issue depends on must be accepted.** The owner accepts an ADR
-  by merging its PR: merged on the default branch (or on `BASE`, when that's
-  a feature track's branch) is accepted, even if it still says Proposed.
-  Then your PR's first commit marks it `Accepted`, with a line under its
-  date, `Accepted by the owner by merging #<ADR PR>, <date>`, and updates any
-  ADR it supersedes to point at it. An ADR whose PR is still open is not
-  accepted: tag `blocked`, comment that it waits on the ADR, and stop. (On
-  the fast track the ADR is in your own PR: §1, Fast track.)
+- **An ADR the issue depends on must be accepted.** An ADR is accepted when
+  its PR merges, after the issue's sponsor or an owner approved it (owner,
+  2026-12-11): merged on the default branch (or on `BASE`, when that's a
+  feature track's branch) is accepted, even if it still says Proposed. Then
+  your PR's first commit marks it `Accepted`, with a line under its date,
+  `Accepted by merging #<ADR PR>, <date>`, and updates any ADR it
+  supersedes to point at it. An ADR whose PR is still open is not accepted:
+  tag `blocked`, comment that it waits on the ADR, and stop. There is no
+  fast track: an ADR is never written in your PR (owner, 2026-12-11).
 - **Don't read community PRs while you work** (owner, 2026-11-04): the
   `community-review` box reads them, you don't, unless you were launched to
   take one over (§0b). A PR from outside the team (`author_association`
@@ -103,28 +104,9 @@ its design docs updated in the same change. A choice that isn't yours (scope,
 a product default, two defensible designs) is a question for the owner
 (`worker`, Asking the owner). A design with a plausible rejected alternative
 that no accepted ADR covers is out of scope: tag `blocked` and say it needs
-an ADR first, unless you're on the fast track.
-
-### Fast track: the ADR and its implementation in one PR
-
-When the issue is labelled `adr-fast-track` (owner, 2026-11-30; the
-manager sets the label, you never do), you're on the fast track, whatever
-your prompt says, and you write the design and build it in one PR. Don't ask
-the owner which track to take, or which design option to pick: the ADR names
-your choice and what it rejected, and the owner answers by approving the
-PR, which approves design and code together, or by commenting what to
-change (owner, 2026-12-03; 2026-12-07):
-
-1. **Write the ADR as `Accepted`**, not `Proposed`: merging this PR is what
-   accepts it (owner, 2026-12-07: "in a fast track ADR it seems we should just put the PR in with the ADR accept since it will be merged as accepted"). Follow `propose-adr` §§1–3 for its content, with a
-   line under its date: `Accepted with #<this PR>`, and update any ADR it
-   supersedes. It's the PR's first commit; then implement it in the same PR.
-2. **The PR** says `Closes #N` (that link is what makes it fast-track), and
-   its body opens with a `## Design` section: the ADR's id, its decision in a
-   few lines, then what it rejected. The owner reads that first.
-3. **Stop at green**, as any delivery does. The owner approves the PR, or
-   comments what to change: change the ADR and the code together, in this
-   PR. A PR that closes without merging leaves no ADR behind.
+an ADR first. An issue still labelled `adr-fast-track` gets no fast track:
+the label means nothing now (owner, 2026-12-11: "Remove that. We don't want
+it anymore.").
 
 Run the tests of what you touched and the repository's own checks (lint,
 generated files, hooks) as it says.

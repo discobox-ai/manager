@@ -194,7 +194,10 @@ and it doesn't merge here (next).
 A discobox or vm candidate that passes every gate but isn't test-only is
 **not merged**: post the verdict (§3) with the header `**gated: waiting for
 a person's approval**`, and stop. The merge bot merges it once the owner, a
-co-owner or an assignee of its issue approves it. A test-only PR that
+co-owner or an assignee of its issue approves it. An ADR PR is never yours
+to merge: its sponsor, the issue's assignee, or an owner approves it, and
+the merge bot merges it (owner, 2026-12-11: "it is the assignee's
+responsibility to review and approve the ADR"). A test-only PR that
 passes merges (next). Release-validation run PRs (§2c) still merge: they're
 records of a validation run, the test-only work of that repository.
 

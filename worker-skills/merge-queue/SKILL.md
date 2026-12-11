@@ -1,6 +1,6 @@
 ---
 name: merge-queue
-description: The owner's merge bot for discobox-ai/discobox, vm, site, hooks and review. Holds the owner's own credential and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
+description: The owner's merge bot for discobox-ai/discobox, vm, site, hooks and review. Holds the owner's own credential and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
 allowed-tools: Bash, Read, Skill, Monitor
 metadata:
   discobox.role: none
@@ -88,12 +88,15 @@ approved (owner, 2026-12-11: "you can merge a PR once a person assigned to
 the issue has approved (or the owner or a co-owner has approved)"): the
 owner (`ibuildthecloud`), a co-owner (`COOWNERS` in the script, kept equal
 to `manager.yaml` `coOwners` by a test), or an assignee of an issue the PR
-closes. The newest approving-or-changes-requested review among them
-decides:
+closes or names with `Part of #N`. An ADR PR says `Part of #N`, so its
+sponsor, the issue's assignee, approves it, and you merge it then (owner,
+2026-12-11: "it is the assignee's responsibility to review and approve the
+ADR. An owner approving it is also a valid approval"). The newest
+approving-or-changes-requested review among them decides:
 
 | State | Action |
 |---|---|
-| Draft | Nothing yet (a fast-track PR needs only the approval: its ADR is `Accepted` in it; owner, 2026-12-07) |
+| Draft | Nothing yet |
 | A focus is set and the PR isn't in it (below) | Nothing yet |
 | The approval doesn't hold: a later review, or the head changes the patch (below) | One comment asking the owner to re-approve at the head |
 | A check not finished or not green | Nothing yet |

@@ -25,8 +25,8 @@ description: How the manager handles incoming work — a new issue, an issue the
 3. **The verdict is applied by the heartbeat** (`scripts/factory heartbeat
    --apply`, rule `triage-verdict`; `docs/gates.md`, Triage verdict): its
    labels (one type, one priority, a `type/flake` at least
-   `priority/high`), `adr-fast-track` when it needs an ADR and its author
-   qualifies, and the status its `Next` calls for: `status/triaged` for work
+   `priority/high`), and the status its `Next` calls for (no
+   `adr-fast-track` any more; owner, 2026-12-11: no fast track): `status/triaged` for work
    that's ready to deliver or needs an ADR (owner, 2026-12-11: triage ends
    at triaged; a person sponsors the work by assigning and readying it,
    `docs/labels.md`, Sponsors), `status/ready` plus `test-only` for a

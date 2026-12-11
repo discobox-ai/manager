@@ -9,11 +9,11 @@ metadata:
 
 **Read the `worker` skill first** (`REPO`, `N`, `BASE`, tags, GitHub).
 
-This is the ADR alone, for an issue without the `adr-fast-track` label. An
-issue with it (the owner's or `ibuildthecloud-bot`'s; owner, 2026-11-30)
-gets its ADR and implementation in one PR from a `deliver-issue` worker
-instead (`deliver-issue`, Fast track), which writes the ADR by steps 1–3
-here.
+This is the ADR alone. Every design question gets its ADR this way, in its
+own PR, and a `deliver-issue` worker implements it only after that PR
+merges. There is no fast track that puts an ADR and its code in one PR
+(owner, 2026-12-11: "Remove that. We don't want it anymore."); an issue
+still labelled `adr-fast-track` gets this skill like any other.
 
 1. **Read the issue.** It names the questions the ADR must settle. Read the
    repository's ADR process (its `docs/adr/README.md` or wherever its
@@ -29,8 +29,13 @@ here.
    `discobox/issue-N-adr`, with `open-pr`. Title `docs(adr): propose <id>,
    <the decision in a phrase>`. The body says `Part of #N`, never `Closes`.
 5. **Stop** once it's green: tag `ready`. Don't implement, and don't mark it
-   Accepted. The owner accepts it by merging the PR; then a `deliver-issue`
-   worker marks it Accepted and implements it.
+   Accepted. The issue's assignee, its sponsor, reviews the PR and approves
+   it; an owner's approval also counts (owner, 2026-12-11: "it is the
+   assignee's responsibility to review and approve the ADR"). The merge bot
+   merges it once it's approved, which accepts the ADR. Then a
+   `deliver-issue` worker marks it Accepted and implements it. Review
+   comments come from the sponsor as well as the owner: answer them and
+   revise the ADR the same way.
 
 A question the ADR can't settle without the owner (a product or trust
 choice) is asked as `worker` says, and recorded in the PR body once

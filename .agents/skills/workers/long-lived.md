@@ -52,6 +52,10 @@ The owner takes responsibility for what it merges. `manager.yaml`
   co-owner has approved)" and "Test-only is the only exception"). Every
   other bot PR it still gates and comments on ("gated: waiting for a
   person's approval"), and the merge bot merges it after that approval.
+  An ADR PR is never the gate's: its sponsor, the issue's assignee, or an
+  owner approves it, and the merge bot merges it (owner, 2026-12-11: "it is
+  the assignee's responsibility to review and approve the ADR. An owner
+  approving it is also a valid approval").
 - **It watches its repositories itself** (owner, 2026-11-14): you don't
   send it PRs. In discobox and vm it considers only a PR with a Process
   check for its head (from the pr-check boxes), by `autoMerge.author`, whose
@@ -84,8 +88,9 @@ merge queue and auto-merge are not used.
 - **It asks the owner for their own credential**, API only; no git push.
 - **It runs one script** (`worker-skills/merge-queue/merge-bot`) whenever
   a watched PR changes, and every 15 minutes as a fallback. A PR approved
-  by the owner, a co-owner or an assignee of the issue it closes (owner,
-  2026-12-11) that is green, out of draft and
+  by the owner, a co-owner or an assignee of the issue it closes or is
+  `Part of` (an ADR PR's sponsor; owner, 2026-12-11) that is green, out of
+  draft and
   conflict-free is merged (rebase). A conflict is labelled `needs-rebase`. A
   head whose patch differs from the approved commit's gets one
   "re-approve" comment. Changing the policy means changing that script.

@@ -4,8 +4,11 @@
 # (below) that a person may approve has approved (owner, 2026-12-11: "you
 # can merge a PR once a person assigned to the issue has approved (or the
 # owner or a co-owner has approved)"): the owner, a co-owner, or an assignee
-# of an issue the PR closes. The newest opinionated review among them
-# decides:
+# of an issue the PR closes or names with `Part of #N`. An ADR PR says `Part
+# of #N`, and its issue's assignee, the sponsor, is the one who approves it
+# (owner, 2026-12-11: "it is the assignee's responsibility to review and
+# approve the ADR. An owner approving it is also a valid approval"). The
+# newest opinionated review among them decides:
 #
 #   draft                                                         -> wait
 #   a focus is set and the PR isn't in it                         -> wait
@@ -80,10 +83,13 @@ for repo in $REPOS; do
     j=$(gh api "repos/$repo/pulls/$pr")
     head=$(jq -r .head.sha <<<"$j"); base=$(jq -r .base.ref <<<"$j")
     # Who may approve it: the owner, a co-owner, and the assignees of the
-    # issues it closes (owner, 2026-12-11).
+    # issues it closes or is `Part of` (owner, 2026-12-11).
     assignees=$(gh api graphql -f query='query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){closingIssuesReferences(first:10){nodes{assignees(first:20){nodes{login}}}}}}}' \
       -f o="${repo%/*}" -f n="${repo#*/}" -F p="$pr" \
       --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].assignees.nodes[].login] | join(" ")' 2>/dev/null || true)
+    for n in $(jq -r '.body // ""' <<<"$j" | grep -oiE 'part of +#[0-9]+' | grep -oE '[0-9]+$' | sort -u); do
+      assignees="$assignees $(gh api "repos/$repo/issues/$n" --jq '[.assignees[].login] | join(" ")' 2>/dev/null || true)"
+    done
     approvers=$(printf '%s\n' $OWNER $COOWNERS $assignees | jq -R . | jq -sc .)
     review=$(gh api "repos/$repo/pulls/$pr/reviews?per_page=100" --paginate \
       | jq -rs --argjson who "$approvers" '[.[][] | select((.user.login as $u | $who | index($u)) and .state != "COMMENTED")] | last // empty | "\(.state) \(.commit_id) \(.user.login)"')
@@ -98,10 +104,6 @@ for repo in $REPOS; do
       done
       [ $infocus = true ] || { why "not in the focus (manager.yaml focus)"; continue; }
     fi
-    # A fast-track PR (its ADR and implementation in one PR) needs nothing
-    # beyond the approval: the ADR is Accepted in it, and the owner's
-    # approval approves design and code together (owner, 2026-12-07).
-
     if [ "$approved" != "$head" ]; then
       url=$(jq -r .head.repo.clone_url <<<"$j")
       git -C "$dir" fetch -q "https://github.com/$repo.git" "+refs/heads/$base:refs/base/$base" 2>/dev/null || true

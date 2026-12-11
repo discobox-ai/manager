@@ -262,8 +262,12 @@ From then on, in this session:
   them in one line: "Review and merge", "Design review", "Look at it",
   "Answer in the box", a credential or a decision. A PR is "Review and
   merge" only when every check on its head is green, it's out of draft, and
-  it has its Process check (a fast-track PR too: its ADR and code are
-  reviewed together; "Look at it" only for one its worker can't make green).
+  it has its Process check ("Look at it" only for one its worker can't make
+  green). A "Design review" (an ADR PR) is first its sponsor's, the issue's
+  assignee: mention them as well as the owner, by `<@USERID>` when they're
+  on `slack.json`'s list, else by GitHub login. Their approval at the head,
+  or an owner's, accepts it, and the merge bot merges it (owner, 2026-12-11:
+  "it is the assignee's responsibility to review and approve the ADR").
   A green draft whose worker is done goes back to it to be marked ready
   first (owner, 2026-11-07). Before
   asking the owner anything about an issue, read its comments: they often

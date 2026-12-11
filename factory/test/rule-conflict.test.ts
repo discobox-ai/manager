@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { conflict, rebaseLine } from '../src/rules/conflict.ts'
 import { MemoryWakeLog } from '../src/state.ts'
 import { closedHere, mayWake } from '../src/world.ts'
-import { OWNER, box, config, pr, world } from './helpers.ts'
+import { OWNER, box, config, issue, pr, world } from './helpers.ts'
 
 const conflicting = (o: Parameters<typeof pr>[0] = {}) =>
   pr({ number: 70, mergeable: 'CONFLICTING', ...o })
@@ -41,6 +41,16 @@ test('an ADR PR is not rebased until the owner approves it (owner, 2026-11-20)',
   assert.deepEqual(conflict.run(world({ boxes: [b], repo: { prs: [adr] } })), [])
   const approved = { ...adr, reviews: { [OWNER]: 'APPROVED' } }
   assert.equal(conflict.run(world({ boxes: [b], repo: { prs: [approved] } }))[0]?.kind, 'flag')
+})
+
+test("an ADR PR rebases once its sponsor, the Part-of issue's assignee, approves it (owner, 2026-12-11)", () => {
+  const b = box({ issue: '7', pr: '70', job: 'adr', ready: '' })
+  const adr = conflicting({ files: ['docs/adr/0012-q.md'], changedFiles: 1, body: 'Part of #7' })
+  const sponsored = issue({ number: 7, assignees: ['a-sponsor'] })
+  const run = (reviews: Record<string, string>) =>
+    conflict.run(world({ boxes: [b], repo: { prs: [{ ...adr, reviews }], issues: [sponsored] } }))
+  assert.deepEqual(run({ someone: 'APPROVED' }), [])
+  assert.equal(run({ 'a-sponsor': 'APPROVED' })[0]?.kind, 'flag')
 })
 
 test('not: a draft, not green yet, paused, someone else’s PR, no conflict', () => {

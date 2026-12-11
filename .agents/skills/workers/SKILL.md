@@ -76,8 +76,8 @@ issue by `docs/labels.md`, Next up (new issues to triage first, flakes
 first; then `status/ready` by group, priority, oldest; then the untriaged
 backlog), skips any a live box holds or `pausedExcept` leaves out, picks the
 skill (`docs/gates.md`, `status/ready` and a free slot: `deliver-issue`;
-`deliver-issue` on the fast track for `adr-fast-track`; `propose-adr` for an
-open design question no merged ADR covers; `triage-issue` when untriaged),
+`propose-adr` for an open design question no merged ADR covers, never a
+fast track (owner, 2026-12-11); `triage-issue` when untriaged),
 prints why, and with `--apply` launches it.
 
 ```sh
@@ -85,7 +85,6 @@ scripts/factory launch next --apply      # the next issue, its skill, and why
 scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 566 --apply
 scripts/factory launch triage-issue  --repo discobox-ai/discobox --issue 561 --apply
 scripts/factory launch propose-adr   --repo discobox-ai/discobox --issue 564 --apply
-scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Fast track: deliver issue #564 in discobox-ai/discobox. Write the ADR as Accepted and implement it in one PR.'   # an adr-fast-track issue
 scripts/factory launch deliver-issue --repo discobox-ai/discobox --issue 564 --apply -p 'Deliver #564. Investigate first; ADR only.'
 scripts/factory launch validate-release --repo discobox-ai/release-validation --issue 3 --no-source --apply -p '/validate-release fresh v0.18.1'
 scripts/factory launch ...               # no --apply: print the plan and refusals, launch nothing

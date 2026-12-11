@@ -47,11 +47,12 @@ case an event was missed.
 A PR is **ready to check** when, at its current head `<sha>`:
 
 - `user.login` is `ibuildthecloud-bot`, and it isn't a draft;
-- it isn't an ADR PR (`type/adr` on its issue, or it only adds or edits
-  `docs/adr/**`). The owner reads those themselves, and the manager labels
-  them `status/in-review` without a Process check; merging one accepts it.
-  A PR closing an `adr-fast-track` issue (an ADR and its implementation
-  together) is checked like any implementation PR;
+- it isn't an ADR PR: its files are ADRs under an `adr/` directory, plus
+  any `DESIGN.md` or `REVIEW.md` the decision touches. Its sponsor, the
+  issue's assignee, or an owner reviews and approves it, and the manager
+  labels it `status/in-review` without a Process check; merging one accepts
+  it. A PR with code in it is checked like any implementation PR, whatever
+  its issue's labels (owner, 2026-12-11: no fast track);
 - every check run on `<sha>` has completed with `success`, `skipped` or
   `neutral`, there is at least one, and every commit status is `success`.
   Running checks: wait, don't check yet. **A repository with no CI** (no
@@ -92,11 +93,10 @@ as `owner/repo#N`), and the PR's commits and files.
 - **Done when:** every item in the issue's Done when is answered, and the
   diff plausibly does what the Evidence says. You aren't the code
   reviewer, but an item "met" by a file the PR doesn't touch isn't met.
-- **ADR:** if the issue needed one, its PR merged, and this PR marks it
-  Accepted as its first commit. On a PR closing an `adr-fast-track` issue,
-  the ADR is in this PR and already `Accepted`, since the PR's merge is its
-  acceptance (owner, 2026-12-07): report it as `ADR <id>: Accepted, in this
-  PR`. A fast-track ADR still `Proposed` is a miss: the worker marks it.
+- **ADR:** if the issue needed one, its own PR merged, and this PR marks it
+  Accepted as its first commit. An ADR first written in this PR is a miss:
+  there is no fast track (owner, 2026-12-11), so the worker moves it to its
+  own PR.
 
 ## 4. Comment
 

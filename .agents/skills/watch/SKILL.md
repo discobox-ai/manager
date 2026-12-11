@@ -143,7 +143,7 @@ something changed.
      issue closed (owner, 2026-11-15), and closes an issue its PR merged
      without closing.
    - `triage-verdict`: applies a triage verdict newer than the issue's
-     status label (labels, status, `adr-fast-track`) and retires the triage
+     status label (labels and status) and retires the triage
      box (`triage-intake`). A decision or a critical is a `tell the owner`
      line; a duplicate or a fix found is a `check`.
    - `stuck-drafts`: wakes the box of a draft PR of ours whose checks have

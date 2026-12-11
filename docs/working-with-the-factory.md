@@ -28,9 +28,10 @@ to decide, and the factory passes the request on.
    assign people unless the owner or a co-owner asks it to. An issue whose
    fix changes only test code is the one exception: triage marks it
    `test-only`, and it starts without a sponsor.
-4. If triage said it needs a design, a worker writes an ADR as a PR. The
-   owner merging that PR accepts the ADR. An issue the owner or the bot filed
-   can take the fast track, with the ADR and the code in one PR.
+4. If triage said it needs a design, a worker writes an ADR as a PR of its
+   own. The sponsor, the person assigned to the issue, reviews and approves
+   it. An owner's or co-owner's approval also counts. The merge bot then
+   merges it, which accepts the ADR. An ADR and its code never go in one PR.
 5. A deliver worker implements it and opens a PR from the bot's fork.
 
 Once a day the factory posts to #factory how many issues are
@@ -42,7 +43,8 @@ You don't have to let a worker write the ADR. Leave the issue at
 `status/triaged` while you work it out with your own agent. Then open a PR
 that adds the ADR under `docs/adr/` and says `Part of #N` in its description.
 From then on the factory won't start its own ADR worker for that issue. It
-doesn't matter who opened the PR.
+doesn't matter who opened the PR. As with any ADR, the issue's assignee
+approves it, and the merge bot merges it.
 
 ## How a PR gets reviewed and merged
 
@@ -54,7 +56,9 @@ The bot's own PRs go through:
 3. The merge gate merges a test-only PR on its own. Any other PR waits for a
    person's approval.
 4. The merge bot merges a green PR approved at its current head by the
-   owner, a co-owner, or someone assigned to the issue it closes.
+   owner, a co-owner, or someone assigned to the issue it closes. For an
+   ADR PR, which says `Part of #N`, that's the issue's assignee, the
+   sponsor, whose job it is to review it.
 
 A PR from someone outside the discobox-ai org is a community PR. It gets a
 safety read of its diff, then a review for its author. The factory never
