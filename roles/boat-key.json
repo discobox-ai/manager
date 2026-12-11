@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "description": "A Boat API key for a worker that runs disco-vm's boat driver for real: Boat's API on boat.dev (owner, 2026-12-11: provider keys for discobox and vm workers are the manager's to approve).",
+  "parameters": {},
+  "routes": [
+    {
+      "hosts": ["boat.dev", "*.boat.dev"]
+    }
+  ]
+}

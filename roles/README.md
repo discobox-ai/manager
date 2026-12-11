@@ -100,5 +100,20 @@ discobox-access request --json < roles/slack-bot-request.json
 discobox-access request --json < roles/slack-app-request.json
 ```
 
+**Provider keys to delegate** (owner, 2026-12-11: "so daytona, boxd, boat, or
+archil. all of those are ok to approve"; "you update your roles and
+request"). The heartbeat answers a discobox or vm worker's provider key
+request with the manager's own delegable secret for that provider
+(`factory/src/archil-keys.ts`). Archil's is `archil-2`; the others are asked
+for here, delegate only, 30 days, each held to the provider's own hosts by
+its policy (`daytona-key.json`, `boat-key.json`, `boxd-key.json`):
+
+```sh
+discobox-access request --json < roles/daytona-delegate-request.json
+discobox-access request --json < roles/boat-delegate-request.json
+discobox-access request --json < roles/boxd-delegate-request.json
+```
+
+
 A Slack API the factory starts using (an App Home `views.publish`, a canvas)
 is a route added to the policy, pushed, and asked for again in the same way.

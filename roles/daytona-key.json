@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "description": "A Daytona API key for a worker that runs disco-vm's daytona driver for real: Daytona's API on daytona.com (owner, 2026-12-11: provider keys for discobox and vm workers are the manager's to approve).",
+  "parameters": {},
+  "routes": [
+    {
+      "hosts": ["daytona.com", "*.daytona.com"]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "boxd",
+  "delegate": {
+    "policies": [
+      {
+        "file": "roles/boxd-key.json",
+        "args": {}
+      }
+    ]
+  },
+  "justification": "Give a boxd test-account key to discobox and vm workers whose Process check runs the boxd driver live, without asking the owner each time (owner, 2026-12-11: \"so daytona, boxd, boat, or archil. all of those are ok to approve\"). Delegate only, on boxd's own hosts; never raw. 30 days.",
+  "wait": true,
+  "grantTTLSeconds": 2592000
+}
