@@ -22,7 +22,7 @@ export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N
                 [--role ROLE] [--base BRANCH] [--harness H] [--bind SECRET:VAR@HOSTS]...
                 [-i OWNER/REPO[@REF]]... [--no-source] [--no-label] [--pool POOL] [--local]
                 [--ignore-load] [--ignore-pause] [--owner-local] [--apply]
-factory launch next [--repo OWNER/NAME --issue N] [--apply]`
+factory launch next [--repo OWNER/NAME --issue N [--owner-go]] [--apply]`
 
 /** The host and this checkout: what a launch reads beyond GitHub and `discobox ls`. */
 export interface System {
@@ -135,12 +135,19 @@ export function realSystem(self: string): System {
   }
 }
 
+/**
+ * launch next for one issue. `ownerGo`: the owner or a co-owner said, in
+ * their own words, that this issue's work goes ahead (owner, 2026-12-11:
+ * "2270 continues"), which stands in for an assignee's status/ready.
+ */
+export type Only = { repo: string; issue: number; ownerGo?: boolean }
+
 /** `factory launch` argv (after `launch`): the old scripts/launch flags. */
 export function parseLaunchArgv(argv: string[]): {
   args?: LaunchArgs
   next: boolean
   /** launch next for this issue only: its skill routed as Next up would. */
-  only?: { repo: string; issue: number }
+  only?: Only
   apply: boolean
 } {
   const rest = [...argv]
@@ -207,6 +214,7 @@ export function parseLaunchArgv(argv: string[]): {
       case '--ignore-load':
       case '--ignore-pause':
       case '--owner-local':
+      case '--owner-go':
         flags.push(f)
         break
       case '--apply':
@@ -224,7 +232,15 @@ export function parseLaunchArgv(argv: string[]): {
   if (positional[0] === 'next') {
     if (positional.length > 1 || (a.repo === undefined) !== (a.issue === undefined))
       throw new LaunchUsageError('launch next takes --repo and --issue together, or neither')
-    const only = a.repo && a.issue !== undefined ? { repo: a.repo, issue: a.issue } : undefined
+    const go = flags.includes('--owner-go')
+    if (go && a.issue === undefined)
+      throw new LaunchUsageError(
+        '--owner-go names one issue: launch next --repo R --issue N --owner-go',
+      )
+    const only =
+      a.repo && a.issue !== undefined
+        ? { repo: a.repo, issue: a.issue, ...(go ? { ownerGo: true } : {}) }
+        : undefined
     return { next: true, ...(only ? { only } : {}), apply: apply && !dryRun }
   }
   if (positional.length !== 1) throw new LaunchUsageError(`usage: ${LAUNCH_USAGE}`)
@@ -398,10 +414,7 @@ export type Pick = {
  * when none can. Untriaged issues in a repository that isn't migrated are
  * left to a migrate-labels worker (gates.md).
  */
-export async function pickNext(
-  deps: LaunchDeps,
-  only?: { repo: string; issue: number },
-): Promise<Pick | undefined> {
+export async function pickNext(deps: LaunchDeps, only?: Only): Promise<Pick | undefined> {
   const { config } = deps
   const queues: Queue[] = []
   const failed: string[] = []
@@ -435,7 +448,7 @@ export async function pickNext(
     // The heartbeat's ready-launch names its issue (2026-12-09: a queued
     // launch for vm#292 ran a bare next, which started another issue).
     if (only && (cand.issue.repo !== only.repo || cand.issue.number !== only.issue)) continue
-    const why = blocked(cand, { config, boxes, triageFull })
+    const why = blocked(cand, { config, boxes, triageFull, ownerGo: !!only?.ownerGo })
     if (why) {
       const k = why.startsWith('held by') ? 'held by a live box' : why
       skipped.set(k, (skipped.get(k) ?? 0) + 1)
@@ -476,11 +489,7 @@ export async function pickNext(
   return pick
 }
 
-export async function launchNext(
-  deps: LaunchDeps,
-  apply: boolean,
-  only?: { repo: string; issue: number },
-): Promise<number> {
+export async function launchNext(deps: LaunchDeps, apply: boolean, only?: Only): Promise<number> {
   const pick = await pickNext(deps, only)
   // Nothing started for the issue named: not done, so the launch runner hands
   // its key back and the heartbeat queues it again (2026-12-09: #2297's

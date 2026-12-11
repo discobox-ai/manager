@@ -140,7 +140,7 @@ export function rank(queues: Queue[], c: Config): Candidate[] {
 /** Why a candidate can't start now, or undefined when it can. */
 export function blocked(
   cand: Candidate,
-  opts: { config: Config; boxes: Box[]; triageFull: boolean },
+  opts: { config: Config; boxes: Box[]; triageFull: boolean; ownerGo?: boolean },
 ): string | undefined {
   const i = cand.issue
   const holders = opts.boxes.filter(
@@ -150,8 +150,9 @@ export function blocked(
   const w = opts.config.workers
   if (w.paused && !w.pausedExcept.includes(i.number)) return 'outside workers.pausedExcept'
   if (cand.kind === 'triage' && opts.triageFull) return 'workers.triageMax reached'
-  // A person sponsors each piece of work (owner, 2026-12-11; src/sponsor.ts).
-  if (cand.kind === 'ready') {
+  // A person sponsors each piece of work (owner, 2026-12-11; src/sponsor.ts),
+  // or the owner or a co-owner said this one goes (`launch next --owner-go`).
+  if (cand.kind === 'ready' && !opts.ownerGo) {
     const why = unsponsored(i, botLogin(opts.config))
     if (why) return why
   }

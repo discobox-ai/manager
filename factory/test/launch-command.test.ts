@@ -412,6 +412,11 @@ test('launch next --repo --issue starts that issue, not the one ranked first (20
     apply: true,
   })
   assert.throws(() => parseLaunchArgv(['next', '--repo', APP]), /together/)
+  assert.deepEqual(
+    parseLaunchArgv(['next', '--repo', APP, '--issue', '7', '--owner-go', '--apply']),
+    { next: true, only: { repo: APP, issue: 7, ownerGo: true }, apply: true },
+  )
+  assert.throws(() => parseLaunchArgv(['next', '--owner-go']), /owner-go/)
   // An issue that can't start (here, not in the queue) is a failed launch.
   assert.equal(await launchNext(deps(), true, { repo: APP, issue: 99 }), 1)
 })

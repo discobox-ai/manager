@@ -186,6 +186,13 @@ test('paused: only pausedExcept issues; triage waits while triageMax is reached'
   )
 })
 
+test('an unsponsored ready issue waits, unless the owner said it goes (--owner-go)', () => {
+  const i = qi(['status/ready'], { number: 7, assignees: [], labelEvents: [] })
+  const opts = { config: config(), boxes: [], triageFull: false }
+  assert.match(blocked(cand('ready', i), opts) ?? '', /no one is assigned/)
+  assert.equal(blocked(cand('ready', i), { ...opts, ownerGo: true }), undefined)
+})
+
 // --------------------------------------------------------------------- route
 
 const verdict = (next: string) => ({
