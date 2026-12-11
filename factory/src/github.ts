@@ -382,6 +382,23 @@ const BLOCKING = /\bblock(ed|s|ing)?\b|\bwaits?\s+(on|for)\b|\buntil\b/i
  * The numbers (same repository) the newest blocking comment of each issue in
  * a verdictQuery answer names: `#N`, or `<repo>#N` for this repository.
  */
+/**
+ * The same-repository issues and PRs the newest blocking comment in
+ * `comments` names, the item itself left out (parseBlockers, for one item's
+ * comments already read).
+ */
+export function blockersOf(comments: Comment[], self: number, repo: string): number[] {
+  const c = comments.filter((x) => BLOCKING.test(x.body)).at(-1)
+  if (!c) return []
+  const refs = new Set<number>()
+  for (const m of c.body.matchAll(/(?:([\w.-]+\/[\w.-]+))?#(\d+)\b/g)) {
+    if (m[1] && m[1].toLowerCase() !== repo.toLowerCase()) continue
+    const r = Number(m[2])
+    if (r !== self) refs.add(r)
+  }
+  return [...refs].sort((x, y) => x - y)
+}
+
 export function parseBlockers(data: J, repo: string): Map<number, number[]> {
   const out = new Map<number, number[]>()
   const self = repo.toLowerCase()

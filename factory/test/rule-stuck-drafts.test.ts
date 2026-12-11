@@ -63,6 +63,16 @@ test('a held draft is never woken; after 2 hours still, the loop is told (2026-1
   )
 })
 
+test('a blocked draft whose blocking comment names an open PR stays quiet (2026-12-11, #2381)', () => {
+  const b = box({ issue: '10', pr: '20', job: 'deliver', blocked: '' })
+  const note = { author: 'bot', at: '2026-11-29T08:00:00Z', body: 'Still blocked on #21.' }
+  const stale = draft({ updatedAt: '2026-11-29T09:00:00Z', comments: [note] })
+  const other = draft({ number: 21, isDraft: false })
+  assert.deepEqual(stuckDrafts.run(world({ boxes: [b], repo: { prs: [stale, other] } })), [])
+  // Once #21 is gone (merged), it's the loop's to read again.
+  assert.equal(stuckDrafts.run(world({ boxes: [b], repo: { prs: [stale] } }))[0]?.kind, 'flag')
+})
+
 test('a box with a dialog open, or in error, is not typed into: flagged', () => {
   const dialog = box(
     { issue: '10', pr: '20', job: 'deliver' },

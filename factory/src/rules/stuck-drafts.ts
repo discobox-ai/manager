@@ -14,6 +14,7 @@
 // comment, failing check, a rebase it's due)". While workers.paused, only a
 // pausedExcept issue's box is woken (the gates guard refuses the rest).
 import { GATES } from '../gates.ts'
+import { blockersOf } from '../github.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
@@ -49,6 +50,16 @@ function run(w: World): Action[] {
         // (2026-12-08, PR #2179). Only a stale `blocked` is the loop's to read.
         if (held === 'needs-input') continue
         if (w.now.getTime() - Date.parse(pr.updatedAt) < HELD_STALE_MS) continue
+        // A blocked draft whose newest blocking comment names something of
+        // this repository still open waits on that, as blocker-done reads an
+        // issue (2026-12-11: #2381, blocked on #2393, re-flagged every 2 hours).
+        if (held === 'blocked') {
+          const open = new Set([
+            ...repo.issues.map((i) => i.number),
+            ...repo.prs.map((p) => p.number),
+          ])
+          if (blockersOf(pr.comments, pr.number, repo.name).some((n) => open.has(n))) continue
+        }
         out.push({
           kind: 'flag',
           rule: RULE,
