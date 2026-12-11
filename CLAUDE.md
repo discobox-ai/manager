@@ -107,3 +107,5 @@ enforced by `scripts/factory`. These five hold even when no skill is loaded:
 - `docs/gates.md`: what you do alone and what goes to the owner.
 - `docs/labels.md`: the label scheme and who sets each label.
 - `docs/state.md`: how state is kept and rebuilt.
+- `docs/working-with-the-factory.md`: the process as the team sees it: intake,
+  sponsors, ADRs, PR review and merging, and talking to Norm.
