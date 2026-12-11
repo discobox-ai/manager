@@ -74,9 +74,20 @@ done
 ## 2. Watch, and pick candidates
 
 Nobody sends you PRs. Start one watch per repository with the
-`discobox-monitor` skill's GitHub repository monitor (`watch=prs`, which
-also reports checks and comments), and rescan every 15 minutes in case an
-event was missed. On each event or
+`discobox-monitor` skill's GitHub repository monitor, which reports PR
+activity, reviews and comments, and, for the PRs `author` selects, their
+checks and conflicts:
+
+```sh
+discobox-monitor enable github-repo --name gate-<repo> \
+  -o repo=discobox-ai/<repo> -o watch=prs -o author=ibuildthecloud-bot -o interval=30s
+```
+
+Its probes are conditional requests, and a 304 costs no rate limit, so
+30 seconds is cheap; it reads (GraphQL) only when something changed. Never
+poll the REST API on a timer yourself, with a command monitor or a loop
+(owner, 2026-12-10: "why don't they just monitor PR events?"). Rescan
+every 15 minutes in case an event was missed. On each event or
 rescan, list the open PRs (`GET /repos/<repo>/pulls?state=open&base=main`,
 all pages). A PR is a **candidate** when, at its current head `<sha>`:
 

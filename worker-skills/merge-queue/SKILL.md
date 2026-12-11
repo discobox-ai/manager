@@ -1,6 +1,6 @@
 ---
 name: merge-queue
-description: The owner's merge bot for discobox-ai/discobox, vm, site, hooks and review. Holds the owner's own credential and runs the merge-bot script every two minutes - a PR the GitHub user ibuildthecloud approved, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
+description: The owner's merge bot for discobox-ai/discobox, vm, site, hooks and review. Holds the owner's own credential and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR the GitHub user ibuildthecloud approved, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
 allowed-tools: Bash, Read, Skill, Monitor
 metadata:
   discobox.role: none
@@ -51,12 +51,31 @@ B=~/.claude/skills/merge-queue/merge-bot
 $B -v            # once, to see what it would do and why each PR waits
 ```
 
-Then run it for real every two minutes with the `discobox-monitor` skill's
-command monitor, which wakes you only when its output changes:
+Then run it for real whenever a PR changes. Watch each repository the
+script covers with the `discobox-monitor` skill's GitHub repository monitor:
+PR activity and reviews for every PR, and checks and conflicts for the
+bot's PRs (`author`). Its probes are conditional requests, and a 304 costs
+no rate limit, so 30 seconds is cheap (owner, 2026-12-10: "why don't they
+just monitor PR events?"):
 
 ```sh
-discobox-monitor enable command --name merge-bot -o cmd="$B --apply" -o every=2m
+for r in discobox vm site hooks review; do
+  discobox-monitor enable github-repo --name mq-$r \
+    -o repo=discobox-ai/$r -o watch=prs -o author=ibuildthecloud-bot -o interval=30s
+done
 ```
+
+On each of their events, run `$B --apply` once (several events at once:
+once). Keep a slow fallback for anything a watch misses, the script itself
+every 15 minutes through the command monitor, which wakes you only when its
+output changes:
+
+```sh
+discobox-monitor enable command --name merge-bot -o cmd="$B --apply" -o every=15m
+```
+
+An instance named `merge-bot` already enabled at `every=2m`: change it in
+place (`enable --update` with the options above).
 
 What the script does, for every open PR the owner (`ibuildthecloud`) has
 approved:
@@ -89,7 +108,7 @@ fix keeps the approval; a change to code that runs asks for a re-approval.
 
 ## 3. Report
 
-On each monitor event, write one line on your screen per action the script
+On each run, write one line on your screen per action the script
 printed (`merged`, `needs-rebase`, `re-approve`, `already on`), and nothing
 when it printed nothing. A `merge refused` line means GitHub said no (a
 branch ruleset, say): tell the manager on your screen once, with the
@@ -99,5 +118,5 @@ reason, and carry on.
 
 - Never merge anything the script didn't, never push, never change settings.
 - The manager reaches you by typing into this box. "Stop" means disable the
-  monitor (`discobox-monitor disable merge-bot`) until told to start again.
+  monitors (`merge-bot` and each `mq-<repo>`) until told to start again.
 - Don't sleep the box: the credential and the monitor stay with it.

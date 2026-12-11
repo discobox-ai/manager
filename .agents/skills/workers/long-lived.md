@@ -32,7 +32,12 @@ Rules for all of them:
   it acts on it (`start` §3c). Norm sleeps 01:00–16:00 UTC by itself;
   that's normal.
 - **Don't watch twice:** none of them should poll what the manager's own
-  monitors already watch at a short interval (`watch`, Intervals).
+  monitors already watch at a short interval (`watch`, Intervals). The
+  exception is the merge gate and the merge bot (owner, 2026-12-10: "why
+  don't they just monitor PR events?"): each watches its repositories'
+  PRs with `github-repo` at 30 seconds, whose probes are conditional and
+  cost nothing while nothing changed, instead of polling the REST API every
+  2 minutes.
 
 ## Auto-merge: the merge gate (owner, 2026-11-14)
 
