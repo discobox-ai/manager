@@ -25,9 +25,12 @@ once your comment is up.
 ## 1. Watch
 
 Watch `REPO` with the `discobox-monitor` skill's GitHub repository monitor
-(`watch=prs`, `author=ibuildthecloud-bot`, `interval=5m`, which reports
-checks, pushes and conflicts), and on top of it rescan every 30 minutes in
-case an event was missed.
+(`watch=prs`, `author=ibuildthecloud-bot`, `interval=30s`, which reports
+checks, pushes, conflicts and comments), and on top of it rescan every 30
+minutes in case an event was missed. Its probes are conditional and cost
+nothing while nothing changed (owner, 2026-12-11: "yep", to making pr-check
+as live as the merge boxes). An instance already enabled at `interval=5m`:
+change it in place (`enable --update`).
 
 **Spend the bot's REST allowance sparingly.** Every worker shares the bot's
 5000 REST calls an hour (they ran out on 2026-11-18):
@@ -66,7 +69,11 @@ A PR is **ready to check** when, at its current head `<sha>`:
   rebase it (the manager does that), and the new head comes back to you;
 - you haven't already commented on `<sha>`: no comment by
   `ibuildthecloud-bot` starting `**Process check** at` or
-  `**Process check: missing**` naming `<sha>`'s first 7 characters.
+  `**Process check: missing**` naming `<sha>`'s first 7 characters. The
+  exception: after your `**Process check: missing**`, its worker posted
+  `**Evidence updated** for` naming `<sha>`. It fixed the PR body without a
+  new commit, so check that head again (2026-12-11, #2407 waited for a
+  recheck that never came).
 
 Check ready PRs one at a time, oldest first. A new push makes a new head,
 and the PR is checked again from the start.

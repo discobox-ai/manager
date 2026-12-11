@@ -227,6 +227,12 @@ gh pr checks $P --repo $REPO --json name,bucket
   issue's scope, a design call for the owner, or the reviewer is wrong and
   you've shown why), say so on a line of its own in the Response:
   `Impasse: <why>`. The PR then goes to the owner as it is.
+- **A `Process check: missing`** (a bot comment naming your head): fix
+  what it lists. Evidence and the PR body are fixed by editing the body,
+  with no commit. Then post one comment, `**Evidence updated** for
+  \`<head sha>\``, so the pr-check box checks the same head again; a body
+  edit alone doesn't wake it. A fix that needs code is a push, which gets a
+  new Process check anyway.
 - **A failing check on the head commit**: fix it as `open-pr` §4 says.
 
 Whatever you did, end each waking by setting your state tag again and
