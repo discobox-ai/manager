@@ -35,7 +35,13 @@ import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
 import { addReaction, listen, postMessage, readSlackConfig, rememberThread } from './slack.ts'
-import { ARCHIL_SECRET, archilRefusal, type SecretRequest } from './archil-keys.ts'
+import {
+  parseDelegable,
+  providerOf,
+  providerRefusal,
+  secretFor,
+  type SecretRequest,
+} from './archil-keys.ts'
 
 const USAGE = `usage: factory <command> [--apply]
 
@@ -127,8 +133,13 @@ function takeApply(argv: string[]): { apply: boolean; rest: string[] } {
   return { apply: argv.includes('--apply'), rest: argv.filter((a) => a !== '--apply') }
 }
 
-/** Approves the pending Archil key requests of discobox-ai/vm workers. */
-async function approveArchilKeys(
+/**
+ * Approves the pending provider key requests of discobox and vm workers
+ * (Archil, boxd, Daytona, Boat; archil-keys.ts), each with the manager's own
+ * delegable secret for that provider. A provider the manager holds no such
+ * secret for is said, and waits for the owner.
+ */
+async function approveProviderKeys(
   dbx: CliDiscobox,
   print: (l: string) => void,
   printErr: (l: string) => void,
@@ -140,23 +151,39 @@ async function approveArchilKeys(
     })
     requests = (JSON.parse(out) as { secretRequests?: SecretRequest[] }).secretRequests ?? []
   } catch (e) {
-    printErr(`archil-keys: requests not read: ${(e as Error).message}`)
+    printErr(`provider-keys: requests not read: ${(e as Error).message}`)
     return
   }
   const pending = requests.filter((r) => r.status === 'pending')
   if (pending.length === 0) return
   const boxes = await dbx.list()
+  let delegable = new Map<string, string[]>()
+  try {
+    delegable = parseDelegable(await runOk(['discobox-access', 'list'], { timeoutMs: 60_000 }))
+  } catch (e) {
+    printErr(`provider-keys: delegable secrets not read: ${(e as Error).message}`)
+    return
+  }
+  const missing = new Set<string>()
   for (const r of pending) {
-    if (archilRefusal(r, boxes)) continue
+    if (providerRefusal(r, boxes)) continue
+    const p = providerOf(r)!
+    const secret = secretFor(p, delegable)
+    if (!secret) {
+      missing.add(p.name)
+      continue
+    }
     try {
-      await runOk(['discobox', 'secret', 'request', 'approve', r.id, '--secret', ARCHIL_SECRET], {
+      await runOk(['discobox', 'secret', 'request', 'approve', r.id, '--secret', secret], {
         timeoutMs: 60_000,
       })
-      print(`archil-keys: approved ${r.id} for ${r.sandboxId} with ${ARCHIL_SECRET}`)
+      print(`provider-keys: approved ${r.id} (${p.name}) for ${r.sandboxId} with ${secret}`)
     } catch (e) {
-      printErr(`archil-keys: ${r.id} not approved: ${(e as Error).message}`)
+      printErr(`provider-keys: ${r.id} not approved: ${(e as Error).message}`)
     }
   }
+  for (const m of missing)
+    print(`check provider-keys: no delegable ${m} secret; its requests wait for the owner`)
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -322,9 +349,10 @@ async function main(argv: string[]): Promise<number> {
       // A queue left by a runner that stopped (a pool hold, a restart) drains
       // from here; a runner already going, or a hold, makes this one exit.
       if (values.apply && new LaunchQueue().read().length > 0) startRunner()
-      // A vm worker's Archil key request is approved here (owner, 2026-12-09;
-      // archil-keys.ts); any other request still waits for the owner.
-      if (values.apply) await approveArchilKeys(dbx, print, printErr)
+      // A discobox or vm worker's provider key request is approved here
+      // (owner, 2026-12-09, widened 2026-12-11; archil-keys.ts); any other
+      // request still waits for the owner.
+      if (values.apply) await approveProviderKeys(dbx, print, printErr)
       for (const e of out.errors) console.error(e)
       if (!values.apply && out.actions.length > 0)
         console.error('(dry run: --apply acts on the lines above)')

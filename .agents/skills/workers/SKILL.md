@@ -436,14 +436,19 @@ Anything wider (another repository, merge, labels, a draft token, any other
 secret) goes to the owner: tell `manager-chat`, which tells them in one
 line what it asked for and why (owner, 2026-11-04).
 
-**Archil keys for discobox-ai/vm workers are approved without the owner**
+**Provider keys for discobox and vm workers are approved without the owner**
 (owner, 2026-12-09: "can we auto approve archil key requests for workers in
-discobox-ai/vm"). `heartbeat --apply` approves each pending `ARCHIL_API_KEY`
-request whose box is a vm worker, asks only to use it (no delegate part),
-and names only `*.archil.com` hosts. It gives `archil-2`, the manager's
-delegated Archil test account, not the live pool's (`factory/src/archil-keys.ts`).
-Any other Archil request (another repository, a delegate part, another host)
-still goes to the owner. To approve by hand:
+discobox-ai/vm"; widened 2026-12-11: "so daytona, boxd, boat, or archil. all
+of those are ok to approve"). `heartbeat --apply` approves each pending
+`ARCHIL_API_KEY`, `BOXD_API_KEY`, `DAYTONA_API_KEY` or `BOAT_API_KEY`
+request whose box is a worker on discobox-ai/discobox or discobox-ai/vm,
+asks only to use it (no delegate part), and names only that provider's own
+hosts. It answers with the manager's own delegable secret for the provider
+(`discobox-access list`, a test account, never a live pool's;
+`factory/src/archil-keys.ts`). A provider the manager holds no delegable
+secret for prints a `check` line and waits for the owner, and so does any
+other request: another repository, a delegate part, a raw key, another host.
+To approve by hand:
 
 ```sh
 discobox secret request ls -o json            # .secretRequests[] with status pending

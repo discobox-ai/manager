@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { archilRefusal, type SecretRequest } from '../src/archil-keys.ts'
+import {
+  PROVIDERS,
+  archilRefusal,
+  parseDelegable,
+  secretFor,
+  type SecretRequest,
+} from '../src/archil-keys.ts'
 import { box } from './helpers.ts'
 
 const req = (over: Partial<SecretRequest> = {}): SecretRequest => ({
@@ -28,27 +34,55 @@ test("a vm worker's Archil key request is approved without the owner (owner, 202
 
 test('anything else still goes to the owner', () => {
   const vm = { ...box({ repo: 'discobox-ai/vm', issue: '295', job: 'deliver' }), id: 'sbx_vm' }
-  const disco = {
-    ...box({ repo: 'discobox-ai/discobox', issue: '2240', job: 'deliver' }),
-    id: 'sbx_vm',
-  }
+  const other = { ...box({ repo: 'discobox-ai/site', issue: '7', job: 'deliver' }), id: 'sbx_vm' }
   const adhoc = { ...box({ repo: 'discobox-ai/vm', job: 'adhoc' }), id: 'sbx_vm' }
-  assert.match(archilRefusal(req(), [disco]) ?? '', /discobox-ai\/discobox/)
+  assert.match(archilRefusal(req(), [other]) ?? '', /discobox-ai\/site/)
   assert.match(archilRefusal(req(), [adhoc]) ?? '', /not a worker/)
   assert.match(archilRefusal(req(), []) ?? '', /gone/)
   assert.match(archilRefusal(req({ status: 'approved' }), [vm]) ?? '', /not pending/)
   assert.match(
-    archilRefusal(req({ name: 'boat', envName: 'BOAT_API_KEY' }), [vm]) ?? '',
-    /not an Archil/,
+    archilRefusal(req({ name: 'archil-raw', envName: 'ARCHIL_API_KEY_RAW' }), [vm]) ?? '',
+    /not a provider key/,
   )
   assert.match(archilRefusal(req({ delegate: { routes: [] } }), [vm]) ?? '', /delegate/)
   assert.match(
     archilRefusal(req({ use: { routes: [{ hosts: ['*.archil.com', 'evil.example'] }] } }), [vm]) ??
       '',
-    /outside Archil/,
+    /outside archil/,
   )
   assert.match(
     archilRefusal(req({ use: { routes: [{ hosts: ['*'] }] } }), [vm]) ?? '',
-    /outside Archil/,
+    /outside archil/,
   )
+})
+
+test('boxd, Daytona and Boat keys too, for discobox and vm workers (owner, 2026-12-11)', () => {
+  const disco = {
+    ...box({ repo: 'discobox-ai/discobox', issue: '2240', job: 'deliver' }),
+    id: 'sbx_vm',
+  }
+  const ask = (envName: string, hosts: string[]) =>
+    req({ name: envName.toLowerCase(), envName, use: { routes: [{ hosts }] } })
+  assert.equal(archilRefusal(req(), [disco]), undefined)
+  assert.equal(archilRefusal(ask('BOXD_API_KEY', ['boxd.sh', '*.boxd.sh']), [disco]), undefined)
+  assert.equal(archilRefusal(ask('DAYTONA_API_KEY', ['api.daytona.com']), [disco]), undefined)
+  assert.equal(archilRefusal(ask('BOAT_API_KEY', ['boat.dev']), [disco]), undefined)
+  assert.match(
+    archilRefusal(ask('BOAT_API_KEY', ['api.daytona.com']), [disco]) ?? '',
+    /outside boat/,
+  )
+})
+
+test('each provider is answered with a delegable secret whose hosts are all its own', () => {
+  const list = [
+    'archil-2 (ARCHIL_API_KEY → *.archil.com) [never expires]',
+    'archil-2 (delegate: give it to the discoboxes you create → *.archil.com) [never expires]',
+    'boxd-test4 (delegate: give it to the discoboxes you create → *.boxd.sh, boxd.sh, app.boxd.sh) [expires]',
+    'github-bot (delegate: give it to the discoboxes you create → api.github.com, github.com) [expires]',
+  ].join('\n')
+  const d = parseDelegable(list)
+  const p = (n: string) => PROVIDERS.find((x) => x.name === n)!
+  assert.equal(secretFor(p('archil'), d), 'archil-2')
+  assert.equal(secretFor(p('boxd'), d), 'boxd-test4')
+  assert.equal(secretFor(p('daytona'), d), undefined)
 })
