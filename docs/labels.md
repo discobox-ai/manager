@@ -50,7 +50,7 @@ heartbeat rule assigns or unassigns anyone.
 What waits on the owner is its label, not an assignment: `status/in-review`
 (review and merge), `status/needs-input` (answer the worker in its box) and
 `status/needs-decision` (the decision the issue states), with a line in
-#factory-notifications. (Until 2026-12-11 the `owner-attention` rule
+#factory. (Until 2026-12-11 the `owner-attention` rule
 assigned the owner to everything carrying one of those; its old
 assignments were left in place.)
 

@@ -33,7 +33,7 @@ to decide, and the factory passes the request on.
    can take the fast track, with the ADR and the code in one PR.
 5. A deliver worker implements it and opens a PR from the bot's fork.
 
-Once a day the factory posts to #factory-notifications how many issues are
+Once a day the factory posts to #factory how many issues are
 waiting for a sponsor.
 
 ## Writing an ADR yourself
@@ -71,10 +71,10 @@ into a bot PR, credits you, and closes your PR once its own is open.
 Mention Norm on Slack, message it directly, or reply in a thread it's in.
 It answers in the channel or thread where you wrote. Notices for the owners,
 such as a PR to review or a question from a worker, go to
-#factory-notifications.
+#factory.
 
 A worker that hits a real choice asks the owner. The full question, with its
-options, is posted to #factory-notifications. The owner or a co-owner can
+options, is posted to #factory. The owner or a co-owner can
 answer in that thread.
 
 The dashboard runs in the manager's own box. To see it on your machine, run

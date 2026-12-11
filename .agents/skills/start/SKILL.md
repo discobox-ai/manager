@@ -254,7 +254,7 @@ From then on, in this session:
 - **The owner asks where things stand:** read GitHub and the boxes
   yourself (their to-do list is the `status/in-review`,
   `status/needs-input` and `status/needs-decision` labels and the
-  #factory-notifications posts, not assignments, owner, 2026-12-11;
+  #factory posts, not assignments, owner, 2026-12-11;
   labels, PR checks, box tags; `needs-input` boxes by
   box, issue and topic), and answer in a few lines; ask the loop only for what isn't
   there.
@@ -295,7 +295,8 @@ From then on, in this session:
   stays here. Notices go to
   the owner's channel (`slack.json`'s `channel`, `notify` with no
   `--channel`), never to the owner directly (owner, 2026-12-09: "in
-  #factory-notifications, not to me directly please"); only an answer to
+  #factory, not to me directly please"; the channel is
+  #factory since 2026-12-11); only an answer to
   someone's message goes where they wrote it. Mention a person as `<@USERID>` (their
   Slack id from `slack.json`), never `@name` in plain text, which pings no
   one and may not be their handle (2026-12-09). Write every notice, answer,

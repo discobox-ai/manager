@@ -107,7 +107,7 @@ export type Action = Base &
     /** For the owner, through manager-chat: printed, never executed. */
     | { kind: 'tellOwner'; subject: string; what: string }
     /**
-     * Post one line to the owner's Slack channel (#factory-notifications),
+     * Post one line to the owner's Slack channel (#factory),
      * once per `once` key: recorded only when it was posted.
      */
     | { kind: 'notify'; text: string; once: string }
