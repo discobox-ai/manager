@@ -1,6 +1,6 @@
 ---
 name: merge-queue
-description: The owner's merge bot for discobox-ai/discobox, vm, site, hooks and review. Holds the owner's own credential and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR the GitHub user ibuildthecloud approved, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
+description: The owner's merge bot for discobox-ai/discobox, vm, site, hooks and review. Holds the owner's own credential and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
 allowed-tools: Bash, Read, Skill, Monitor
 metadata:
   discobox.role: none
@@ -38,7 +38,7 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hoo
 done
 discobox-access request -name github-queue -env-var GH_TOKEN -ttl 720h $args \
   -route 'POST api.github.com/graphql graphql=query' \
-  -justification "The owner's merge bot (2026-11-25): merge a PR in discobox or vm that ibuildthecloud approved once it is green and conflict-free (rebase); label needs-rebase on a conflict; comment when a change since the approval needs a re-approval. No git push, no settings, no workflows." \
+  -justification "The owner's merge bot (2026-11-25): merge a PR the owner, a co-owner or an assignee of its issue approved once it is green and conflict-free (rebase); label needs-rebase on a conflict; comment when a change since the approval needs a re-approval. No git push, no settings, no workflows." \
   -wait -timeout 24h
 ```
 
@@ -83,8 +83,13 @@ discobox-monitor enable command --name merge-bot -o cmd="$B --apply" -o every=15
 An instance named `merge-bot` already enabled at `every=2m`: change it in
 place (`enable --update` with the options above).
 
-What the script does, for every open PR the owner (`ibuildthecloud`) has
-approved:
+What the script does, for every open PR a person who may approve it has
+approved (owner, 2026-12-11: "you can merge a PR once a person assigned to
+the issue has approved (or the owner or a co-owner has approved)"): the
+owner (`ibuildthecloud`), a co-owner (`COOWNERS` in the script, kept equal
+to `manager.yaml` `coOwners` by a test), or an assignee of an issue the PR
+closes. The newest approving-or-changes-requested review among them
+decides:
 
 | State | Action |
 |---|---|

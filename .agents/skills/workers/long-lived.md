@@ -47,6 +47,11 @@ The owner takes responsibility for what it merges. `manager.yaml`
 
 - **It asks the owner for their own credential**, narrowed to merge, label,
   comment and read in its repositories (its skill's §1).
+- **It merges only test-only PRs** (owner, 2026-12-11: "you can merge a
+  PR once a person assigned to the issue has approved (or the owner or a
+  co-owner has approved)" and "Test-only is the only exception"). Every
+  other bot PR it still gates and comments on ("gated: waiting for a
+  person's approval"), and the merge bot merges it after that approval.
 - **It watches its repositories itself** (owner, 2026-11-14): you don't
   send it PRs. In discobox and vm it considers only a PR with a Process
   check for its head (from the pr-check boxes), by `autoMerge.author`, whose
@@ -78,7 +83,9 @@ merge queue and auto-merge are not used.
 
 - **It asks the owner for their own credential**, API only; no git push.
 - **It runs one script** (`worker-skills/merge-queue/merge-bot`) whenever
-  a watched PR changes, and every 15 minutes as a fallback. A PR the owner approved that is green, out of draft and
+  a watched PR changes, and every 15 minutes as a fallback. A PR approved
+  by the owner, a co-owner or an assignee of the issue it closes (owner,
+  2026-12-11) that is green, out of draft and
   conflict-free is merged (rebase). A conflict is labelled `needs-rebase`. A
   head whose patch differs from the approved commit's gets one
   "re-approve" comment. Changing the policy means changing that script.

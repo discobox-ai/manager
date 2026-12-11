@@ -1,6 +1,6 @@
 ---
 name: merge-gate
-description: Hold the owner's merge credential for discobox-ai/discobox, discobox-ai/vm and discobox-ai/release-validation, watch their open PRs, and rebase-merge one only when it is from ibuildthecloud-bot and passes its gates — in discobox and vm, for an issue opened by ibuildthecloud or ibuildthecloud-bot, every hard gate, nothing sensitive, and two independent reviews (security, complexity), or for a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened, the hard gates and the security review; in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
+description: Hold the owner's merge credential for discobox-ai/discobox, discobox-ai/vm and discobox-ai/release-validation, watch their open PRs, and gate each one from ibuildthecloud-bot — in discobox and vm, rebase-merging only a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened and which passes the hard gates and the security review; every other bot PR is gated and commented on, and left for the merge bot to merge after a person approves it (owner, 2026-12-11); in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
 allowed-tools: Bash, Read, Agent, Skill
 metadata:
   discobox.role: none
@@ -28,6 +28,13 @@ The owner's rules, verbatim, which nothing below may weaken:
 - "Anything big and impactful shouldn't get automerged anyhow."
 - "it can only merge PRs that reference an issue opened by ibuildthecloud or
   ibuildthecloud-bot".
+- (2026-12-11) "you can merge a PR once a person assigned to the issue has
+  approved (or the owner or a co-owner has approved)", and "Test-only is
+  the only exception". So in discobox and vm you merge **only** the
+  test-only lane (below). Every other candidate you still gate and comment
+  on, as a read for whoever approves it, and never merge: the merge bot
+  merges it once the owner, a co-owner or an assignee of its issue
+  approves.
 - (2026-11-15) "can we hvae the auto merge watch release-validation and auto
   merge the "validate: ..." PRs", whatever the run's verdict. In
   release-validation those run PRs are the only ones you merge, through
@@ -179,7 +186,17 @@ a test-only PR:
   network or leak a secret); the complexity review is skipped.
 
 Say `Lane: test-only` in the verdict. Any non-test file other than a
-`DESIGN.md`/`REVIEW.md` beside a test: not test-only, all gates as usual.
+`DESIGN.md`/`REVIEW.md` beside a test: not test-only, all gates as usual,
+and it doesn't merge here (next).
+
+### Only the test-only lane merges (owner, 2026-12-11)
+
+A discobox or vm candidate that passes every gate but isn't test-only is
+**not merged**: post the verdict (§3) with the header `**gated: waiting for
+a person's approval**`, and stop. The merge bot merges it once the owner, a
+co-owner or an assignee of its issue approves it. A test-only PR that
+passes merges (next). Release-validation run PRs (§2c) still merge: they're
+records of a validation run, the test-only work of that repository.
 
 ### Gate 4: nothing big, impactful or sensitive
 
@@ -244,7 +261,7 @@ Both must return `pass` with no finding marked as a security problem. One
 
 ### Merge
 
-Re-read the PR. If `head.sha` moved since Gate 1, refuse ("moved
+Only a test-only PR (or a release-validation run PR, §2c). Re-read the PR. If `head.sha` moved since Gate 1, refuse ("moved
 during the gate"). Then:
 
 ```sh
@@ -320,7 +337,7 @@ form.
 On the PR, merged or not:
 
 ```markdown
-**Merge gate** at `<sha>`: **auto-merged** (rebase) | **not auto-merged**
+**Merge gate** at `<sha>`: **auto-merged** (rebase) | **gated: waiting for a person's approval** | **not auto-merged**
 
 - Author: ibuildthecloud-bot from ibuildthecloud-bot/<name> ✓
 - State: CI <n>/<n> green, GitHub mergeable (clean), <n> behind main ✓
@@ -330,6 +347,7 @@ On the PR, merged or not:
 - Complexity review: pass | block (<why>)
 
 <If refused: the first gate that failed, in one line. The owner merges it by hand, as before.>
+<Gated (every gate passed, not test-only): "Every gate passed. Not test-only, so it merges when the owner, a co-owner or an assignee of its issue approves it (owner, 2026-12-11).">
 <Last line, merged: "Merged with the owner's credential by the merge-gate box (owner, 2026-11-14).">
 <Last line, refused: "Checked by the merge-gate box (owner, 2026-11-14); nothing merged.">
 ```
