@@ -23,9 +23,15 @@ export type Outcome = {
   errors: string[]
 }
 
+/**
+ * Rules taken out, still accepted by --only so a monitor naming one keeps
+ * running: owner-attention (owner, 2026-12-11: assign no one unless asked).
+ */
+const RETIRED = ['owner-attention']
+
 export function selectRules(only: string[] | undefined): readonly Rule[] {
   if (!only || only.length === 0) return RULES
-  const unknown = only.filter((n) => !RULES.some((r) => r.name === n))
+  const unknown = only.filter((n) => !RULES.some((r) => r.name === n) && !RETIRED.includes(n))
   if (unknown.length > 0) {
     throw new Error(
       `unknown rule ${unknown.join(', ')}: one of ${RULES.map((r) => r.name).join(', ')}`,

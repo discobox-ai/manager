@@ -44,7 +44,7 @@ function run(w: World): Action[] {
       const held = heldBy(b)
       const name = ref(repo.name, pr.number)
       if (held) {
-        // needs-input waits on the owner, who owner-attention already tells;
+        // needs-input waits on the owner, who the needs-input rule already tells;
         // re-flagging it kept `factory alive` firing until they answered
         // (2026-12-08, PR #2179). Only a stale `blocked` is the loop's to read.
         if (held === 'needs-input') continue

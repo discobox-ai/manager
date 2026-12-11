@@ -252,8 +252,10 @@ From then on, in this session:
   recommendation (owner, 2026-11-22). The owner answers in the box. Your own
   questions you ask in full.
 - **The owner asks where things stand:** read GitHub and the boxes
-  yourself (what's assigned to them first: `state:open assignee:<owner>`
-  is their to-do list; labels, PR checks, box tags; `needs-input` boxes by
+  yourself (their to-do list is the `status/in-review`,
+  `status/needs-input` and `status/needs-decision` labels and the
+  #factory-notifications posts, not assignments, owner, 2026-12-11;
+  labels, PR checks, box tags; `needs-input` boxes by
   box, issue and topic), and answer in a few lines; ask the loop only for what isn't
   there.
 - **The owner has a new move** (the loop tells you, or you see it): tell

@@ -68,6 +68,9 @@ const USAGE = `usage: factory <command> [--apply]
       nothing 01:00-16:00 UTC (workers, long-lived.md).
   norm snapshot [--since ISO]
       print the snapshot Markdown (default: the last hour). Read-only.
+  assign <owner/repo#N> <login> [--apply]
+      assign someone to an issue or PR, only when an owner or co-owner asks
+      (docs/labels.md, Assigned only when asked).
   labels [--apply] (--all | <repo>...)
       create or update the label set (docs/labels.md) as the owner.
   queue add|list|done|drop ...
@@ -399,6 +402,19 @@ async function main(argv: string[]): Promise<number> {
         print,
         printErr,
       })
+    }
+    case 'assign': {
+      // Only when an owner or co-owner asks (owner, 2026-12-11: "You should
+      // not assign anyone to an issue unless you are asked to").
+      const m = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(positionals[1] ?? '')
+      const who = positionals[2]
+      if (!m || !who) {
+        printErr('usage: factory assign <owner/repo#N> <login> [--apply]')
+        return 2
+      }
+      print(`assign ${who} to ${m[1]}#${m[2]}`)
+      if (values.apply) await new FetchGitHub(await token()).addAssignee(m[1]!, Number(m[2]), who)
+      return 0
     }
     case 'labels': {
       const repos = labelRepos(config, positionals.slice(1), values.all)

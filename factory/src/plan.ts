@@ -73,9 +73,8 @@ export type Action = Base &
      */
     | { kind: 'refreshSkills'; box: BoxRef; behind: number; line?: string }
     /**
-     * Assign the owner to an issue or open PR, or take them off: assigned
-     * means "needs the owner" (docs/labels.md, Assigned to the owner).
-     * Only ever the owner's login, which the executor reads from here.
+     * Assign someone to an issue or open PR, or take them off. No rule may
+     * (docs/labels.md, Assigned only when asked): the plan refuses it.
      */
     | { kind: 'assign'; target: LabelTarget; login: string; on: boolean }
     /** Give an open PR its issue's milestone (github skill, A PR carries its issue's milestone). */
@@ -245,12 +244,17 @@ export function enforceGates(
       no('a long-lived box is never retired (workers, long-lived.md)')
       continue
     }
-    if (a.kind === 'assign' && a.login !== ctx.config.owner) {
-      no('the manager assigns only the owner (docs/labels.md, Assigned to the owner)')
+    // No rule assigns anyone (owner, 2026-12-11: "You should not assign
+    // anyone to an issue unless you are asked to"): only `factory assign`,
+    // when an owner or co-owner asks, which doesn't go through a plan.
+    if (a.kind === 'assign') {
+      no(
+        'the manager assigns no one unless an owner or co-owner asks (docs/labels.md, Assigned only when asked): scripts/factory assign',
+      )
       continue
     }
     if (
-      (a.kind === 'label' || a.kind === 'setMilestone' || a.kind === 'assign') &&
+      (a.kind === 'label' || a.kind === 'setMilestone') &&
       a.target.type === 'pr' &&
       a.target.state !== 'OPEN'
     ) {

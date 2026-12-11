@@ -52,12 +52,12 @@ discobox-monitor enable discobox-box --name workers -o created-by=me
 discobox-monitor enable command --name disk -o cmd='df -BG --output=avail / | tail -1' -o every=5m
 ```
 
-A `pr-labels` command monitor also keeps `status/in-review`, and the
-owner's assignments, every 5 minutes between heartbeats:
+A `pr-labels` command monitor also keeps `status/in-review` every 5
+minutes between heartbeats:
 
 ```sh
 discobox-monitor enable command --name pr-labels --update \
-  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-attention,owner-answer,liveness,ci-approval' -o every=5m
+  -o cmd='cd /workspace/manager && scripts/factory heartbeat --apply --only pr-in-review,owner-answer,liveness,ci-approval' -o every=5m
 ```
 
 A `heartbeat` command monitor runs the full heartbeat every 15 minutes,
@@ -161,9 +161,8 @@ something changed.
    - `pr-in-review`: keeps `status/in-review` on every open PR.
    - `pr-milestone`: gives each of our PRs its issue's milestone.
    - `needs-input`: labels the issue of a box tagged `needs-input`.
-   - `owner-attention` (owner, 2026-11-30): assigns the owner to every
-     issue and PR waiting on them (in review, needs input, needs a
-     decision), and takes them off the rest.
+   - No rule assigns anyone (owner, 2026-12-11; `docs/labels.md`,
+     Assigned only when asked): `owner-attention` is gone.
    - `waiting-external` (owner, 2026-11-24): takes the label off when the
      outside party answers, and closes the issue after 30 days with none.
 

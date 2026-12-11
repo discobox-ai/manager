@@ -29,7 +29,7 @@ export const GATES = {
   longLived: 'workers, long-lived.md (start §3c)',
   skills: 'workers, long-lived.md, Keeping skills current',
   prMilestone: "github, A PR carries its issue's milestone",
-  ownerAttention: 'docs/labels.md, Assigned to the owner',
+  assign: 'docs/labels.md, Assigned only when asked',
   ownerAnswer: 'docs/labels.md, The owner answers by commenting',
   ciApproval: 'github, Community PRs, No CI approval',
 } as const

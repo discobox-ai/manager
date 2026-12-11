@@ -83,9 +83,10 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
   Either of the last two needs a comment in the same step saying what it
   waits on, with a link (`docs/labels.md`).
 
-  The owner is assigned to exactly what waits on them (`docs/labels.md`,
-  Assigned to the owner): the heartbeat's `owner-attention` rule follows
-  these labels. Never assign or unassign by hand.
+  Never assign or unassign anyone unless an owner or co-owner asks (owner,
+  2026-12-11; `docs/labels.md`, Assigned only when asked): then
+  `scripts/factory assign <owner/repo#N> <login>`. What waits on the owner
+  is its label, not an assignment.
   Swap the label whenever that changes (a new push to an `in-review` PR goes
   back to `in-progress` until its checks and process comment are fresh again).
   `gh api -X POST repos/<repo>/issues/<PR>/labels -f 'labels[]=status/…'` and

@@ -37,23 +37,22 @@ the reason changes, comment again; when it clears, swap the label and say so.
 An issue or PR that waits on another one also links it in its body where the
 template has room (`Depends on #N`).
 
-## Assigned to the owner
+## Assigned only when asked
 
-**Assigned means the owner has something to do** (owner, 2026-11-30:
-"things assigned to me are things I need to look at ... anything that
-needs input or review should be assigned to me. So both issues and PRs").
-`state:open assignee:ibuildthecloud` is their to-do list. The heartbeat's
-`owner-attention` rule keeps it: an open issue or PR is assigned to the
-owner exactly while it carries one of
+**The manager assigns no one unless an owner or co-owner asks** (owner,
+2026-12-11: "You should not assign anyone to an issue unless you are asked
+to. For example, an owner or co-owner could ask you to assign a specific
+issue to someone."). Assignment means ownership: the assignee sponsors the
+work by putting `status/ready` on it (Sponsors, below). When an owner or
+co-owner asks, `scripts/factory assign <owner/repo#N> <login>` does it; no
+heartbeat rule assigns or unassigns anyone.
 
-- `status/in-review`: review and merge (a fast-track PR's ADR and code
-  together);
-- `status/needs-input`: answer the worker in its box;
-- `status/needs-decision`: the decision the issue states,
-
-and the owner comes off when none applies. Nobody else is assigned or
-unassigned. Anything needing the owner gets one of those labels, so it
-shows up there; never assign the owner by hand for anything else.
+What waits on the owner is its label, not an assignment: `status/in-review`
+(review and merge), `status/needs-input` (answer the worker in its box) and
+`status/needs-decision` (the decision the issue states), with a line in
+#factory-notifications. (Until 2026-12-11 the `owner-attention` rule
+assigned the owner to everything carrying one of those; its old
+assignments were left in place.)
 
 **The owner answers by commenting** (owner, 2026-12-01: "how else would I
 answer something that needs decision or input? I'm just going to add a
