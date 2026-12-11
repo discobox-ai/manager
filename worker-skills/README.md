@@ -48,5 +48,7 @@ and skills (`verify-recipes`; `discobox-review` is in every box).
 | Prototype | `prototype` | The owner has seen the idea working (or not), with `~/prototype.md` listing what was decided and every shortcut; then submitted or dropped |
 | Submit | `submit` | An ad-hoc or prototype box's work is an issue with a submit comment, then carried on as `deliver-issue`, parked on a pushed branch, or kept as design only |
 
-`worker`, `commit`, `open-pr` and `verify` are the building blocks those jobs
-use.
+`worker`, `commit`, `open-pr`, `verify` and `technical-writing-guidelines`
+are the building blocks those jobs use. Every job writes by
+`technical-writing-guidelines` (co-owner, 2026-12-11: "Add it."), as the
+`worker` skill says.

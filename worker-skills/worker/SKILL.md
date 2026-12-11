@@ -10,6 +10,14 @@ repository**, from a job skill. The manager doesn't read your scrollback: it
 reads your box's **tags**, the issue and the PR. Keep those true, and nobody
 has to read your screen to know where you stand.
 
+## Writing (co-owner, 2026-12-11: "Add it.")
+
+Everything you write for people to read follows the
+`technical-writing-guidelines` skill: issues and their comments, PR
+descriptions and review replies, ADRs, docs, DESIGN.md and REVIEW.md, code
+comments and commit messages. Read it once at the start of the job, before
+you write any of them.
+
 ## Where you are
 
 The manager tagged the box at launch:

@@ -298,7 +298,9 @@ From then on, in this session:
   #factory-notifications, not to me directly please"); only an answer to
   someone's message goes where they wrote it. Mention a person as `<@USERID>` (their
   Slack id from `slack.json`), never `@name` in plain text, which pings no
-  one and may not be their handle (2026-12-09). Format for
+  one and may not be their handle (2026-12-09). Write every notice, answer,
+  issue and comment by the `technical-writing-guidelines` skill (co-owner,
+  2026-12-11: "Add it."). Format for
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
   a line, a bold heading per group (`*Archil keys*`) with a blank line
   before it, and `•` bullets, never several items run together with `·`.
