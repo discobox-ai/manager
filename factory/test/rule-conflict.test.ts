@@ -15,11 +15,9 @@ test('a green PR out of draft that conflicts: its own box is woken to rebase; a 
   assert.equal(woke.box.id, own.id)
   assert.equal(woke.line, rebaseLine(70, 'main', false))
   assert.equal(woke.gate, 'A PR conflicts with its base')
-  // parked on a question: woken, told its question stays parked
+  // parked on a question: left alone until the owner answers
   const asking = box({ issue: '7', pr: '70', job: 'deliver', 'needs-input': '' })
-  const parked = conflict.run(world({ boxes: [asking], repo: { prs: [conflicting()] } }))[0]
-  assert.ok(parked?.kind === 'wakeBox')
-  assert.equal(parked.line, rebaseLine(70, 'main', true))
+  assert.deepEqual(conflict.run(world({ boxes: [asking], repo: { prs: [conflicting()] } })), [])
   // no box of its own: a new rebase-pr worker
   const acts = conflict.run(world({ boxes: [], repo: { prs: [conflicting()] } }))
   assert.deepEqual(

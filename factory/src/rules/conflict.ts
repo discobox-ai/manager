@@ -4,7 +4,7 @@
 // the PR, when it's still there (owner, 2026-12-11: "ask the box that
 // created the PR if it exists ... as opposed to spinning up a new box just
 // for rebase"; this reverses 2026-12-05's fresh rebase-pr worker). A box
-// parked on a question is woken too, told its question stays parked. Only a
+// parked on a question is left until the owner answers. Only a
 // PR with no live box of its own gets a new rebase-pr worker.
 //
 // gates.md rows:
@@ -70,6 +70,11 @@ function run(w: World): Action[] {
         continue
       }
       if (!mayWake(w, b)) continue
+      // Parked on a question: its dialog holds the input, so nothing can be
+      // typed, and starting it only had the pause rule stop it again every
+      // heartbeat (2026-12-11, #2052, #2158, vm#303). It rebases after the
+      // owner answers.
+      if (heldBy(b) === 'needs-input') continue
       if (!wakeable(b)) {
         if (b.state === 'running' && b.agent === 'working') continue
         out.push({
@@ -86,7 +91,7 @@ function run(w: World): Action[] {
         kind: 'wakeBox',
         rule: RULE,
         box: boxRef(b),
-        line: rebaseLine(pr.number, pr.baseRef, heldBy(b) === 'needs-input'),
+        line: rebaseLine(pr.number, pr.baseRef, false),
         once: key,
         why: `${name} is green and conflicts with ${pr.baseRef}`,
         gate,

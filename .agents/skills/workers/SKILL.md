@@ -573,7 +573,8 @@ rebase reruns CI, and the next merge makes most of them conflict again.
   for rebase"; this replaces 2026-12-05's fresh worker). The heartbeat's
   `conflict` rule wakes the box that made the PR with `PR #<P> conflicts
   with <base>; rebase it`, at once, even with every slot full. A box parked
-  on a question is woken too and told its question stays parked. Only a PR
+  on a question is left until the owner answers: its dialog holds the input
+  (2026-12-11). Only a PR
   with no live box of its own (retired, archived, or down on the closed
   Default pool) gets a new `rebase-pr` worker: `scripts/factory launch
   rebase-pr --repo <repo> --issue <N> -p 'Rebase PR #<P> in <repo> onto
