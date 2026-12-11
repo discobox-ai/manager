@@ -38,8 +38,15 @@ export const isFastTrack = (pr: OpenPr): boolean =>
 export function isAdrPr(pr: OpenPr): boolean {
   if (isFastTrack(pr)) return false
   if (pr.closes.some((i) => i.labels.includes('type/adr'))) return true
+  // Its files: ADRs, plus any DESIGN.md or REVIEW.md the decision touches
+  // (2026-12-11: vm#321, an ADR that also noted itself in a REVIEW.md, was
+  // flagged for a Process check pr-check rightly never posts).
+  const adr = (f: string) => /(^|\/)adr\//.test(f)
   return (
-    pr.changedFiles > 0 && pr.changedFiles <= 30 && pr.files.every((f) => /(^|\/)adr\//.test(f))
+    pr.changedFiles > 0 &&
+    pr.changedFiles <= 30 &&
+    pr.files.some(adr) &&
+    pr.files.every((f) => adr(f) || /(^|\/)(DESIGN|REVIEW)\.md$/.test(f))
   )
 }
 

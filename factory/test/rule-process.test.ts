@@ -262,6 +262,17 @@ test("an ADR PR by its issue's type/adr label needs no Process check, whatever f
   assert.equal(processUnchecked.run(world({ repo: { prs: [fast] } }))[0]?.kind, 'flag')
 })
 
+test('an ADR PR that also notes itself in a REVIEW.md needs no Process check (2026-12-11, vm#321)', () => {
+  const p = pr({
+    headCommittedAt: '2026-11-29T09:00:00Z',
+    files: ['docs/adr/0002-y.md', 'docs/adr/README.md', 'pkg/machine/docker/REVIEW.md'],
+    changedFiles: 3,
+  })
+  assert.deepEqual(processUnchecked.run(world({ repo: { prs: [p] } })), [])
+  const code = { ...p, files: [...p.files, 'pkg/machine/docker/url.go'], changedFiles: 4 }
+  assert.equal(processUnchecked.run(world({ repo: { prs: [code] } }))[0]?.kind, 'flag')
+})
+
 test('score-low: a Merge score below 90 at the head wakes the worker once; 90+, an old head, or an answer: nothing (owner, 2026-12-09)', () => {
   const scored = (n: number, sha = HEAD) => ({
     author: BOT,
