@@ -1,10 +1,11 @@
 // conflict: a PR of ours at review (green, out of draft) that conflicts with
 // its base is rebased at once, whatever its rank, even with every slot full
-// (owner, 2026-11-05: the owner merges in any order). By a new rebase-pr
-// worker, not by waking the PR's old box (owner, 2026-12-05): a rebase is a
-// short job a fresh box does cheaply, on the current harness, without the
-// old box's context. A live rebase worker for the PR is woken instead, or
-// left alone while it works.
+// (owner, 2026-11-05: the owner merges in any order). By the box that made
+// the PR, when it's still there (owner, 2026-12-11: "ask the box that
+// created the PR if it exists ... as opposed to spinning up a new box just
+// for rebase"; this reverses 2026-12-05's fresh rebase-pr worker). A box
+// parked on a question is woken too, told its question stays parked. Only a
+// PR with no live box of its own gets a new rebase-pr worker.
 //
 // gates.md rows:
 //   "A PR conflicts with its base": wakes its worker to rebase.
@@ -19,7 +20,7 @@ import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import type { OpenPr } from '../github.ts'
-import { isBot, isLive, mayWake, wakeable, closedHere } from '../world.ts'
+import { closedHere, heldBy, isBot, isLive, mayWake, prWorker, wakeable } from '../world.ts'
 import { approvers, isAdrPr } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 import { owners } from '../config.ts'
@@ -52,16 +53,17 @@ function run(w: World): Action[] {
       if (w.wakes.has(key)) continue
       const name = ref(repo.name, pr.number)
       const gate = GATES.conflict
-      // A rebase box that is down on a closed Default pool counts as none:
-      // a new rebase-pr worker launches on the overflow pool instead.
-      const found = rebaseBox(w, repo.name, pr)
+      // The PR's own box (its deliver worker, or a rebase box if that's all
+      // it has). One down on a closed Default pool counts as none: a new
+      // rebase-pr worker launches on the overflow pool instead.
+      const found = prWorker(w, pr) ?? rebaseBox(w, repo.name, pr)
       const b = found && !closedHere(w, found) ? found : undefined
       if (!b) {
         out.push({
           kind: 'flag',
           rule: RULE,
           subject: name,
-          what: `conflicts with ${pr.baseRef}: launch a new rebase-pr worker for it (don't wake its old box)`,
+          what: `conflicts with ${pr.baseRef}, and no box of its own is left: launch a new rebase-pr worker for it`,
           why: 'a green PR with a conflict',
           gate,
         })
@@ -74,7 +76,7 @@ function run(w: World): Action[] {
           kind: 'flag',
           rule: RULE,
           subject: `discobox:///${b.id}`,
-          what: `${name} conflicts but its rebase worker can't be typed into (${b.display || b.state}, agent ${b.agent})`,
+          what: `${name} conflicts but its box can't be typed into (${b.display || b.state}, agent ${b.agent})`,
           why: 'a green PR with a conflict',
           gate,
         })
@@ -84,7 +86,7 @@ function run(w: World): Action[] {
         kind: 'wakeBox',
         rule: RULE,
         box: boxRef(b),
-        line: rebaseLine(pr.number, pr.baseRef, false),
+        line: rebaseLine(pr.number, pr.baseRef, heldBy(b) === 'needs-input'),
         once: key,
         why: `${name} is green and conflicts with ${pr.baseRef}`,
         gate,

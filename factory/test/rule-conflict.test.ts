@@ -8,15 +8,25 @@ import { OWNER, box, config, issue, pr, world } from './helpers.ts'
 const conflicting = (o: Parameters<typeof pr>[0] = {}) =>
   pr({ number: 70, mergeable: 'CONFLICTING', ...o })
 
-test('a green PR out of draft that conflicts: launch a new rebase worker, never wake its old box (owner, 2026-12-05)', () => {
-  const old = box({ issue: '7', pr: '70', job: 'deliver', ready: '' })
-  const acts = conflict.run(world({ boxes: [old], repo: { prs: [conflicting()] } }))
+test('a green PR out of draft that conflicts: its own box is woken to rebase; a new rebase worker only when none is left (owner, 2026-12-11)', () => {
+  const own = box({ issue: '7', pr: '70', job: 'deliver', ready: '' })
+  const woke = conflict.run(world({ boxes: [own], repo: { prs: [conflicting()] } }))[0]
+  assert.ok(woke?.kind === 'wakeBox')
+  assert.equal(woke.box.id, own.id)
+  assert.equal(woke.line, rebaseLine(70, 'main', false))
+  assert.equal(woke.gate, 'A PR conflicts with its base')
+  // parked on a question: woken, told its question stays parked
+  const asking = box({ issue: '7', pr: '70', job: 'deliver', 'needs-input': '' })
+  const parked = conflict.run(world({ boxes: [asking], repo: { prs: [conflicting()] } }))[0]
+  assert.ok(parked?.kind === 'wakeBox')
+  assert.equal(parked.line, rebaseLine(70, 'main', true))
+  // no box of its own: a new rebase-pr worker
+  const acts = conflict.run(world({ boxes: [], repo: { prs: [conflicting()] } }))
   assert.deepEqual(
     acts.map((a) => a.kind),
     ['flag'],
   )
   assert.match(acts[0]?.kind === 'flag' ? acts[0].what : '', /launch a new rebase-pr worker/)
-  assert.equal(acts[0]?.gate, 'A PR conflicts with its base')
 })
 
 test('a rebase worker on the PR is woken to rebase, and left alone while it works', () => {
@@ -40,7 +50,7 @@ test('an ADR PR is not rebased until the owner approves it (owner, 2026-11-20)',
   const adr = conflicting({ files: ['docs/adr/0011-z.md'], changedFiles: 1 })
   assert.deepEqual(conflict.run(world({ boxes: [b], repo: { prs: [adr] } })), [])
   const approved = { ...adr, reviews: { [OWNER]: 'APPROVED' } }
-  assert.equal(conflict.run(world({ boxes: [b], repo: { prs: [approved] } }))[0]?.kind, 'flag')
+  assert.equal(conflict.run(world({ boxes: [b], repo: { prs: [approved] } }))[0]?.kind, 'wakeBox')
 })
 
 test("an ADR PR rebases once its sponsor, the Part-of issue's assignee, approves it (owner, 2026-12-11)", () => {
@@ -50,7 +60,7 @@ test("an ADR PR rebases once its sponsor, the Part-of issue's assignee, approves
   const run = (reviews: Record<string, string>) =>
     conflict.run(world({ boxes: [b], repo: { prs: [{ ...adr, reviews }], issues: [sponsored] } }))
   assert.deepEqual(run({ someone: 'APPROVED' }), [])
-  assert.equal(run({ 'a-sponsor': 'APPROVED' })[0]?.kind, 'flag')
+  assert.equal(run({ 'a-sponsor': 'APPROVED' })[0]?.kind, 'wakeBox')
 })
 
 test('not: a draft, not green yet, paused, someone else’s PR, no conflict', () => {
