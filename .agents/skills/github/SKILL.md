@@ -52,8 +52,9 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
 - **An issue a worker filed** (`worker` skill; owner, 2026-11-04): a worker
   files what it finds in its own repository directly, and comments `Filed #M`
   on its issue. It arrives as a new issue: triage it (`triage-intake`). One
-  titled `Flaky: ` is a flake: label it `type/flake`, `priority/high`,
-  `status/ready`, no triage, as for a flake you saw in CI (`docs/gates.md`).
+  titled `Flaky: ` is triaged like any other (owner, 2026-12-11: no flake
+  exception); its fix starts without a sponsor only if triage finds it
+  test-only (`docs/labels.md`, Sponsors).
 - **A worker's "Issue to file" comment** (`worker` skill): for another
   repository than its own, a worker posts the issue as a comment headed
   `**Issue to file** in <repo>` on its own issue or PR. File it as written

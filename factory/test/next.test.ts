@@ -133,11 +133,11 @@ test('triage: the untriaged backlog (before 2026-11-04) waits behind every ready
   assert.deepEqual(order([queue(issues)]), ['ready app#2', 'triage app#1'])
 })
 
-test('triage: not in a repository that is not migrated, and never a `Flaky: ` issue', () => {
+test('triage: not in a repository that is not migrated; a `Flaky: ` report is triaged like any other (owner, 2026-12-11)', () => {
   const partial = queue([qi([])], TOOLS, ['status/ready'])
   assert.deepEqual(order([partial]), [])
   assert.ok(missingLabels(partial).includes('type/flake'))
-  assert.deepEqual(order([queue([qi([], { title: 'Flaky: TestX' })])]), [])
+  assert.equal(order([queue([qi([], { title: 'Flaky: TestX' })])]).length, 1)
 })
 
 test('other statuses are never picked', () => {

@@ -5,6 +5,7 @@
 // .agents/skills/triage-intake). The heartbeat's triage-verdict rule and
 // `factory triage apply` both use it.
 import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS } from './labels.ts'
+import { TEST_ONLY } from './sponsor.ts'
 
 export type TriageAction =
   | 'owner'
@@ -13,6 +14,7 @@ export type TriageAction =
   | 'adr'
   | 'blocked'
   | 'deliver'
+  | 'test-only'
   | 'review'
 
 /** A comment with a body: the GitHub shapes the verdict is read from. */
@@ -54,6 +56,9 @@ export function triageAction(next: string): TriageAction {
   if (starts('needs ') && has('from the reporter', 'from the author', 'from @')) return 'reporter'
   if (starts('needs a windows', 'needs a mac')) return 'platform'
   if (starts('ready to deliver, needs a design', 'needs an adr', 'needs a design')) return 'adr'
+  // The fix changes only test code: the one kind of work that needs no
+  // sponsor (owner, 2026-12-11; src/sponsor.ts).
+  if (starts('ready to deliver, test only', 'ready to deliver, test-only')) return 'test-only'
   if (
     (starts('ready to deliver (') && has('after')) ||
     (starts('ready to deliver') && has('after #'))
@@ -75,12 +80,15 @@ export const STATUS_FOR: Record<TriageAction, string | undefined> = {
   // never status/needs-input (that is the owner, in a box).
   reporter: 'status/waiting-external',
   platform: 'status/blocked',
-  // gates.md, Triage verdict: ready whatever its priority; "a non-obvious
-  // design still gets an ADR first, when a worker picks it up" (launch next
-  // routes it to propose-adr or the fast track).
-  adr: 'status/ready',
+  // Triage ends at status/triaged: a person sponsors the work by assigning
+  // and readying it (owner, 2026-12-11). A design question still gets an
+  // ADR first when it's picked up (launch next routes it to propose-adr or
+  // the fast track).
+  adr: 'status/triaged',
   blocked: 'status/blocked',
-  deliver: 'status/ready',
+  deliver: 'status/triaged',
+  // Test-only work is the one exception: ready, and labelled test-only.
+  'test-only': 'status/ready',
   review: undefined,
 }
 
@@ -145,8 +153,13 @@ export function verdictChange(opts: {
   }
   const design = v.action === 'adr' || want.includes('type/adr')
   if (design && opts.fastTrack.includes(opts.issueAuthor)) want.push('adr-fast-track')
-  const status = STATUS_FOR[v.action]
+  let status = STATUS_FOR[v.action]
+  // A re-triage never takes back a ready someone already put on: it stays
+  // ready (its sponsor, if any, still counts).
+  if (status === 'status/triaged' && opts.issueLabels.includes('status/ready'))
+    status = 'status/ready'
   if (status) want.push(status)
+  if (v.action === 'test-only') want.push(TEST_ONLY)
   const unknown = opts.repoLabels ? want.filter((l) => !opts.repoLabels!.includes(l)) : []
   want = want.filter((l) => !unknown.includes(l))
   const has = opts.issueLabels

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { describe } from '../src/plan.ts'
 import { staleInProgress } from '../src/rules/stale-in-progress.ts'
-import { box, issue, pr, world } from './helpers.ts'
+import { SPONSORED, box, issue, pr, world } from './helpers.ts'
 
 const lines = (w: ReturnType<typeof world>) => staleInProgress.run(w).map((a) => describe(a))
 
@@ -41,7 +41,9 @@ test('a live box holds it: nothing', () => {
 
 test('untriaged and ready-idle', () => {
   const w = world({
-    repo: { issues: [issue({ number: 1 }), issue({ number: 2, labels: ['status/ready'] })] },
+    repo: {
+      issues: [issue({ number: 1 }), issue({ number: 2, labels: ['status/ready'], ...SPONSORED })],
+    },
   })
   const l = lines(w)
   assert.equal(l.length, 2)
@@ -73,8 +75,8 @@ test('a tracking issue, ready or untriaged, is no "no box" line: no worker is st
     repo: {
       issues: [
         issue({ number: 80, labels: ['tracking'] }),
-        issue({ number: 81, labels: ['tracking', 'status/ready'] }),
-        issue({ number: 82, labels: ['status/ready'] }),
+        issue({ number: 81, labels: ['tracking', 'status/ready'], ...SPONSORED }),
+        issue({ number: 82, labels: ['status/ready'], ...SPONSORED }),
       ],
     },
   })

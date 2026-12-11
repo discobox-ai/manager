@@ -271,7 +271,9 @@ in review, and the owner merges.
    Done when, the PR's description as the design, and what its author
    tested. One issue per independent change. Give it the milestone the
    owner says, else the release the regression is in (say so), with
-   `status/ready`. Leave the PR's design alone: an ADR in it the owner wrote
+   `status/triaged`: the takeover starts once a person sponsors it (an
+   assignee puts `status/ready` on; owner, 2026-12-11), so give the owner
+   the issue. Leave the PR's design alone: an ADR in it the owner wrote
    is their decision.
 2. **Comment on the old PR**: `Taken over by the manager: tracked as #<issue>;
    a bot PR will supersede this one.` Set its milestone to the issue's. On
@@ -722,7 +724,7 @@ stands. It acts on none of them; act on each, within `workers.max` and
 |---|---|---|
 | `in progress with … no box` | `status/in-progress`, no live box | relaunch its job, or put it back to `status/ready` and say why on the issue |
 | `asleep mid-job` | a worker box stopped or suspended mid-job: no open PR, not tagged `ready`, `blocked` or `needs-input` | start it and wake it on where it was |
-| `ready, no box` | `status/ready`, no live box | `scripts/factory launch next --apply` starts the next one (tracking issues with owner steps aren't box jobs: leave them) |
+| `ready, no box` | `status/ready`, a sponsor (`docs/labels.md`, Sponsors), no live box | `scripts/factory launch next --apply` starts the next one (tracking issues with owner steps aren't box jobs: leave them). An unsponsored ready issue isn't listed: it waits for a person |
 | `unanswered` | the newest comment on an open issue isn't the bot's: the owner or a reporter said something and nothing answered (owner, 2026-11-25) | read it and act: apply an owner's decision (labels, a worker started or told); a reporter's reply re-triages it or goes to its box. Then comment, so the issue shows it was seen |
 | `untriaged, no box` | no `status/*` label, no live box | `scripts/factory launch next --apply` (it triages new issues first) |
 

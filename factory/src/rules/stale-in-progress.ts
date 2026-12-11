@@ -14,6 +14,8 @@
 // A live box is one not archived. Only boxes tagged with a repo, an issue
 // and a job count. Closed issues' boxes are the finished rule's.
 import { TRACKING } from '../labels.ts'
+import { botLogin } from '../config.ts'
+import { unsponsored } from '../sponsor.ts'
 import { GATES } from '../gates.ts'
 import type { Box } from '../discobox.ts'
 import type { Action } from '../plan.ts'
@@ -52,7 +54,13 @@ function run(w: World): Action[] {
           'no status label',
           GATES.newIssue,
         )
-      } else if (status.includes('status/ready') && live.length === 0 && !tracking) {
+      } else if (
+        status.includes('status/ready') &&
+        live.length === 0 &&
+        !tracking &&
+        // Unsponsored, it waits for a person, not a slot (owner, 2026-12-11).
+        !unsponsored(i, botLogin(w.config))
+      ) {
         flag(
           name,
           `ready, no box: start its worker with scripts/factory launch next (${i.title})`,

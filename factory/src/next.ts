@@ -89,8 +89,8 @@ const status = (i: QueueIssue): string[] => i.labels.filter((l) => l.startsWith(
  *    milestone, the next release, the rest; each by priority, oldest first.
  * 3. The untriaged backlog (filed before 2026-11-04), in triage's order.
  *
- * Only migrated repositories' untriaged issues; `Flaky: ` issues skip
- * triage (they're labelled ready by hand, github skill). A `tracking`
+ * Only migrated repositories' untriaged issues; a `Flaky: ` report is
+ * triaged like any other (owner, 2026-12-11). A `tracking`
  * issue (a release status issue, an epic) is never picked.
  */
 export function rank(queues: Queue[], c: Config): Candidate[] {
@@ -111,7 +111,7 @@ export function rank(queues: Queue[], c: Config): Candidate[] {
           key: [1, g.rank, prio, age],
           why: `status/ready; ${g.name}; ${priorityName(i.labels)}; filed ${i.createdAt.slice(0, 10)}`,
         })
-      } else if (st.length === 0 && migrated && !i.title.startsWith('Flaky: ')) {
+      } else if (st.length === 0 && migrated) {
         const backlog = i.createdAt < BACKLOG_BEFORE
         const flake = i.labels.includes('type/flake')
         const inMilestone =

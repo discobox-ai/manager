@@ -24,7 +24,9 @@ on one the owner filed): no worker is started for the epic itself
   (`releases.md`), like any non-release work.
 - **A track never idles by itself.** Release work goes first only when slots
   are short. An issue in the epic's checklist whose "Depends on" are all
-  done is ready, label or not: label it `status/ready` and start it. Only
+  done is ready to start: it starts once a person sponsors it (an assignee
+  puts `status/ready` on it; owner, 2026-12-11, `docs/labels.md`, Sponsors),
+  so tell the owner which issue is next if none is sponsored. Only
   the owner pauses a track; an open PR from the track's branch to main is
   not a pause. On every heartbeat with free slots, a quiet host and no
   validation timing: no track box running while the epic has ready issues

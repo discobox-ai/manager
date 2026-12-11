@@ -94,6 +94,13 @@ The one exception (owner, 2026-12-11: "the only exception should be 'any
 change that only changes test code'"): an issue labelled `test-only`, which
 only a triage verdict sets, may start with the bot's own `status/ready`.
 
+The bot otherwise sets `status/triaged`, not `status/ready`: triage ends
+there, and so do issues the bot files. It may put `status/ready` back on an
+issue a person already sponsored (its blocker closed, its ADR merged, its
+box retired mid-job): the sponsor is the newest person, not the bot, to put
+it on, so that keeps their sponsorship. On anything else the bot's own
+`status/ready` sponsors nothing, and the issue waits.
+
 An issue a box is already working on carries on (owner, 2026-12-11:
 "Anything that is already being actively worked on can continue"). PR jobs
 (rebase, fix-ci, a PR review) aren't issue pickups: unchanged.

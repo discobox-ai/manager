@@ -14,10 +14,17 @@ export const TEST_ONLY = 'test-only'
 
 type Sponsorable = { labels: string[]; assignees?: string[]; labelEvents?: LabelEvent[] }
 
-/** The assignee who put the newest status/ready on, or undefined. */
+/**
+ * The assignee who put status/ready on, or undefined: the newest person (not
+ * the bot) to put it on, among the label events read. The bot putting it
+ * back on (a box retired mid-job) keeps the person's sponsorship; the bot
+ * alone never sponsors.
+ */
 export function sponsorOf(i: Sponsorable, bot: string): string | undefined {
-  const last = (i.labelEvents ?? []).filter((e) => e.label === 'status/ready').at(-1)
-  if (!last?.by || last.by === bot) return undefined
+  const last = (i.labelEvents ?? [])
+    .filter((e) => e.label === 'status/ready' && !!e.by && e.by !== bot)
+    .at(-1)
+  if (!last?.by) return undefined
   return (i.assignees ?? []).includes(last.by) ? last.by : undefined
 }
 

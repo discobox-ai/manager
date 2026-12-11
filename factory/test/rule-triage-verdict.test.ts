@@ -32,7 +32,7 @@ const runOn = (issues: ReturnType<typeof issue>[], boxes = [] as ReturnType<type
 const only = <K extends Action['kind']>(acts: Action[], k: K) =>
   acts.filter((a): a is Extract<Action, { kind: K }> => a.kind === k)
 
-test('a verdict: its labels and status/ready go on, and the triage box is retired', () => {
+test('a verdict: its labels and status/triaged go on (owner, 2026-12-11), and the triage box is retired', () => {
   const b = triageBox(5)
   const acts = runOn(
     [
@@ -49,7 +49,7 @@ test('a verdict: its labels and status/ready go on, and the triage box is retire
     ['label', 'retireBox'],
   )
   const [l] = only(acts, 'label')
-  assert.deepEqual(l?.add, ['area/server', 'priority/medium', 'status/ready'])
+  assert.deepEqual(l?.add, ['area/server', 'priority/medium', 'status/triaged'])
   assert.deepEqual(l?.remove, [])
   assert.equal(only(acts, 'retireBox')[0]?.box.id, b.id)
 })
@@ -70,16 +70,16 @@ test('a verdict replaces the type and priority the issue had, and every other st
   const acts = runOn([
     issue({
       number: 7,
-      labels: ['type/feature', 'priority/low', 'status/triaged'],
-      labelEvents: [{ label: 'status/triaged', at: '2026-11-28T00:00:00Z' }],
+      labels: ['type/feature', 'priority/low', 'status/blocked'],
+      labelEvents: [{ label: 'status/blocked', at: '2026-11-28T00:00:00Z' }],
       verdict: verdict('type/bug · area/cli · priority/high', 'ready to deliver'),
     }),
   ])
   const [l] = only(acts, 'label')
-  assert.deepEqual(l?.remove, ['type/feature', 'priority/low', 'status/triaged'])
+  assert.deepEqual(l?.remove, ['type/feature', 'priority/low', 'status/blocked'])
 })
 
-test('needs an ADR, by the owner or the bot: adr-fast-track, and ready for launch next to route', () => {
+test('needs an ADR, by the owner or the bot: adr-fast-track, and triaged for a sponsor (owner, 2026-12-11)', () => {
   for (const author of [OWNER, BOT]) {
     const acts = runOn([
       issue({
@@ -90,7 +90,7 @@ test('needs an ADR, by the owner or the bot: adr-fast-track, and ready for launc
     ])
     const [l] = only(acts, 'label')
     assert.ok(l?.add.includes('adr-fast-track'), author)
-    assert.ok(l?.add.includes('status/ready'), author)
+    assert.ok(l?.add.includes('status/triaged'), author)
   }
 })
 
@@ -240,7 +240,7 @@ test('priority/critical: a heads-up for the owner, not a gate', () => {
       verdict: verdict('type/bug · priority/critical', 'ready to deliver'),
     }),
   ])
-  assert.ok(only(acts, 'label')[0]?.add.includes('status/ready'))
+  assert.ok(only(acts, 'label')[0]?.add.includes('status/triaged'))
   assert.match(only(acts, 'tellOwner')[0]?.what ?? '', /critical.*tokens in logs/)
 })
 
@@ -284,5 +284,20 @@ test('verdictChange keeps one type and the highest priority', () => {
     fastTrack: [],
     repoLabels: undefined,
   })
-  assert.deepEqual(c.add, ['priority/high', 'type/bug', 'status/ready'])
+  assert.deepEqual(c.add, ['priority/high', 'type/bug', 'status/triaged'])
+})
+
+test('a test-only verdict: status/ready and test-only, the one kind needing no sponsor (owner, 2026-12-11)', () => {
+  assert.equal(
+    triageAction('ready to deliver, test only: the fake never closes stdin'),
+    'test-only',
+  )
+  const c = verdictChange({
+    verdict: { labels: ['type/flake'], next: 'ready to deliver, test only', action: 'test-only' },
+    issueLabels: [],
+    issueAuthor: 'x',
+    fastTrack: [],
+    repoLabels: undefined,
+  })
+  assert.deepEqual(c.add, ['type/flake', 'priority/high', 'status/ready', 'test-only'])
 })

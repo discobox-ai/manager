@@ -26,9 +26,14 @@ description: How the manager handles incoming work — a new issue, an issue the
    --apply`, rule `triage-verdict`; `docs/gates.md`, Triage verdict): its
    labels (one type, one priority, a `type/flake` at least
    `priority/high`), `adr-fast-track` when it needs an ADR and its author
-   qualifies, and the status its `Next` calls for: `status/ready` (an ADR
-   too: `launch next` routes it), `status/needs-decision` (a `tell the
-   owner` line), `status/waiting-external` (below) or `status/blocked`.
+   qualifies, and the status its `Next` calls for: `status/triaged` for work
+   that's ready to deliver or needs an ADR (owner, 2026-12-11: triage ends
+   at triaged; a person sponsors the work by assigning and readying it,
+   `docs/labels.md`, Sponsors), `status/ready` plus `test-only` for a
+   test-only fix ("ready to deliver, test only", the one exception),
+   `status/needs-decision` (a `tell the owner` line),
+   `status/waiting-external` (below) or `status/blocked`. A re-triage never
+   takes back a `status/ready` already on.
    Then it retires the triage box. `scripts/factory triage apply <repo> <N>
    --apply` does one by hand. A duplicate,
    a fix found, or a withheld security report is a `check` line: yours. Two
@@ -54,9 +59,12 @@ description: How the manager handles incoming work — a new issue, an issue the
 ## The owner asks for something in conversation
 
 - **A change to a product repository:** file an issue (Today / Wanted /
-  Done when) and treat it as `status/ready` (the owner asked): set the label
-  and start the worker (an ADR worker if it needs one), by priority when
-  slots are short. Don't wait for a milestone: asking is the go-ahead, and a
+  Done when) with `status/triaged`, and give the owner its link: it starts
+  when an assignee puts `status/ready` on it (owner, 2026-12-11; the bot's
+  own `status/ready` sponsors nothing, `docs/labels.md`, Sponsors). If the
+  owner or a co-owner says whom to assign, assign them (`scripts/factory
+  assign`); the label is still theirs to put on. Then it starts by
+  priority when slots are short. Don't wait for a milestone: asking is the go-ahead, and a
   missing milestone is only a one-line question for the owner (owner,
   2026-11-06).
   `manager-chat` files these and passes them on; the loop starts their

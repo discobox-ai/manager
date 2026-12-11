@@ -24,9 +24,11 @@ test('the sponsor is the assignee who put the newest status/ready on', () => {
   )
   // Nobody assigned.
   assert.match(unsponsored({ ...i, assignees: [] }, BOT) ?? '', /no one is assigned/)
-  // The bot readied it last, even though the bot is assigned.
+  // The bot alone never sponsors, even assigned; putting ready back on
+  // after a person did keeps that person's sponsorship.
   const byBot = { label: 'status/ready', at: at(1), by: BOT }
-  assert.ok(unsponsored({ ...i, assignees: [BOT, 'a-dev'], labelEvents: [byDev, byBot] }, BOT))
+  assert.ok(unsponsored({ ...i, assignees: [BOT], labelEvents: [byBot] }, BOT))
+  assert.equal(sponsorOf({ ...i, labelEvents: [byDev, byBot] }, BOT), 'a-dev')
   // An event with no actor sponsors nothing.
   assert.ok(unsponsored({ ...i, labelEvents: [{ label: 'status/ready', at: at(0) }] }, BOT))
 })

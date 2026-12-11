@@ -165,7 +165,15 @@ $ go test ./internal/pools -run TestSupersededReconcileDoesNotBackOff
 
 `Next` is one of:
 
-- ready to deliver;
+- ready to deliver (the manager labels it `status/triaged`: it starts once a
+  person sponsors it by assigning and readying it; owner, 2026-12-11);
+- ready to deliver, test only: only when the fix changes nothing but test
+  code (tests, test data, and a DESIGN.md or REVIEW.md beside a test), as
+  for a flaky test whose cause is in the test itself. This is the one kind
+  of work that starts without a sponsor (owner, 2026-12-11: "the only
+  exception should be 'any change that only changes test code'"), so be
+  sure: if the fix might touch code that runs, say plain "ready to
+  deliver";
 - ready to deliver, needs a design first (name the choice: it gets an ADR);
 - needs a decision between X and Y;
 - needs `<specific info>` from the reporter (version, exact command, output,
