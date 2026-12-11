@@ -304,3 +304,14 @@ test('a tracking issue is never picked, for triage or delivery (owner, 2026-11-3
   const work = qi(ready('priority/low'), { number: 73 })
   assert.deepEqual(order([queue([status, epicReady, epicNew, work])]), ['ready app#73'])
 })
+
+test('--owner-go picks its own issue at status/triaged; without it, triaged waits (2026-12-11, #2405)', () => {
+  const t = qi(['status/triaged'], { number: 31 })
+  const q = [queue([t])]
+  assert.deepEqual(order(q), [])
+  assert.deepEqual(
+    rank(q, config(), { repo: APP, issue: 31 }).map((x) => `${x.kind} ${x.issue.number}`),
+    ['ready 31'],
+  )
+  assert.deepEqual(rank(q, config(), { repo: APP, issue: 99 }), [])
+})

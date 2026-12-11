@@ -97,7 +97,8 @@ The owner's own word stands in for a sponsor on one named issue (owner,
 2026-12-11: "2270 continues"): when the owner or a co-owner says, in their
 own words, that an issue's work goes ahead, the loop puts `status/ready` on
 it and launches it with `scripts/factory launch next --repo R --issue N
---owner-go --apply`, quoting them on the issue. Nobody else's word does,
+--owner-go --apply`, quoting them on the issue. With `--owner-go` an issue at
+`status/triaged` starts too, so the label needn't be set by hand. Nobody else's word does,
 and the heartbeat never uses `--owner-go`.
 
 The bot otherwise sets `status/triaged`, not `status/ready`: triage ends

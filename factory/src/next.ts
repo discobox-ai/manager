@@ -93,7 +93,17 @@ const status = (i: QueueIssue): string[] => i.labels.filter((l) => l.startsWith(
  * triaged like any other (owner, 2026-12-11). A `tracking`
  * issue (a release status issue, an epic) is never picked.
  */
-export function rank(queues: Queue[], c: Config): Candidate[] {
+export function rank(
+  queues: Queue[],
+  c: Config,
+  /**
+   * The issue the owner or a co-owner said goes (`launch next --owner-go`):
+   * picked when it's status/triaged too, as their word is its sponsor and
+   * its ready (2026-12-11: #2400 and #2405 were triaged, and --owner-go
+   * started nothing).
+   */
+  ownerGo?: { repo: string; issue: number },
+): Candidate[] {
   const out: Candidate[] = []
   for (const q of queues) {
     const migrated = missingLabels(q).length === 0
@@ -103,7 +113,12 @@ export function rank(queues: Queue[], c: Config): Candidate[] {
       const st = status(i)
       const prio = priorityRank(i.labels)
       const age = Date.parse(i.createdAt) || 0
-      if (st.includes('status/ready')) {
+      const go =
+        !!ownerGo &&
+        ownerGo.repo === i.repo &&
+        ownerGo.issue === i.number &&
+        st.includes('status/triaged')
+      if (st.includes('status/ready') || go) {
         const g = groupOf(i, c)
         out.push({
           issue: i,

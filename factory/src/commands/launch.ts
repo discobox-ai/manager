@@ -444,10 +444,12 @@ export async function pickNext(deps: LaunchDeps, only?: Only): Promise<Pick | un
   const skipped = new Map<string, number>()
   let reads = 0
   let pick: Pick | undefined
-  for (const cand of rank(queues, config)) {
+  let matched = false
+  for (const cand of rank(queues, config, only?.ownerGo ? only : undefined)) {
     // The heartbeat's ready-launch names its issue (2026-12-09: a queued
     // launch for vm#292 ran a bare next, which started another issue).
     if (only && (cand.issue.repo !== only.repo || cand.issue.number !== only.issue)) continue
+    matched = true
     const why = blocked(cand, { config, boxes, triageFull, ownerGo: !!only?.ownerGo })
     if (why) {
       const k = why.startsWith('held by') ? 'held by a live box' : why
@@ -485,6 +487,16 @@ export async function pickNext(deps: LaunchDeps, only?: Only): Promise<Pick | un
   if (pick) {
     const i = pick.cand.issue
     deps.print(`next: ${i.repo}#${i.number} (${i.title}) gets ${pick.skill}: ${pick.why}`)
+  } else if (only && !matched) {
+    // Say why the named issue didn't start (2026-12-11: --owner-go printed
+    // nothing for an issue that wasn't ready or triaged).
+    const q = queues.find((x) => x.repo === only.repo)
+    const i = q?.issues.find((x) => x.number === only.issue)
+    deps.printErr(
+      i
+        ? `${only.repo}#${only.issue} not started: it's ${i.labels.filter((l) => l.startsWith('status/')).join(', ') || 'unlabelled'}, and only status/ready (or status/triaged with --owner-go) starts`
+        : `${only.repo}#${only.issue} not started: not an open issue in the queue`,
+    )
   }
   return pick
 }
