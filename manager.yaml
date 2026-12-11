@@ -106,8 +106,8 @@ workers:
   # Every overflow pool: a new box goes to the one with the fewest of ours,
   # skipping a pool held after it failed to deliver source (owner, 2026-12-10:
   # "add boxd into the rotation ... evenly create the same number across boxd
-  # and archil").
-  overflowPools: [archil, boxd]
+  # and archil"; 2026-12-11: "add archil2 pool to the rotation ... so 3 pools").
+  overflowPools: [archil, boxd, archil2]
   # Worker boxes (deliver, triage, adr, fix-ci, rebase, prototype) running on
   # this host at once; more go to overflowPool (owner, 2026-11-23).
   localMax: 12
