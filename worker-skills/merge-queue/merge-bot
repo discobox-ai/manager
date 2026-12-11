@@ -41,7 +41,7 @@ gh() { command gh "$@" 2> >(grep -v -e '^hint:' -e '^    gh event' -e '^  - ' >&
 why() { [ $verbose = 0 ] || say "$repo#$pr: $*"; }
 OWNER=ibuildthecloud
 # The co-owners, as manager.yaml's coOwners logins (a test keeps them in step).
-COOWNERS=${MERGE_BOT_COOWNERS:-"thedadams"}
+COOWNERS=${MERGE_BOT_COOWNERS:-"thedadams cjellick"}
 # Every repository the owner approves PRs in. Each must be in the box's
 # credential (SKILL.md §1).
 REPOS=${MERGE_BOT_REPOS:-"discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review"}

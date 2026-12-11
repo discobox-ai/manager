@@ -12,6 +12,9 @@ owner: ibuildthecloud
 coOwners:
   - login: thedadams
     id: 3682717
+  # co-owner, 2026-12-11: "Add as a co-owner. He is cjellick on GitHub, too."
+  - login: cjellick
+    id: 2473240
 
 # Repositories the manager watches and works in. `defaultBranch` is what
 # workers branch from and PRs target (the box's `base` tag), even when it
