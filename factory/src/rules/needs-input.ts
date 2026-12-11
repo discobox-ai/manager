@@ -10,14 +10,23 @@
 // - Issue labelled, no live box tagged: never tagged from here. Writing a tag
 //   starts a sleeping box, and the label may be stale (the question was
 //   answered). The loop reads the screen and tags the box, or puts the issue
-//   back to `status/in-progress`.
+//   back to `status/in-progress`. An issue with no box whose newest comment
+//   is the bot's asks the owner on the issue itself: no flag.
 // - A running box whose agent shows a dialog (`blocked`) and has no tag: the
 //   loop reads its screen (a question, or a mechanical prompt it answers).
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { OWNER_JOBS, boxesForIssue, isLive, isLongLived, issueOf, statusOf } from '../world.ts'
+import {
+  OWNER_JOBS,
+  boxesForIssue,
+  isBot,
+  isLive,
+  isLongLived,
+  issueOf,
+  statusOf,
+} from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'needs-input'
@@ -92,6 +101,12 @@ function run(w: World): Action[] {
       if (!i.labels.includes(LABEL)) continue
       const live = boxesForIssue(w, repo.name, i.number).filter(isLive)
       if (live.some((b) => 'needs-input' in b.tags)) continue
+      // No box, and the bot spoke last: the question is asked on the issue
+      // itself, where the owner answers (2026-12-11: seven owner asks moved
+      // there from waiting-external were flagged as nowhere to answer). A
+      // person's reply since is the stale-in-progress rule's "unanswered".
+      const last = i.comments.at(-1)
+      if (live.length === 0 && last && isBot(w, last.author)) continue
       flag(
         ref(repo.name, i.number),
         live.length > 0

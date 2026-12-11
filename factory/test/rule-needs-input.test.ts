@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { describe } from '../src/plan.ts'
 import { needsInput } from '../src/rules/needs-input.ts'
-import { box, issue, world } from './helpers.ts'
+import { BOT, box, issue, world } from './helpers.ts'
 
 test('box tagged, issue not labelled: the issue gets status/needs-input in place of its status', () => {
   const b = box({ issue: '5', job: 'deliver', 'needs-input': '' })
@@ -92,4 +92,16 @@ test('two tagged boxes on one issue label it once', () => {
     world({ boxes, repo: { issues: [issue({ number: 5, labels: ['status/in-progress'] })] } }),
   )
   assert.equal(acts.filter((a) => a.kind === 'label').length, 1)
+})
+
+test('no box, and the bot asked last on the issue: quiet; a person replied since, or no comment: flagged', () => {
+  const asked = { author: BOT, at: '2026-11-29T09:00:00Z' }
+  const replied = { author: 'the-owner', at: '2026-11-29T10:00:00Z' }
+  const run = (comments: { author: string; at: string }[]) =>
+    needsInput.run(
+      world({ repo: { issues: [issue({ number: 6, labels: ['status/needs-input'], comments })] } }),
+    )
+  assert.deepEqual(run([asked]), [])
+  assert.match(describe(run([asked, replied])[0]!), /nowhere to be answered/)
+  assert.match(describe(run([])[0]!), /nowhere to be answered/)
 })
