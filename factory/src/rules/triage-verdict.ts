@@ -36,6 +36,8 @@ import type { Rule } from './rule.ts'
 import { owners } from '../config.ts'
 
 const RULE = 'triage-verdict'
+/** Waits on the owner: a newer verdict doesn't replace them (a block it may). */
+const WAITING = ['status/needs-decision', 'status/needs-input']
 const gate = GATES.triageVerdict
 
 /** When the verdict last changed: posted, or edited by a re-triage. */
@@ -82,7 +84,12 @@ export function verdictActions(opts: {
   const at = verdictAt(verdict)
   const hasStatus = issue.labels.some((l) => l.startsWith('status/'))
   // A status label whose event wasn't read counts as newer: leave it.
-  const fresh = opts.force || (at > opts.statusAt && (opts.statusAt !== '' || !hasStatus))
+  // A wait on the owner (a decision, a question) is never replaced by a
+  // verdict on its own: `factory triage apply` can
+  // (2026-12-12: #2444 got status/triaged beside status/needs-decision).
+  const waiting = issue.labels.some((l) => WAITING.includes(l))
+  const fresh =
+    opts.force || (!waiting && at > opts.statusAt && (opts.statusAt !== '' || !hasStatus))
   const out: Action[] = []
   const flag = (what: string, why: string) =>
     out.push({ kind: 'flag', rule, subject: name, what, why, gate })

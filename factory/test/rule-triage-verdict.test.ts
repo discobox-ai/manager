@@ -79,6 +79,18 @@ test('a verdict replaces the type and priority the issue had, and every other st
   assert.deepEqual(l?.remove, ['type/feature', 'priority/low', 'status/blocked'])
 })
 
+test('a wait on the owner is never replaced by a verdict (2026-12-12, #2444)', () => {
+  const acts = runOn([
+    issue({
+      number: 9,
+      labels: ['type/bug', 'status/needs-decision'],
+      labelEvents: [{ label: 'status/needs-decision', at: '2026-11-28T00:00:00Z' }],
+      verdict: verdict('type/bug · area/cli · priority/high', 'ready to deliver'),
+    }),
+  ])
+  assert.deepEqual(only(acts, 'label'), [])
+})
+
 test('needs an ADR, by the owner or the bot: triaged for a sponsor, and no fast track (owner, 2026-12-11)', () => {
   for (const author of [OWNER, BOT]) {
     const acts = runOn([
