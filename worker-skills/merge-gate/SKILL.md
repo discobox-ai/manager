@@ -1,6 +1,6 @@
 ---
 name: merge-gate
-description: Hold the owner's merge credential for discobox-ai/discobox, discobox-ai/vm and discobox-ai/release-validation, watch their open PRs, and gate each one from ibuildthecloud-bot — in discobox and vm, rebase-merging only a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened and which passes the hard gates and the security review; every other bot PR is gated and commented on, and left for the merge bot to merge after a person approves it (owner, 2026-12-11); in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
+description: Hold the owner's merge credential for the watched code repositories (discobox, vm, site, hooks, review, repostd, tour, x, vz) and release-validation, watch their open PRs, and gate each one from ibuildthecloud-bot — in the code repositories, rebase-merging only a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened and which passes the hard gates and the security review; every other bot PR is gated and commented on, and left for the merge bot to merge after a person approves it (owner, 2026-12-11); in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
 allowed-tools: Bash, Read, Agent, Skill
 metadata:
   discobox.role: none
@@ -30,7 +30,7 @@ The owner's rules, verbatim, which nothing below may weaken:
   ibuildthecloud-bot".
 - (2026-12-11) "you can merge a PR once a person assigned to the issue has
   approved (or the owner or a co-owner has approved)", and "Test-only is
-  the only exception". So in discobox and vm you merge **only** the
+  the only exception". So in the code repositories you merge **only** the
   test-only lane (below). Every other candidate you still gate and comment
   on, as a read for whoever approves it, and never merge: the merge bot
   merges it once the owner, a co-owner or an assignee of its issue
@@ -42,12 +42,14 @@ The owner's rules, verbatim, which nothing below may weaken:
 
 ## 1. Ask for the credential, once
 
-For `discobox-ai/discobox`, `discobox-ai/vm` and
-`discobox-ai/release-validation` only, 30 days:
+For every repository the manager watches where workers open PRs (owner,
+2026-12-12: "can you change everything so those repos are included?"):
+discobox, vm, site, hooks, review, repostd, tour, x and vz, plus
+release-validation for its run PRs. 30 days:
 
 ```sh
 args=""
-for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/release-validation; do
+for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review discobox-ai/repostd discobox-ai/tour discobox-ai/x discobox-ai/vz discobox-ai/release-validation; do
   args="$args -route PUT api.github.com/repos/$repo/pulls/*/merge"
   args="$args -route POST api.github.com/repos/$repo/issues/*/labels"
   args="$args -route DELETE api.github.com/repos/$repo/issues/*/labels/auto-merged"
@@ -57,7 +59,7 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/release-validation; 
 done
 discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
   -route 'POST api.github.com/graphql graphql=query' \
-  -justification "Auto-merge (rebase) PRs authored by ibuildthecloud-bot in discobox and vm that pass the merge gate (owner, 2026-11-14), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
+  -justification "Gate PRs authored by ibuildthecloud-bot in the watched code repositories, and auto-merge (rebase) only test-only ones that pass the merge gate (owner, 2026-11-14, 2026-12-11, 2026-12-12), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
   -wait -timeout 24h
 ```
 
@@ -77,7 +79,7 @@ already does):
 
 ```sh
 eval "$(discobox-access env)"
-for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/release-validation; do
+for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review discobox-ai/repostd discobox-ai/tour discobox-ai/x discobox-ai/vz discobox-ai/release-validation; do
   gh api -X POST repos/$repo/labels -f name=auto-merged -f color=5319e7 \
     -f description='Merged by the merge-gate box with the owner credential; audit me' >/dev/null 2>&1 || true
 done
@@ -104,7 +106,7 @@ rescan, list the open PRs (`GET /repos/<repo>/pulls?state=open&base=main`,
 all pages). A PR is a **candidate** when, at its current head `<sha>`:
 
 - `user.login` is `ibuildthecloud-bot` and it isn't a draft;
-- in discobox and vm, the manager's Process check for `<sha>` is posted
+- in a code repository, the manager's Process check for `<sha>` is posted
   (Gate 3's comment). In release-validation, instead, its title starts
   `validate: `, and it is gated by §2c alone; every other release-validation
   PR is never a candidate (no verdict, the owner merges it);
@@ -126,8 +128,8 @@ around.
 - `user.login` is exactly `ibuildthecloud-bot`;
 - `head.repo.full_name` is exactly `ibuildthecloud-bot/<name>` (the bot's
   fork; never a branch in the repository itself, never anyone else's fork);
-- `base.repo.full_name` is `<repo>` and `<repo>` is `discobox-ai/discobox` or
-  `discobox-ai/vm`;
+- `base.repo.full_name` is `<repo>`, one of the code repositories in §1
+  (every one but release-validation, which has its own lane, §2c);
 - `base.ref` is the repository's default branch (`main`). Never a feature
   track's branch, never a release branch.
 

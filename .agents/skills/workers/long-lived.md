@@ -7,7 +7,7 @@ retired:
 |---|---|---|---|
 | Merge gate (Auto-merge) | `scripts/factory launch merge-gate --repo discobox-ai/discobox --no-source -p '/merge-gate' --apply` | `job=merge-gate` | asks the owner for theirs |
 | Merge bot | `scripts/factory launch merge-queue --repo discobox-ai/discobox --no-source -p '/merge-queue' --apply` | `job=merge-queue` | asks the owner for theirs |
-| pr-check, one for every watched repository workers open PRs in: discobox, vm, hooks, repostd, review, site, tour, release-validation (owner, 2026-12-08; add one when another starts getting bot PRs) | `scripts/factory launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check' --apply` | `job=pr-check` | `github-triage`, bound at launch |
+| pr-check, one for every watched repository workers open PRs in: discobox, vm, hooks, repostd, review, site, tour, x, vz, release-validation (owner, 2026-12-08; x and vz added 2026-12-12: "can you change everything so those repos are included?"). Every repository in manager.yaml but the manager's own gets one | `scripts/factory launch pr-check --repo discobox-ai/<repo> --job pr-check --no-source -p '/pr-check' --apply` | `job=pr-check` | `github-triage`, bound at launch |
 | Norm; name it `Norm: hourly update` | `scripts/factory launch norm --repo discobox-ai/discobox --no-source -p '/norm' --apply` | `job=norm` | none, ever |
 
 A feature track's merge box (`tracks.md`) follows the same rules while its
