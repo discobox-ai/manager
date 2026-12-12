@@ -35,12 +35,25 @@ test('both agree: nothing', () => {
   )
 })
 
-test('a decision, block or pause the manager set is not overwritten: flagged', () => {
+test('status/needs-decision with a needs-input box: they agree, nothing (f69b833)', () => {
+  const b = box({ issue: '5', job: 'deliver', 'needs-input': '' })
+  assert.deepEqual(
+    needsInput.run(
+      world({
+        boxes: [b],
+        repo: { issues: [issue({ number: 5, labels: ['status/needs-decision'] })] },
+      }),
+    ),
+    [],
+  )
+})
+
+test('a block or pause the manager set is not overwritten: flagged', () => {
   const b = box({ issue: '5', job: 'deliver', 'needs-input': '' })
   const acts = needsInput.run(
     world({
       boxes: [b],
-      repo: { issues: [issue({ number: 5, labels: ['status/needs-decision'] })] },
+      repo: { issues: [issue({ number: 5, labels: ['status/blocked'] })] },
     }),
   )
   assert.deepEqual(

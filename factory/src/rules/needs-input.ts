@@ -46,7 +46,15 @@ function run(w: World): Action[] {
     if ('needs-input' in b.tags) {
       if (!w.repos.has(repo) || !n) continue
       const issue = issueOf(w, repo, n)
-      if (!issue || issue.labels.includes(LABEL) || labelled.has(`${repo}#${n}`)) continue
+      // status/needs-decision is a wait on the owner too (a design choice,
+      // f69b833): the tag and that label agree.
+      if (
+        !issue ||
+        issue.labels.includes(LABEL) ||
+        issue.labels.includes('status/needs-decision') ||
+        labelled.has(`${repo}#${n}`)
+      )
+        continue
       if (b.display === 'error') {
         // A failed box can't be answered in: no label, the loop decides.
         flag(
