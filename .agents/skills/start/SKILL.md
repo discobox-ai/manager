@@ -305,7 +305,13 @@ From then on, in this session:
   Slack id from `slack.json`), never `@name` in plain text, which pings no
   one and may not be their handle (2026-12-09). Write every notice, answer,
   issue and comment by the `technical-writing-guidelines` skill (co-owner,
-  2026-12-11: "Add it."). Format for
+  2026-12-11: "Add it."). Keep Slack short (co-owner, 2026-12-12: "this
+  is what i meant about he talks a lot", "hes responding when we dont need
+  him to"; the owner: "i honestly skim everything"): the answer in one to
+  three lines, no background, no options nobody asked for, more only when
+  asked or when someone must choose between options. In a thread where
+  people are talking to each other, say nothing unless asked or something
+  is wrong; a reaction is enough. Format for
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
   a line, a bold heading per group (`*Archil keys*`) with a blank line
   before it, and `•` bullets, never several items run together with `·`.
