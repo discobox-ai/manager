@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseBlockers } from '../src/github.ts'
-import { blockerDone } from '../src/rules/blocker-done.ts'
-import { APP, issue, pr, world } from './helpers.ts'
+import { blockerDone, parseBlockedOn } from '../src/rules/blocker-done.ts'
+import { APP, box, issue, pr, world } from './helpers.ts'
 
 test('the newest blocking comment names the blockers, this repository only', () => {
   const data = {
@@ -57,4 +57,24 @@ test("the issue's own open PR isn't a blocker: #2362's comment named #2381, its 
   // another open PR still blocks
   const other = pr({ number: 2381, closes: [] })
   assert.deepEqual(blockerDone.run(world({ repo: { issues: [blocked], prs: [other] } })), [])
+})
+
+test('a box tagged blocked-on whose refs all closed is flagged to wake; one still open keeps it quiet (owner, 2026-12-12)', () => {
+  const b = box({ issue: '5', job: 'deliver', blocked: 'ssh-mitm', 'blocked-on': '2411' })
+  const open2411 = pr({ number: 2411 })
+  assert.deepEqual(blockerDone.run(world({ boxes: [b], repo: { prs: [open2411] } })), [])
+  const [a] = blockerDone.run(world({ boxes: [b], repo: { prs: [] } }))
+  assert.equal(a?.kind, 'flag')
+  assert.match(a?.kind === 'flag' ? a.what : '', /blocked-on 2411/)
+  // a ref in a repository the manager doesn't watch keeps it quiet
+  const elsewhere = box({ issue: '5', job: 'deliver', 'blocked-on': 'other#9' })
+  assert.deepEqual(blockerDone.run(world({ boxes: [elsewhere] })), [])
+})
+
+test('parseBlockedOn: bare numbers are the box repo, name#N is the same owner, owner/name#N as given', () => {
+  assert.deepEqual(parseBlockedOn('2411, vm#123,other-org/x#4,junk', 'discobox-ai/discobox'), [
+    { repo: 'discobox-ai/discobox', number: 2411 },
+    { repo: 'discobox-ai/vm', number: 123 },
+    { repo: 'other-org/x', number: 4 },
+  ])
 })

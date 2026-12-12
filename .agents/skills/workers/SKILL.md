@@ -383,6 +383,18 @@ the task in yourself.
   attach <id> primary </dev/null`, and the harness starts. Note it on the
   discobox issue that tracks it, so it gets fixed rather than worked around.
 
+## What a blocked box waits on (owner, 2026-12-12)
+
+A box tagged `blocked` because of another issue or PR also carries
+`blocked-on=<refs>`: `2411` for its own repository, `vm#123` for another,
+comma-separated, the same refs as its blocking comment. The worker sets it
+(`worker` skill). When you block a box yourself, set it while the box is
+awake: `discobox tag <id> blocked-on=2411,vm#123`. Never sweep sleeping boxes
+to add it, because a tag write starts a sleeping box (until discobox#2422).
+The heartbeat's `blocker-done` rule flags a live box whose `blocked-on` refs
+have all closed. Read its screen, wake it, and clear the tag
+(`discobox tag <id> --rm blocked-on`).
+
 ## A question without its tag
 
 A worker asks the owner with `AskUserQuestion` and tags itself

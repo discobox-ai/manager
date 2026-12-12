@@ -106,6 +106,15 @@ move it whenever the state changes:
 | `blocked` | You can't go on without someone else, and it isn't a question on screen: a refused credential, a check you can't make green, a conflict you can't resolve keeping both sides. Say why in a comment on the issue or PR. |
 | `ready` | Your job's end state is reached (the job skill says what that is; for a PR, green), and it needs only a human now. |
 
+**`blocked-on=<refs>`, beside `blocked`** (owner, 2026-12-12: "put a tag on the
+box itself like blocked-on=2411,vm#123. This way we can see from boxes
+directly what it's linked to"): when what you wait on is another issue or PR,
+name it, comma-separated, a bare number for your own repository and
+`repo#N` for another: `tag blocked-on 2411,vm#123`. Name the same ones your
+blocking comment does. Drop it with your other state tags when you go on
+(`tag ""` doesn't clear it: `tag blocked-on ""` does). A wait on a person, a
+credential or a decision has no `blocked-on`.
+
 Also yours to set: `pr=<P>` once your PR exists, and the box's name (below). Never change `repo`,
 `issue`, `job` or `to-delete`; those are the manager's, except that `submit`
 sets `issue` once it files one.

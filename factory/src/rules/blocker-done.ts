@@ -13,6 +13,7 @@ import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
+import { isLive } from '../world.ts'
 import { prIssues } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
@@ -53,6 +54,44 @@ function run(w: World): Action[] {
         gate,
       })
     }
+  }
+  // A box tagged blocked-on=<refs> (owner, 2026-12-12) whose refs have all
+  // closed: the loop wakes it and clears the tag. A ref in a repository the
+  // manager doesn't watch can't be read, so it keeps the box quiet.
+  const open = new Map<string, Set<number>>()
+  for (const r of w.repos.values())
+    open.set(r.name, new Set([...r.issues.map((i) => i.number), ...r.prs.map((p) => p.number)]))
+  for (const b of w.boxes) {
+    if (out.length >= BATCH) break
+    const raw = b.tags['blocked-on']
+    if (!raw || !isLive(b)) continue
+    const refs = parseBlockedOn(raw, b.tags.repo ?? '')
+    if (refs.length === 0 || refs.some((r) => !open.has(r.repo))) continue
+    if (refs.some((r) => open.get(r.repo)!.has(r.number))) continue
+    out.push({
+      kind: 'flag',
+      rule: RULE,
+      subject: `discobox:///${b.id}`,
+      what: `blocked-on ${raw}, and all of it has closed or merged: read its screen, wake it to carry on, and clear the tag (discobox tag ${b.id} --rm blocked-on)`,
+      why: 'what its box waited on closed',
+      gate,
+    })
+  }
+  return out
+}
+
+/** A blocked-on tag's refs: `2411` in the box's own repository, `vm#123` or `owner/repo#N` elsewhere. */
+export function parseBlockedOn(raw: string, home: string): { repo: string; number: number }[] {
+  const owner = home.split('/')[0] || 'discobox-ai'
+  const out: { repo: string; number: number }[] = []
+  for (const part of raw
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)) {
+    const m = /^(?:([\w.-]+\/)?([\w.-]+)#)?(\d+)$/.exec(part)
+    if (!m) continue
+    const repo = m[2] ? `${m[1] ? m[1].slice(0, -1) : owner}/${m[2]}` : home
+    if (repo) out.push({ repo, number: Number(m[3]) })
   }
   return out
 }
