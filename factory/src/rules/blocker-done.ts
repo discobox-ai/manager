@@ -13,6 +13,7 @@ import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
+import { prIssues } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'blocker-done'
@@ -28,8 +29,18 @@ function run(w: World): Action[] {
     for (const i of repo.issues) {
       if (out.length >= BATCH) return out
       if (!i.labels.includes('status/blocked') || !i.blockers?.length) continue
-      if (i.blockers.some((b) => open.has(b))) continue
-      const names = i.blockers.map((b) => `#${b}`).join(', ')
+      // The issue's own PR isn't a blocker, though its blocking comment often
+      // names it ("its PR #2381 stays a draft until #2270 merges"): counting it
+      // kept #2362 quiet after #2270 closed (2026-12-12).
+      const own = new Set(
+        repo.prs
+          .filter((p) => prIssues({ ...p, repo: repo.name }).includes(i.number))
+          .map((p) => p.number),
+      )
+      const blockers = i.blockers.filter((b) => !own.has(b))
+      if (blockers.length === 0) continue
+      if (blockers.some((b) => open.has(b))) continue
+      const names = blockers.map((b) => `#${b}`).join(', ')
       // A flag, not a relabel: a blocking comment also names what's already
       // done (vm#82 names #89, done, and waits on a krun release), so only
       // the loop can tell (2026-12-10, a dry run would have unblocked 23).

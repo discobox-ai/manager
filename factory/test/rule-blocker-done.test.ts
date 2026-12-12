@@ -47,3 +47,14 @@ test('one blocker still open, or none named, keeps it blocked', () => {
   const none = issue({ number: 2224, labels: ['status/blocked'] })
   assert.deepEqual(blockerDone.run(world({ repo: { issues: [none] } })), [])
 })
+
+test("the issue's own open PR isn't a blocker: #2362's comment named #2381, its own PR (2026-12-12)", () => {
+  const blocked = issue({ number: 2362, labels: ['status/blocked'] })
+  blocked.blockers = [2270, 2381]
+  const own = pr({ number: 2381, closes: [{ number: 2362, state: 'OPEN', labels: [] }] })
+  const [a] = blockerDone.run(world({ repo: { issues: [blocked], prs: [own] } }))
+  assert.equal(a?.kind, 'flag')
+  // another open PR still blocks
+  const other = pr({ number: 2381, closes: [] })
+  assert.deepEqual(blockerDone.run(world({ repo: { issues: [blocked], prs: [other] } })), [])
+})
