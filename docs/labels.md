@@ -39,12 +39,15 @@ template has room (`Depends on #N`).
 
 ## Assigned only when asked
 
-**The manager assigns no one unless an owner or co-owner asks** (owner,
+**The manager assigns no one unless an owner, a co-owner or a member of
+the `triage` team asks** (the team added 2026-12-12: "allow members of the
+triage group to talk to you to do triage work"; owner,
 2026-12-11: "You should not assign anyone to an issue unless you are asked
 to. For example, an owner or co-owner could ask you to assign a specific
 issue to someone."). Assignment means ownership: the assignee sponsors the
-work by putting `status/ready` on it (Sponsors, below). When an owner or
-co-owner asks, `scripts/factory assign <owner/repo#N> <login>` does it; no
+work by putting `status/ready` on it (Sponsors, below). A team member's
+"I'll sponsor N" is a request to assign them and add `status/ready`. When
+one of them asks, `scripts/factory assign <owner/repo#N> <login>` does it; no
 heartbeat rule assigns or unassigns anyone.
 
 What waits on the owner is its label, not an assignment: `status/in-review`

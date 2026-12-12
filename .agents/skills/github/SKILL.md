@@ -83,8 +83,9 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
   Either of the last two needs a comment in the same step saying what it
   waits on, with a link (`docs/labels.md`).
 
-  Never assign or unassign anyone unless an owner or co-owner asks (owner,
-  2026-12-11; `docs/labels.md`, Assigned only when asked): then
+  Never assign or unassign anyone unless an owner, a co-owner or a
+  `triage` team member asks (owner, 2026-12-11 and 2026-12-12;
+  `docs/labels.md`, Assigned only when asked): then
   `scripts/factory assign <owner/repo#N> <login>`. What waits on the owner
   is its label, not an assignment.
   Swap the label whenever that changes (a new push to an `in-review` PR goes

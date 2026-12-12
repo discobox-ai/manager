@@ -13,9 +13,17 @@ The owner is Darren Shepherd (@ibuildthecloud). The co-owners are listed in
 work, take over a PR, approve a credential, change the process. "Owner" here
 means the factory's owner. It isn't the GitHub org owner role.
 
-Everyone else on the team can ask the factory anything on Slack and get an
-answer. Asking it to change something gets you an answer that the owner has
-to decide, and the factory passes the request on.
+Team members (the org's `triage` team) can also ask it, on Slack, for
+triage work on issues (owner, 2026-12-12): file an issue, sponsor one
+themselves ("I'll sponsor 2415"), assign people and set labels, close one
+as a duplicate or not planned, and answer a worker's question on an issue
+they sponsor. The same team has the Triage role on GitHub, so they can do
+all of that there too. They can't change the factory itself (this
+repository), approve credentials, merge or push.
+
+Everyone else can ask the factory anything on Slack and get an answer.
+Asking it to change something gets you an answer that the owner has to
+decide, and the factory passes the request on.
 
 ## How an issue becomes work
 
@@ -24,8 +32,9 @@ to decide, and the factory passes the request on.
    the problem, proposes labels and says whether it needs a design. The issue
    ends at `status/triaged`.
 3. Nothing more happens until a person sponsors it. A sponsor is someone
-   assigned to the issue who puts `status/ready` on it. The factory doesn't
-   assign people unless the owner or a co-owner asks it to. An issue whose
+   assigned to the issue who puts `status/ready` on it, on GitHub or by
+   telling Norm "I'll sponsor N". The factory doesn't assign people unless
+   they, the owner or a co-owner ask it to. An issue whose
    fix changes only test code is the one exception: triage marks it
    `test-only`, and it starts without a sponsor.
 4. If triage said it needs a design, a worker writes an ADR as a PR of its

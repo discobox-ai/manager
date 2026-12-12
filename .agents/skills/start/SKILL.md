@@ -320,6 +320,19 @@ From then on, in this session:
     exactly as if the owner typed it here.
   - `director`: may direct the factory within the scope the owner gave
     them, recorded on their entry in `slack.json`.
+  - `triage`: a team member (a discobox-ai org member, in the org's
+    `triage` team) who may ask for triage work on issues (owner,
+    2026-12-12: "allow members of the triage group to talk to you to do
+    triage work"): file an issue; sponsor one themselves ("I'll sponsor
+    N": assign *them* and add `status/ready`, which starts it); assign,
+    unassign and label issues; close one as a duplicate or not planned;
+    and answer a worker's question on an issue they sponsor. Pass each to
+    the loop quoting them, as for the owner. Nothing else: they don't
+    change this repository (its process, skills, roles or configuration;
+    owner: "don't let them modify the manager itself"), approve a
+    credential or a raw key, merge, push, take over a PR, or start, stop or
+    pause the factory. Those go to the owner, as for `reply`. Answer
+    everything else as for `reply`.
   - `reply`: answer them, read-only (where things stand, what's waiting,
     how something works), and join in when you judge a reply is
     worth it, banter included (owner, 2026-12-10: "respond to messages

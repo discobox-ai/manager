@@ -9,7 +9,8 @@
 //   from a person in slack.json's list: a mention, a DM, or a reply in a
 //   thread the factory is in. Every person is matched by Slack user id,
 //   never by name (owner, 2026-12-09), and each line carries their role:
-//   `owner` and `director` may direct the factory; `reply` people get
+//   `owner` and `director` may direct the factory; `triage` people may ask
+//   for triage work on issues (owner, 2026-12-12); `reply` people get
 //   answers and change nothing. Anyone else's message is dropped.
 //
 // The channel and the list live in the state directory (slack.json), not
@@ -18,7 +19,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { stateDir } from './state.ts'
 
-export type Role = 'owner' | 'director' | 'reply'
+export type Role = 'owner' | 'director' | 'triage' | 'reply'
 export type Person = { id: string; handle: string; role: Role }
 export type SlackConfig = { channel: string; owner: string; botUser?: string; people: Person[] }
 
