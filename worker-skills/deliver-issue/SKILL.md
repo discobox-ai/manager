@@ -215,6 +215,13 @@ gh pr checks $P --repo $REPO --json name,bucket
     line that shows it;
   - a judgement for the owner: ask (`worker`, Asking the owner).
 
+  **A security finding is fixed in this PR, never deferred** (owner,
+  2026-12-12: "security is very important we must do the most secure
+  thing"). A bypass, a leak or a wider grant the review finds is right by
+  default. Fix it here, however many rounds it takes, and don't answer it as
+  out of scope or file it as a follow-up to merge sooner. When a reading is
+  unclear, refuse rather than guess.
+
   Then post one comment, whether or not you pushed:
   ```markdown
   **Response to merge score** at `<the sha it scored>`

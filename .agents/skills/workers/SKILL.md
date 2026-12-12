@@ -576,6 +576,14 @@ skill, Power). You do the parts they can't:
 `discobox tag` starts a stopped box to write the tag, so a box you tag while
 it sleeps is awake afterwards: stop it again if it has nothing to do.
 
+## Security findings (owner, 2026-12-12)
+
+"security is very important we must do the most secure thing": a PR whose
+review keeps finding security problems keeps going until none are left.
+Don't offer the owner "merge now and file the rest as follow-ups" for a
+security finding, and don't stop waking its worker after some number of
+rounds. Report progress when it's useful, not as a merge-or-continue choice.
+
 ## Rebases
 
 A PR that conflicts with its base is rebased only when it's ready to merge.
