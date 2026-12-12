@@ -6,9 +6,14 @@
 // "no status" the neutral; every chart has its numbers in a table too.
 // public/statusboard.js adds the hover tooltips.
 import type { Handle } from 'remix/component'
+import { unsafeHTML } from 'remix/component'
 
 import {
   AGES,
+  ageOf,
+  type TileKey,
+  type Tree,
+  type TreeNode,
   type Board,
   GROUPS,
   type GroupKey,
@@ -58,7 +63,7 @@ export function StatusBoardPage(
         </p>
         {error ? <p class="sb-err">The last read failed: {error}</p> : null}
         {!b ? <p class="sb-wait">Reading GitHub; reload in a minute or two.</p> : <Body b={b} />}
-        <script src={asset('statusboard.js')} defer></script>
+        <script type="module" src={asset('statusboard.js')}></script>
       </Shell>
     )
   }
@@ -70,24 +75,41 @@ function Body(handle: Handle<{ b: Board }>) {
     const t = b.tiles
     return (
       <>
+        <script type="application/json" id="sb-names" innerHTML={unsafeHTML(namesJson())} />
+        <p class="sb-note">
+          Click a tile, a bar, a segment or a cell to filter the tables below to those items.
+        </p>
         <section class="sb-tiles" aria-label="Headline counts">
           <Tile
+            tile="owner"
             n={t.owner}
             label="Waiting on you"
             note={`${t.ready} PRs ready for approval, plus issues needing a decision or input`}
           />
           <Tile
+            tile="blocked"
             n={t.blocked}
             label="Blocked issues"
             note="on another issue, a PR, a release or someone outside"
           />
-          <Tile n={t.progress} label="Issues in progress" note="a worker is on each" />
           <Tile
+            tile="progress"
+            n={t.progress}
+            label="Issues in progress"
+            note="a worker is on each"
+          />
+          <Tile
+            tile="sponsor"
             n={t.sponsor}
             label="Waiting for a sponsor"
             note="triaged; an assignee puts status/ready on to start"
           />
-          <Tile n={t.unknown} label="No status" note="open issues with no status label" />
+          <Tile
+            tile="unknown"
+            n={t.unknown}
+            label="No status"
+            note="open issues with no status label"
+          />
         </section>
 
         <h2>Issues by status, per repository</h2>
@@ -107,10 +129,23 @@ function Body(handle: Handle<{ b: Board }>) {
         </p>
         <AgeTable b={b} />
 
+        <h2>What to clear first</h2>
+        <p class="sb-note">
+          Each root blocks other issues and is blocked by nothing open. Below it, what it blocks,
+          and what those block in turn. Sorted by how many items clearing it would free.
+        </p>
+        <TreeView tree={b.tree} />
+
         <h2>Blocked, and on what</h2>
         <BlockedTable items={b.issues.filter((i) => i.group === 'blocked')} />
 
-        <h2>Every open issue and PR, by status</h2>
+        <h2 id="sb-items">Every open issue and PR, by status</h2>
+        <div id="sb-filter" class="sb-filterbar" hidden>
+          <span class="sb-filter-what"></span>
+          <button type="button" class="sb-filter-clear">
+            Clear the filter
+          </button>
+        </div>
         {[...STATUSES, 'tracking', 'unknown'].map((s) => (
           <Bucket
             status={s as Status}
@@ -122,15 +157,50 @@ function Body(handle: Handle<{ b: Board }>) {
   }
 }
 
-function Tile(handle: Handle<{ n: number; label: string; note: string }>) {
+function Tile(handle: Handle<{ tile: TileKey; n: number; label: string; note: string }>) {
   return () => (
-    <div class="sb-tile">
-      <div class="sb-tile-n">{num(handle.props.n)}</div>
-      <div class="sb-tile-l">{handle.props.label}</div>
-      <div class="sb-tile-note">{handle.props.note}</div>
-    </div>
+    <button
+      type="button"
+      class="sb-tile"
+      data-filter={`tile=${handle.props.tile}`}
+      aria-pressed="false"
+      title={`Show only: ${handle.props.label}`}
+    >
+      <span class="sb-tile-n">{num(handle.props.n)}</span>
+      <span class="sb-tile-l">{handle.props.label}</span>
+      <span class="sb-tile-note">{handle.props.note}</span>
+    </button>
   )
 }
+
+/** The names the filter bar uses to say what it shows. */
+function namesJson(): string {
+  return JSON.stringify({
+    tile: {
+      owner: 'waiting on you',
+      blocked: 'blocked issues',
+      progress: 'issues in progress',
+      sponsor: 'waiting for a sponsor',
+      unknown: 'issues with no status',
+    },
+    group: Object.fromEntries(GROUPS.map((g) => [g.key, g.title.toLowerCase()])),
+    stage: STAGE_TITLE,
+    status: STATUS_TITLE,
+    age: Object.fromEntries(AGES.map((a) => [a.key, a.title])),
+  }).replace(/</g, '\\u003c')
+}
+
+/** The data attributes the filter reads off an item's row. */
+const rowAttrs = (x: Item) => ({
+  'data-item': `${x.repo}#${x.number}`,
+  'data-kind': x.kind,
+  'data-repo': x.repo,
+  'data-group': x.group,
+  'data-status': x.status,
+  'data-stage': x.stage ?? '',
+  'data-age': x.kind === 'issue' ? ageOf(x.ageH) : '',
+  'data-tiles': x.tiles.join(' '),
+})
 
 function Legend() {
   return () => (
@@ -171,7 +241,16 @@ function RepoBars(handle: Handle<{ b: Board }>) {
             const segs = GROUPS.filter((g) => r.counts[g.key] > 0)
             return (
               <g>
-                <text class="sb-axis" x={L - 8} y={y + barH / 2 + 4} text-anchor="end">
+                <text
+                  class="sb-axis sb-click"
+                  x={L - 8}
+                  y={y + barH / 2 + 4}
+                  text-anchor="end"
+                  tabindex={0}
+                  role="button"
+                  aria-pressed="false"
+                  data-filter={`kind=issue&repo=${r.repo}`}
+                >
                   {shortRepo(r.repo)}
                 </text>
                 {segs.map((g, j) => {
@@ -187,6 +266,10 @@ function RepoBars(handle: Handle<{ b: Board }>) {
                       height={barH}
                       rx={last ? 3 : 0}
                       tabindex={0}
+                      role="button"
+                      aria-pressed="false"
+                      aria-label={`${shortRepo(r.repo)}, ${g.title}: ${r.counts[g.key]} issues. Filter to these.`}
+                      data-filter={`kind=issue&repo=${r.repo}&group=${g.key}`}
                       data-tip={`${shortRepo(r.repo)} · ${g.title}: ${num(r.counts[g.key])}`}
                     />
                   )
@@ -267,6 +350,10 @@ function StageBars(handle: Handle<{ b: Board }>) {
                     height={barH}
                     rx={3}
                     tabindex={0}
+                    role="button"
+                    aria-pressed="false"
+                    aria-label={`${STAGE_TITLE[r.stage]}: ${r.count} PRs. Filter to these.`}
+                    data-filter={`kind=pr&stage=${r.stage}`}
                     data-tip={`${STAGE_TITLE[r.stage]}: ${num(r.count)}`}
                   />
                 ) : (
@@ -314,9 +401,14 @@ function AgeTable(handle: Handle<{ b: Board }>) {
                   const pct = n ? Math.round(12 + (n / max) * 58) : 0
                   return (
                     <td
-                      class="n"
+                      class={n ? 'n sb-click' : 'n'}
                       style={n ? `--sb-heat:${pct}%` : undefined}
                       data-heat={n ? '1' : undefined}
+                      tabindex={n ? 0 : undefined}
+                      role={n ? 'button' : undefined}
+                      aria-pressed={n ? 'false' : undefined}
+                      data-filter={n ? `kind=issue&group=${r.group}&age=${a.key}` : undefined}
+                      title={n ? `Show these ${n}` : undefined}
                     >
                       {n || ''}
                     </td>
@@ -360,7 +452,7 @@ function BlockedTable(handle: Handle<{ items: Item[] }>) {
           </thead>
           <tbody>
             {items.map((x) => (
-              <tr>
+              <tr {...rowAttrs(x)}>
                 <td>
                   <ItemLink x={x} />
                 </td>
@@ -411,7 +503,7 @@ function Bucket(handle: Handle<{ status: Status; items: Item[] }>) {
             </thead>
             <tbody>
               {sorted.map((x) => (
-                <tr>
+                <tr {...rowAttrs(x)}>
                   <td>
                     {x.kind === 'pr' ? 'PR ' : ''}
                     <ItemLink x={x} />
@@ -427,6 +519,95 @@ function Bucket(handle: Handle<{ status: Status; items: Item[] }>) {
             </tbody>
           </table>
         </div>
+      </details>
+    )
+  }
+}
+
+// The reverse blocking tree (app/statusboard.ts, buildTree): roots first,
+// what each blocks nested under it. A node already shown on the way down
+// (a cycle, or a second parent) isn't expanded again.
+function TreeView(handle: Handle<{ tree: Tree }>) {
+  return () => {
+    const t = handle.props.tree
+    return (
+      <div class="sb-tree">
+        {t.roots.length === 0 ? <p class="sb-note">Nothing blocks anything.</p> : null}
+        <ul class="sb-tree-roots">
+          {t.roots.map((n) => (
+            <li>
+              <Node n={n} depth={0} />
+            </li>
+          ))}
+        </ul>
+        {t.cycles.length ? (
+          <>
+            <h3>Blocking each other, with no root</h3>
+            <p class="sb-note">
+              These only block each other, in a cycle. One of them is stale: read their blocking
+              comments.
+            </p>
+            <ul class="sb-tree-roots">
+              {t.cycles.map((n) => (
+                <li>
+                  <Node n={n} depth={0} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <p class="sb-note">
+          {t.unrelated} open issues aren't in any blocking relation.
+          {t.unnamed.length
+            ? ` ${t.unnamed.length} blocked issues name nothing they wait on: ${t.unnamed
+                .map((i) => `${shortRepo(i.repo)}#${i.number}`)
+                .join(', ')}.`
+            : ''}
+        </p>
+      </div>
+    )
+  }
+}
+
+function Node(handle: Handle<{ n: TreeNode; depth: number }>) {
+  return () => {
+    const { n, depth } = handle.props
+    const ref = `${shortRepo(n.repo)}#${n.number}`
+    const head = (
+      <span class={`sb-node sb-node-${n.state}`}>
+        {n.href ? <a href={n.href}>{ref}</a> : <span>{ref}</span>}
+        {n.title ? <span class="sb-node-title"> {n.title}</span> : null}
+        {n.state === 'closed' ? (
+          <span class="sb-badge sb-badge-stale">closed: a stale block</span>
+        ) : null}
+        {n.state === 'outside' ? <span class="sb-badge">not a watched repository</span> : null}
+        {n.status && n.state === 'open' ? (
+          <span class="sb-badge">{STATUS_TITLE[n.status]}</span>
+        ) : null}
+        {n.prs.map((p) => (
+          <a class="sb-badge sb-badge-pr" href={p.href}>
+            PR #{p.number}
+          </a>
+        ))}
+        {n.repeat ? <span class="sb-node-repeat"> (shown above)</span> : null}
+        {n.unblocks && !n.repeat ? (
+          <span class="sb-unblocks">
+            frees {n.unblocks} item{n.unblocks === 1 ? '' : 's'}
+          </span>
+        ) : null}
+      </span>
+    )
+    if (!n.children.length || n.repeat) return head
+    return (
+      <details open={depth < 1}>
+        <summary>{head}</summary>
+        <ul>
+          {n.children.map((c) => (
+            <li>
+              <Node n={c} depth={depth + 1} />
+            </li>
+          ))}
+        </ul>
       </details>
     )
   }

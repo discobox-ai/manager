@@ -38,7 +38,13 @@ forwards.
   review, approved). Tiles for what waits on the owner, what's blocked, in
   progress, waiting for a sponsor and without a status; issues by status per
   repository, PRs by stage, how long issues have sat in their status, what
-  each blocked issue waits on, and every item in a table by status.
+  each blocked issue waits on, and every item in a table by status. Clicking
+  a tile, a bar, a segment or a cell filters the tables to those items; the
+  URL hash holds the filter, so a filtered view can be linked
+  (`public/statusboard-filter.js`). "What to clear first" is the reverse
+  blocking tree: roots block others and wait on nothing open, each with what
+  it blocks nested under it and how many items clearing it frees, and a
+  blocker that's already closed marked as a stale block.
   `pipeline/statusboard.ts` reads it with GraphQL into
   `<data>/statusboard.json`, at most every 10 minutes while the page is
   viewed (`app/statusboard.ts`).

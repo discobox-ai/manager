@@ -2,8 +2,16 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import {
+  describe as describeFilter,
+  formatFilter,
+  isEmpty,
+  matches,
+  parseFilter,
+} from '../public/statusboard-filter.js'
+import {
   ageOf,
   blockersOf,
+  buildTree,
   type BoardData,
   type BoardIssue,
   type BoardPr,
@@ -170,5 +178,128 @@ describe('computeBoard', () => {
     assert.deepEqual(status, { 20: 'in-review', 21: 'blocked', 22: 'in-progress' })
     assert.ok(b.issues.find((i) => i.number === 2)!.blockers)
     assert.equal(b.ages.find((a) => a.group === 'owner')!.total, 1)
+  })
+})
+
+describe('buildTree', () => {
+  const blocked = (number: number, body: string, repo = 'org/app') =>
+    iss({ number, repo, labels: ['status/blocked'], comments: [{ author: BOT, at: '1', body }] })
+  it('roots block others and wait on nothing open; children nest; counts are distinct', () => {
+    const d = data([
+      iss({ number: 1, labels: ['status/in-progress'] }),
+      blocked(2, 'Blocked on #1.'),
+      blocked(3, 'Waits on #2 and #1.'),
+      blocked(4, 'Blocked until #3 merges.'),
+      iss({ number: 9, labels: ['status/triaged'] }),
+    ])
+    const t = buildTree(d)
+    assert.deepEqual(
+      t.roots.map((r) => [r.key, r.unblocks]),
+      [['org/app#1', 3]],
+    )
+    const one = t.roots[0]!
+    assert.deepEqual(
+      one.children.map((c) => c.key),
+      ['org/app#2', 'org/app#3'],
+    )
+    // #3 also hangs under #2: shown again there, but counted once
+    assert.equal(one.children[0]!.children[0]!.key, 'org/app#3')
+    assert.equal(t.unrelated, 1)
+    assert.deepEqual(t.cycles, [])
+  })
+  it('marks a ref that is no longer open as a stale block, and a ref outside as outside', () => {
+    const t = buildTree(data([blocked(2, 'Blocked on #50 and other/x#3.')]))
+    const byKey = Object.fromEntries(t.roots.map((r) => [r.key, r]))
+    assert.equal(byKey['org/app#50']!.state, 'closed')
+    assert.equal(byKey['other/x#3']!.state, 'outside')
+    assert.equal(byKey['org/app#50']!.unblocks, 1)
+  })
+  it('a blocker that is itself blocked only on closed items is still a root', () => {
+    const t = buildTree(data([blocked(2, 'Blocked on #50.'), blocked(3, 'Blocked on #2.')]))
+    assert.deepEqual(
+      t.roots.map((r) => r.key),
+      ['org/app#50', 'org/app#2'],
+    )
+    assert.equal(t.roots[0]!.unblocks, 2)
+  })
+  it('a cycle with no root is listed once, and the walk ends', () => {
+    const t = buildTree(data([blocked(2, 'Blocked on #3.'), blocked(3, 'Blocked on #2.')]))
+    assert.deepEqual(t.roots, [])
+    assert.equal(t.cycles.length, 1)
+    const c = t.cycles[0]!
+    assert.equal(c.children[0]!.children[0]!.repeat, true)
+  })
+  it('names the open PRs for a blocker, and lists blocked issues that name nothing', () => {
+    const t = buildTree(
+      data(
+        [
+          iss({ number: 1, labels: ['status/in-progress'] }),
+          blocked(2, 'Blocked on #1.'),
+          blocked(5, 'blocked, see the thread'),
+        ],
+        [pr({ number: 20, closes: [1] })],
+      ),
+    )
+    assert.deepEqual(
+      t.roots[0]!.prs.map((p) => p.number),
+      [20],
+    )
+    assert.deepEqual(
+      t.unnamed.map((i) => i.number),
+      [5],
+    )
+  })
+})
+
+describe('the filter (public/statusboard-filter.js)', () => {
+  it('round-trips through the URL hash, keeping known keys only', () => {
+    const f = parseFilter('#kind=issue&repo=org%2Fapp&group=blocked&bogus=1')
+    assert.deepEqual(f, { kind: 'issue', repo: 'org/app', group: 'blocked' })
+    assert.equal(formatFilter(f), '#kind=issue&repo=org%2Fapp&group=blocked')
+    assert.equal(formatFilter({}), '')
+    assert.equal(isEmpty(parseFilter('')), true)
+  })
+  it('matches every key it names, tiles by membership', () => {
+    const row = { kind: 'issue', repo: 'org/app', group: 'blocked', age: 'w4', tiles: 'blocked' }
+    assert.equal(matches(row, { kind: 'issue', group: 'blocked' }), true)
+    assert.equal(matches(row, { kind: 'issue', group: 'blocked', age: 'd1' }), false)
+    assert.equal(matches(row, { tile: 'blocked' }), true)
+    assert.equal(matches(row, { tile: 'owner' }), false)
+    assert.equal(
+      matches({ kind: 'pr', stage: 'draft', tiles: '' }, { kind: 'pr', stage: 'draft' }),
+      true,
+    )
+  })
+  it('says what it shows, in the page’s words', () => {
+    const names = { group: { blocked: 'blocked' }, age: { w4: '1 to 4 weeks' } }
+    assert.equal(
+      describeFilter(parseFilter('#kind=issue&repo=org/app&group=blocked&age=w4'), names),
+      'issues · in app · blocked · in that status 1 to 4 weeks',
+    )
+  })
+  it('matches what the page tags its items with', () => {
+    const b = computeBoard(
+      data(
+        [iss({ number: 1, labels: ['status/needs-input'] })],
+        [pr({ number: 20, labels: ['status/in-review'] })],
+      ),
+      NOW,
+    )
+    const tagged = (x: {
+      kind: string
+      repo: string
+      group: string
+      tiles: string[]
+      stage?: string
+    }) => ({
+      kind: x.kind,
+      repo: x.repo,
+      group: x.group,
+      stage: x.stage ?? '',
+      tiles: x.tiles.join(' '),
+    })
+    const all = [...b.issues, ...b.prs].map(tagged)
+    assert.equal(all.filter((r) => matches(r, { tile: 'owner' })).length, 2)
+    assert.equal(all.filter((r) => matches(r, { kind: 'pr', stage: 'in-review' })).length, 1)
   })
 })

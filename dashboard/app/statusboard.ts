@@ -129,15 +129,189 @@ const BLOCKING = /\bblock(ed|s|ing)?\b|\bwaits?\s+(on|for)\b|\buntil\b/i
 
 /** What the newest blocking comment names: #N (this repository) or owner/repo#N. */
 export function blockersOf(i: Pick<BoardIssue, 'repo' | 'number' | 'comments'>): string[] {
+  return blockerRefs(i).map((r) =>
+    r.repo === i.repo ? `#${r.number}` : `${shortRepo(r.repo)}#${r.number}`,
+  )
+}
+
+/** The issues and PRs the newest blocking comment names, with their repositories. */
+export function blockerRefs(
+  i: Pick<BoardIssue, 'repo' | 'number' | 'comments'>,
+): { repo: string; number: number }[] {
   const c = i.comments.filter((x) => BLOCKING.test(x.body)).at(-1)
   if (!c) return []
-  const out = new Set<string>()
+  const out = new Map<string, { repo: string; number: number }>()
   for (const m of c.body.matchAll(/(?:([\w.-]+\/[\w.-]+))?#(\d+)\b/g)) {
     const repo = m[1] ?? i.repo
-    if (repo === i.repo && Number(m[2]) === i.number) continue
-    out.add(repo === i.repo ? `#${m[2]}` : `${repo.split('/')[1]}#${m[2]}`)
+    const number = Number(m[2])
+    if (repo === i.repo && number === i.number) continue
+    out.set(`${repo}#${number}`, { repo, number })
   }
-  return [...out]
+  return [...out.values()]
+}
+
+// --- the reverse blocking tree -----------------------------------------------------------
+// (owner, 2026-12-12: "a reverse blocking tree so the root nodes are issues
+// blocking issues or issues that are not blocked on anything"). Edges run
+// from what blocks to what it blocks, read from each blocked issue's newest
+// blocking comment. A root blocks something and is blocked by nothing open:
+// clear it and what it blocks can move. A ref that isn't open any more is
+// a stale block, shown as such.
+
+export type TreeNode = {
+  key: string
+  repo: string
+  number: number
+  /** open, closed (not among the open items of a watched repository), or outside (an unwatched repository). */
+  state: 'open' | 'closed' | 'outside'
+  title?: string
+  href?: string
+  url?: string
+  status?: Status
+  /** Open PRs for this issue: the work that would clear it. */
+  prs: { number: number; href: string }[]
+  children: TreeNode[]
+  /** Already shown under another parent, or a cycle back: not expanded again. */
+  repeat?: boolean
+  /** Distinct items below it. */
+  unblocks: number
+}
+export type Tree = {
+  roots: TreeNode[]
+  /** Blocked items no root reaches: they only block each other. */
+  cycles: TreeNode[]
+  /** Open issues in no blocking relation. */
+  unrelated: number
+  /** Blocked issues whose comment names nothing. */
+  unnamed: Item[]
+}
+
+export function buildTree(d: Pick<BoardData, 'repos' | 'issues' | 'prs'>): Tree {
+  const key = (repo: string, n: number) => `${repo}#${n}`
+  const open = new Map(d.issues.map((i) => [key(i.repo, i.number), i]))
+  const openPrs = new Map(d.prs.map((p) => [key(p.repo, p.number), p]))
+  const watched = new Set(d.repos)
+  const prsFor = new Map<string, { number: number; href: string }[]>()
+  for (const p of d.prs)
+    for (const n of prIssueNumbers(p)) {
+      const k = key(p.repo, n)
+      prsFor.set(k, [
+        ...(prsFor.get(k) ?? []),
+        { number: p.number, href: `/pr/${shortRepo(p.repo)}/${p.number}` },
+      ])
+    }
+  // blocker key -> the keys it blocks; blocked key -> its blocker keys
+  const blocks = new Map<string, Set<string>>()
+  const blockedBy = new Map<string, string[]>()
+  const unnamed: BoardIssue[] = []
+  for (const i of d.issues) {
+    const s = statusOf(i.labels)
+    if (s !== 'blocked' && s !== 'waiting-external') continue
+    const refs = blockerRefs(i)
+    if (refs.length === 0) {
+      if (s === 'blocked') unnamed.push(i)
+      continue
+    }
+    const me = key(i.repo, i.number)
+    blockedBy.set(
+      me,
+      refs.map((r) => key(r.repo, r.number)),
+    )
+    for (const r of refs) {
+      const k = key(r.repo, r.number)
+      blocks.set(k, (blocks.get(k) ?? new Set()).add(me))
+    }
+  }
+  const isOpen = (k: string) => open.has(k) || openPrs.has(k)
+  // Blocked by something still open: not a root.
+  const stillBlocked = (k: string) => (blockedBy.get(k) ?? []).some(isOpen)
+  const node = (k: string, seen: Set<string>, onPath: Set<string>): TreeNode => {
+    const [repo, n] = [k.slice(0, k.lastIndexOf('#')), Number(k.slice(k.lastIndexOf('#') + 1))]
+    const i = open.get(k)
+    const p = openPrs.get(k)
+    const base: TreeNode = {
+      key: k,
+      repo,
+      number: n,
+      state: i || p ? 'open' : watched.has(repo) ? 'closed' : 'outside',
+      ...(i
+        ? {
+            title: i.title,
+            url: i.url,
+            href: `/issue/${shortRepo(repo)}/${n}`,
+            status: statusOf(i.labels),
+          }
+        : p
+          ? { title: p.title, url: p.url, href: `/pr/${shortRepo(repo)}/${n}` }
+          : {}),
+      prs: prsFor.get(k) ?? [],
+      children: [],
+      unblocks: 0,
+    }
+    if (seen.has(k) || onPath.has(k)) return { ...base, repeat: true }
+    seen.add(k)
+    onPath.add(k)
+    const kids = [...(blocks.get(k) ?? [])].sort()
+    base.children = kids.map((c) => node(c, seen, onPath))
+    onPath.delete(k)
+    return base
+  }
+  const count = (t: TreeNode): Set<string> => {
+    const out = new Set<string>()
+    for (const c of t.children) {
+      out.add(c.key)
+      if (!c.repeat) for (const x of count(c)) out.add(x)
+    }
+    t.unblocks = out.size
+    return out
+  }
+  const rootKeys = [...blocks.keys()].filter((k) => !stillBlocked(k))
+  const reached = new Set<string>()
+  const roots = rootKeys.map((k) => {
+    // Each root's own walk, so a shared child shows under every root it blocks.
+    const t = node(k, new Set(), new Set())
+    count(t)
+    const walk = (x: TreeNode) => {
+      reached.add(x.key)
+      x.children.forEach(walk)
+    }
+    walk(t)
+    return t
+  })
+  roots.sort((a, b) => b.unblocks - a.unblocks || a.key.localeCompare(b.key))
+  // What no root reaches is a cycle (or hangs off one): one entry per cycle.
+  const cycles: TreeNode[] = []
+  for (const k of [...blockedBy.keys()].sort()) {
+    if (reached.has(k)) continue
+    const t = node(k, new Set(), new Set())
+    count(t)
+    const walk = (x: TreeNode) => {
+      reached.add(x.key)
+      x.children.forEach(walk)
+    }
+    walk(t)
+    cycles.push(t)
+  }
+  const related = new Set([...blocks.keys(), ...blockedBy.keys()])
+  const unrelated = d.issues.filter((i) => !related.has(key(i.repo, i.number))).length
+  return {
+    roots,
+    cycles,
+    unrelated,
+    unnamed: unnamed.map((i) => ({
+      kind: 'issue',
+      repo: i.repo,
+      number: i.number,
+      title: i.title,
+      url: i.url,
+      href: `/issue/${shortRepo(i.repo)}/${i.number}`,
+      assignees: i.assignees,
+      status: statusOf(i.labels),
+      group: groupOf(statusOf(i.labels)),
+      tiles: [],
+      ageH: 0,
+    })),
+  }
 }
 
 // --- a PR's stage --------------------------------------------------------------------
@@ -241,6 +415,24 @@ export type Item = {
   ageH: number
   stage?: Stage
   blockers?: string[]
+  /** The tiles it counts toward (the page's filter matches on these). */
+  tiles: TileKey[]
+}
+
+export const TILES = ['owner', 'blocked', 'progress', 'sponsor', 'unknown'] as const
+export type TileKey = (typeof TILES)[number]
+
+/** Which headline tiles an item counts toward. */
+export function tilesOf(x: Pick<Item, 'kind' | 'group' | 'status' | 'stage'>): TileKey[] {
+  const out: TileKey[] = []
+  if (x.kind === 'issue') {
+    if (x.group === 'owner') out.push('owner')
+    if (x.group === 'blocked') out.push('blocked')
+    if (x.status === 'in-progress') out.push('progress')
+    if (x.status === 'triaged') out.push('sponsor')
+    if (x.status === 'unknown') out.push('unknown')
+  } else if (x.stage === 'in-review') out.push('owner')
+  return out
 }
 
 export const AGES = [
@@ -272,6 +464,7 @@ export type Board = {
   stages: { stage: Stage; count: number }[]
   /** Open issues per group, by how long they've sat in their status. */
   ages: { group: GroupKey; counts: Record<AgeKey, number>; total: number }[]
+  tree: Tree
 }
 
 const zero = <K extends string>(keys: readonly K[]): Record<K, number> =>
@@ -293,6 +486,7 @@ export function computeBoard(d: BoardData, now = Date.now()): Board {
       assignees: i.assignees,
       status,
       group: groupOf(status),
+      tiles: [],
       ageH: hours(statusSince(i)),
       ...(status === 'blocked' || status === 'waiting-external' ? { blockers: blockersOf(i) } : {}),
     }
@@ -318,10 +512,12 @@ export function computeBoard(d: BoardData, now = Date.now()): Board {
       assignees: p.assignees,
       status,
       group: groupOf(status),
+      tiles: [],
       ageH: hours(p.updatedAt),
       stage,
     }
   })
+  for (const x of [...issues, ...prs]) x.tiles = tilesOf(x)
   const count = (xs: Item[], f: (x: Item) => boolean) => xs.filter(f).length
   const groupKeys = GROUPS.map((g) => g.key)
   const ageKeys = AGES.map((a) => a.key)
@@ -354,6 +550,7 @@ export function computeBoard(d: BoardData, now = Date.now()): Board {
     byRepo,
     stages: STAGES.map((stage) => ({ stage, count: count(prs, (p) => p.stage === stage) })),
     ages,
+    tree: buildTree(d),
   }
 }
 
