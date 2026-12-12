@@ -42,7 +42,9 @@ function run(w: World): Action[] {
       const want = MIRRORED.find((s) => issues.some((i) => i.labels.includes(s)))
       const has = pr.labels.filter((l) => mirrored.includes(l))
       const add = want && !has.includes(want) ? [want] : []
-      const remove = has.filter((l) => l !== want)
+      // A PR paused on its own is paused on purpose (its comment says why):
+      // only a copy of its issue's status comes off (2026-12-12, #2280).
+      const remove = has.filter((l) => l !== want && l !== 'status/paused')
       if (add.length === 0 && remove.length === 0) continue
       out.push({
         kind: 'label',

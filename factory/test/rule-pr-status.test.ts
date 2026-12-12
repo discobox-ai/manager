@@ -18,6 +18,9 @@ test("a PR shows its issue's waiting status, and loses it when the issue moves o
   const [b] = prStatus.run(world({ repo: { prs: [labelled], issues: [moved] } }))
   assert.ok(b?.kind === 'label')
   assert.deepEqual([b.add, b.remove], [[], ['status/blocked']])
+  // a PR paused on its own keeps it
+  const paused = { ...p, labels: ['status/paused'] }
+  assert.deepEqual(prStatus.run(world({ repo: { prs: [paused], issues: [moved] } })), [])
   // an ADR PR's Part of issue counts too
   const adr = pr({ number: 71, body: 'Part of #7', closes: [] })
   const [c] = prStatus.run(world({ repo: { prs: [adr], issues: [blocked] } }))
