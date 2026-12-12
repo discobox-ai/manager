@@ -606,7 +606,21 @@ export const issueExternallyBlocked = (i: WaitingIssue) =>
  * on its PR.
  */
 export const prBlocked = (r: Report) =>
-  [...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])].includes('status/blocked')
+  [...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])].some(
+    (l) => l === 'status/blocked' || l === 'status/paused',
+  )
+
+/**
+ * A PR waiting on the owner's input or decision: it or its issue says
+ * needs-input or needs-decision (the heartbeat's pr-status rule mirrors the
+ * issue's onto the PR). It goes with the issues waiting on you, not Open
+ * (owner, 2026-12-12: Open is "anything that is effectively open, but not
+ * blocked, not ready: the left over unexplained group").
+ */
+export const prNeedsOwner = (r: Report) =>
+  [...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])].some(
+    (l) => l === 'status/needs-input' || l === 'status/needs-decision',
+  )
 
 // Why the merge bot (worker-skills/merge-queue) isn't merging an approved PR,
 // from what it leaves on the PR: the needs-rebase label on a conflict, or its

@@ -6,6 +6,7 @@ import {
   issueExternallyBlocked,
   prBlocked,
   prExternallyBlocked,
+  prNeedsOwner,
   stage,
   type Report,
   type WaitingIssue,
@@ -32,8 +33,19 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
       title: 'Ready for approval',
       entries: pr((r) => live(r) && stage(r) === 'ready'),
     },
-    { key: 'issues', title: 'Needs your input', entries: iss(liveIssue) },
-    { key: 'open', title: 'Open', entries: pr((r) => live(r) && stage(r) !== 'ready') },
+    {
+      key: 'issues',
+      title: 'Needs your input',
+      entries: [
+        ...pr((r) => live(r) && stage(r) !== 'ready' && prNeedsOwner(r)),
+        ...iss(liveIssue),
+      ],
+    },
+    {
+      key: 'open',
+      title: 'Open · not blocked, not ready, not waiting on you',
+      entries: pr((r) => live(r) && stage(r) !== 'ready' && !prNeedsOwner(r)),
+    },
     {
       key: 'snoozed',
       title: 'Snoozed · back when they change',
@@ -49,7 +61,7 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
     },
     {
       key: 'blocked',
-      title: 'Blocked · on another issue, PR or release',
+      title: 'Blocked or paused · on another issue, PR or release',
       entries: pr(
         (r) => !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r) && prBlocked(r),
       ),

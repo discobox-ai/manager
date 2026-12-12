@@ -233,6 +233,8 @@ describe('groupsOf', () => {
       report({ number: 5 }, { labels: ['status/in-review', 'status/waiting-external'] }),
       report({ number: 6 }, { review: 'approved', approvedBy: [OWNER] }),
       report({ number: 9 }, { labels: ['status/blocked'] }),
+      report({ number: 10 }, { labels: ['status/needs-input'] }),
+      report({ number: 11 }, { labels: ['status/paused'] }),
     ]
     const issues = [
       issue(['status/needs-decision'], { number: 7 }),
@@ -240,11 +242,11 @@ describe('groupsOf', () => {
     ]
     assert.deepEqual(where(groupsOf(prs, issues)), {
       ready: ['pr1', 'pr2'],
-      issues: ['issue7'],
+      issues: ['pr10', 'issue7'],
       open: ['pr3'],
       snoozed: [],
       answered: [],
-      blocked: ['pr9'],
+      blocked: ['pr9', 'pr11'],
       external: ['pr5', 'issue8'],
       approved: ['pr4', 'pr6'],
     })
