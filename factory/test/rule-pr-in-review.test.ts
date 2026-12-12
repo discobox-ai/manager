@@ -37,6 +37,13 @@ test('below 90 is not in review; an impasse is (owner, 2026-12-09)', () => {
   assert.deepEqual(changes([flat]), ['#1 +status/in-review'])
   const no = { ...p, comments: [processCheck(p)] }
   assert.deepEqual(changes([no]), [])
+  // Flat scores at older heads: the new head needs its own review first.
+  const old = pr({ number: 1, headOid: 'fedcba9876543' })
+  const pushed = {
+    ...p,
+    comments: [processCheck(p), review(old, 70), review(old, 70), review(old, 69)],
+  }
+  assert.deepEqual(changes([pushed]), [])
 })
 
 test('a Process check for an older head does not count', () => {

@@ -132,6 +132,10 @@ export function atImpasse(pr: OpenPr, bot: string): boolean {
       /\bimpasse\b/i.test(c.body),
   )
   if (declared) return true
+  // A trend is an impasse only once the head itself has a score: a push
+  // after the last one may have fixed it, and needs its own review
+  // (2026-12-12: #2158 sat in review at 359968a on scores from older heads).
+  if (scoreAtHead(pr, bot) === undefined) return false
   const s = mergeScores(pr, bot).map((x) => x.score)
   return s.length >= 3 && s.at(-1)! <= s.at(-2)! && s.at(-2)! <= s.at(-3)!
 }
