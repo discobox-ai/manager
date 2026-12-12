@@ -383,6 +383,20 @@ const BLOCKING = /\bblock(ed|s|ing)?\b|\bwaits?\s+(on|for)\b|\buntil\b/i
  * a verdictQuery answer names: `#N`, or `<repo>#N` for this repository.
  */
 /**
+ * An issue or PR reference in a comment: `#N`, `name#N` (the same owner) or
+ * `owner/name#N`. A short `vm#294` names discobox-ai/vm, never the comment's
+ * own repository (2026-12-12: the parsers read it as #294 here).
+ */
+const REF = /(?<![\w/.-])((?:[\w.-]+\/)?[\w.-]+)?#(\d+)\b/g
+
+/** Whether a reference's repository part (none, `name`, or `owner/name`) is `self` (`owner/name`, lowercase). */
+function sameRepo(part: string | undefined, self: string): boolean {
+  if (!part) return true
+  const p = part.toLowerCase()
+  return p.includes('/') ? p === self : `${self.split('/')[0]}/${p}` === self
+}
+
+/**
  * The same-repository issues and PRs the newest blocking comment in
  * `comments` names, the item itself left out (parseBlockers, for one item's
  * comments already read).
@@ -391,8 +405,8 @@ export function blockersOf(comments: Comment[], self: number, repo: string): num
   const c = comments.filter((x) => BLOCKING.test(x.body)).at(-1)
   if (!c) return []
   const refs = new Set<number>()
-  for (const m of c.body.matchAll(/(?:([\w.-]+\/[\w.-]+))?#(\d+)\b/g)) {
-    if (m[1] && m[1].toLowerCase() !== repo.toLowerCase()) continue
+  for (const m of c.body.matchAll(REF)) {
+    if (!sameRepo(m[1], repo.toLowerCase())) continue
     const r = Number(m[2])
     if (r !== self) refs.add(r)
   }
@@ -410,8 +424,8 @@ export function parseBlockers(data: J, repo: string): Map<number, number[]> {
       .at(-1) as J | undefined
     if (!c) continue
     const refs = new Set<number>()
-    for (const m of (c.body as string).matchAll(/(?:([\w.-]+\/[\w.-]+))?#(\d+)\b/g)) {
-      if (m[1] && m[1].toLowerCase() !== self) continue
+    for (const m of (c.body as string).matchAll(REF)) {
+      if (!sameRepo(m[1], self)) continue
       const r = Number(m[2])
       if (r !== n) refs.add(r)
     }

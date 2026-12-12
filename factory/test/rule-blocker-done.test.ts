@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseBlockers } from '../src/github.ts'
+import { blockersOf, parseBlockers } from '../src/github.ts'
 import { blockerDone, parseBlockedOn } from '../src/rules/blocker-done.ts'
 import { APP, box, issue, pr, world } from './helpers.ts'
 
@@ -77,4 +77,26 @@ test('parseBlockedOn: bare numbers are the box repo, name#N is the same owner, o
     { repo: 'discobox-ai/vm', number: 123 },
     { repo: 'other-org/x', number: 4 },
   ])
+})
+
+test('a short name#N names that repository, never the comment own one (2026-12-12, vm#294)', () => {
+  const data = {
+    repository: {
+      v10: {
+        comments: {
+          nodes: [
+            {
+              body: 'Blocked on vm#294, discobox#12, example-org/app#13 and #14 (and other/x#15).',
+              createdAt: '1',
+            },
+          ],
+        },
+      },
+    },
+  }
+  assert.deepEqual(parseBlockers(data, APP).get(10), [13, 14])
+  assert.deepEqual(
+    blockersOf([{ author: 'b', at: '1', body: 'Blocked on vm#294 and #7.' }], 10, APP),
+    [7],
+  )
 })
