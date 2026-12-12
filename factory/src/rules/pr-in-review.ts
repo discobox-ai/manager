@@ -153,7 +153,11 @@ export function wantInReview(pr: OpenPr, bot: string): Want {
   const score = scoreAtHead(pr, bot)
   if (score !== undefined && score >= REVIEW_BAR)
     return { want: true, why: `${ready.why}; reviewed ${score}/100`, gate: ready.gate }
-  if (atImpasse(pr, bot))
+  // A PR held on purpose (blocked or paused) isn't stuck: its flat scores
+  // are the hold, not an impasse (2026-12-12: ADR #2451 held until #2447
+  // reached 90 was put in review as one).
+  const held = pr.labels.some((l) => l === 'status/blocked' || l === 'status/paused')
+  if (!held && atImpasse(pr, bot))
     return {
       want: true,
       why: `${ready.why}; review at an impasse (${score ?? '?'}/100)`,
