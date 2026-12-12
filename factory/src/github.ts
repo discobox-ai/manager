@@ -586,8 +586,12 @@ export function lookupsFor(repo: string, boxes: Box[]): number[] {
   return [...out].sort((a, b) => a - b)
 }
 
-/** How many times a read is tried in all. */
-export const READ_TRIES = 3
+/**
+ * How many times a read is tried in all. Through the egress proxy even a
+ * one-field query is sometimes cut after ~33 s (2026-12-12: three in a row
+ * on discobox-ai/discobox while the same queries took 1–7 s just before).
+ */
+export const READ_TRIES = 5
 
 export class HttpError extends Error {
   readonly status: number
