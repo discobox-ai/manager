@@ -586,6 +586,24 @@ export function lookupsFor(repo: string, boxes: Box[]): number[] {
   return [...out].sort((a, b) => a - b)
 }
 
+/** How many times a read is tried in all. */
+export const READ_TRIES = 3
+
+export class HttpError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** A timeout, a dropped connection or a 5xx: worth one more try for a read. */
+export function retryable(e: unknown): boolean {
+  if (e instanceof HttpError) return e.status >= 500
+  const name = (e as Error)?.name
+  return name === 'TimeoutError' || name === 'AbortError' || e instanceof TypeError
+}
+
 export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAdmin {
   private readonly token: string
   constructor(token: string) {
@@ -593,7 +611,27 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
     this.token = token
   }
 
+  /**
+   * A read (a GET, or a GraphQL query: this file sends no mutations) that
+   * times out, is cut off, or gets a 5xx is tried again, up to READ_TRIES in
+   * all: through the egress proxy GitHub sometimes takes over a minute or
+   * resets the connection, and one failed page used to lose the whole
+   * repository's heartbeat (2026-12-12, two hours of "not read: terminated").
+   * A write is sent once, so a comment is never posted twice.
+   */
   private async request(method: string, path: string, body?: unknown): Promise<J> {
+    const read = method === 'GET' || path === '/graphql'
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.send(method, path, body)
+      } catch (e) {
+        if (!read || attempt >= READ_TRIES || !retryable(e)) throw e
+        await new Promise((r) => setTimeout(r, 2_000 * attempt))
+      }
+    }
+  }
+
+  private async send(method: string, path: string, body?: unknown): Promise<J> {
     const res = await fetch(`${API}${path}`, {
       method,
       headers: {
@@ -606,7 +644,8 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
       signal: AbortSignal.timeout(60_000),
     })
     const text = await res.text()
-    if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`)
+    if (!res.ok)
+      throw new HttpError(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`, res.status)
     return text ? (JSON.parse(text) as J) : {}
   }
 
