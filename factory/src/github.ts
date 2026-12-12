@@ -368,7 +368,13 @@ export function verdictCandidates(issues: OpenIssue[], scope: VerdictScope): num
   return issues
     .filter((i) => {
       if (scope.issues.includes(i.number)) return true
-      if (i.labels.some((l) => l.startsWith('status/'))) return false
+      // An issue with a status is past triage, unless it's in progress with
+      // no type yet: a triage box marks it in progress, and once that box
+      // is gone its verdict would otherwise never be read (2026-12-12:
+      // seven verdicts posted, none applied).
+      const untyped = !i.labels.some((l) => l.startsWith('type/'))
+      const triaging = untyped && i.labels.includes('status/in-progress')
+      if (!triaging && i.labels.some((l) => l.startsWith('status/'))) return false
       const since = statusSince(i)
       return i.comments.some((c) => scope.authors.includes(c.author) && c.at > since)
     })

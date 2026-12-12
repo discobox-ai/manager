@@ -122,7 +122,11 @@ test('verdicts are read only for issues that need them, in a second query', asyn
   const i = r.issues.find((x) => x.number === 42)
   assert.equal(i?.verdict?.editedAt, '2026-11-29T10:30:00Z')
   assert.match(i?.verdict?.body ?? '', /^\*\*Triage:\*\*/)
-  assert.deepEqual(verdictCandidates(r.issues, { issues: [12], authors: [OWNER, BOT] }), [12, 42])
+  // #10 is in progress with no type: a triage whose box is gone is still read.
+  assert.deepEqual(
+    verdictCandidates(r.issues, { issues: [12], authors: [OWNER, BOT] }),
+    [10, 12, 42],
+  )
 })
 
 test('no verdict scope: one query', async () => {
@@ -174,4 +178,25 @@ test('open PRs are read a page at a time until the last page', async () => {
   assert.ok(
     bodies.every((q) => !q.includes('first:100){pageInfo{hasNextPage endCursor} nodes{\n  number')),
   )
+})
+
+test('an untyped issue in progress with a newer bot comment is a verdict candidate', () => {
+  const issue = (number: number, labels: string[]) =>
+    ({
+      number,
+      labels,
+      labelEvents: [
+        { at: '2026-12-12T10:00:00Z', label: labels.find((l) => l.startsWith('status/')) ?? '' },
+      ],
+      comments: [{ at: '2026-12-12T11:00:00Z', author: BOT }],
+    }) as unknown as Parameters<typeof verdictCandidates>[0][number]
+  const got = verdictCandidates(
+    [
+      issue(1, ['status/in-progress']), // a triage box's issue, box gone: read
+      issue(2, ['status/in-progress', 'type/bug']), // being delivered: not read
+      issue(3, ['status/triaged']), // past triage: not read
+    ],
+    { issues: [], authors: [OWNER, BOT] },
+  )
+  assert.deepEqual(got, [1])
 })
