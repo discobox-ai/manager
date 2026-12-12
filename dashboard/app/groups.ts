@@ -4,6 +4,7 @@ import {
   approvalHolds,
   isAnswered,
   issueExternallyBlocked,
+  prBlocked,
   prExternallyBlocked,
   stage,
   type Report,
@@ -21,7 +22,8 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
     issues.filter(test).map((i) => ({ kind: 'issue', i }))
   // In play: not approved (or the merge bot asks for a re-approval), not
   // snoozed, not waiting on someone outside.
-  const live = (r: Report) => !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r)
+  const live = (r: Report) =>
+    !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r) && !prBlocked(r)
   const liveIssue = (i: WaitingIssue) =>
     !isIssueSnoozed(i) && !issueExternallyBlocked(i) && !isAnswered(i)
   return [
@@ -44,6 +46,13 @@ export function groupsOf(reports: Report[], issues: WaitingIssue[]) {
       key: 'answered',
       title: 'Answered · back when someone replies',
       entries: iss((i) => isAnswered(i) && !isIssueSnoozed(i) && !issueExternallyBlocked(i)),
+    },
+    {
+      key: 'blocked',
+      title: 'Blocked · on another issue, PR or release',
+      entries: pr(
+        (r) => !approvalHolds(r) && !isSnoozed(r) && !prExternallyBlocked(r) && prBlocked(r),
+      ),
     },
     {
       key: 'external',

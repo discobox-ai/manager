@@ -17,6 +17,7 @@ export const GATES = {
   sleepingEvent:
     "An event for a sleeping worker's PR or ADR (review, comment, failing check, a rebase it's due)",
   prInReviewReview: 'A PR is ready for review',
+  prStatus: "An issue's waiting status changes and it has an open PR",
   scoreLow: "A PR's Merge score is below 90",
   processMissing: "A PR's Process check says missing at its head",
   processUnchecked: 'A ready PR has had no Process check for its head for 2 hours',

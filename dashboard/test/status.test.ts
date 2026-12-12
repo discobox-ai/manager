@@ -232,6 +232,7 @@ describe('groupsOf', () => {
       report({ number: 4 }, { review: 'approved', approvedBy: [OWNER] }),
       report({ number: 5 }, { labels: ['status/in-review', 'status/waiting-external'] }),
       report({ number: 6 }, { review: 'approved', approvedBy: [OWNER] }),
+      report({ number: 9 }, { labels: ['status/blocked'] }),
     ]
     const issues = [
       issue(['status/needs-decision'], { number: 7 }),
@@ -243,6 +244,7 @@ describe('groupsOf', () => {
       open: ['pr3'],
       snoozed: [],
       answered: [],
+      blocked: ['pr9'],
       external: ['pr5', 'issue8'],
       approved: ['pr4', 'pr6'],
     })

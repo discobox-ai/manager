@@ -599,6 +599,15 @@ export const prExternallyBlocked = (r: Report) =>
 export const issueExternallyBlocked = (i: WaitingIssue) =>
   i.labels.some((l) => l.name === WAITING_EXTERNAL)
 
+/**
+ * A PR whose issue, or the PR itself, is `status/blocked` (owner, 2026-12-12:
+ * "in our dashboard can we have a section for blocked? so we know which
+ * ones are blocked"). The heartbeat's pr-status rule puts the issue's status
+ * on its PR.
+ */
+export const prBlocked = (r: Report) =>
+  [...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])].includes('status/blocked')
+
 // Why the merge bot (worker-skills/merge-queue) isn't merging an approved PR,
 // from what it leaves on the PR: the needs-rebase label on a conflict, or its
 // "Merge bot: re-approve at <head>" comment (worker-skills/merge-queue/

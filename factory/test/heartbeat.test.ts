@@ -58,6 +58,7 @@ test('the fixture world: each rule finds its case', async () => {
     'longlived wakeBox', // the pr-check box is down
     'pr-in-review label', // PR 30: green, the bot's Process check
     'pr-in-review label', // PR 31: an ADR PR, conflict allowed
+    'pr-status label', // PR 31: its issue is waiting, so the PR shows it
     'ready-launch launch', // app#43: untriaged, no box: its triage
     'pr-milestone setMilestone', // PR 20: its issue moved to v1.1
     'waiting-external closeIssue', // app#40: 50 days with no reply
@@ -109,6 +110,7 @@ test('--apply acts, in order', async () => {
       'closeIssue 11',
       'addLabels 42',
       'addLabels 30',
+      'addLabels 31',
       'addLabels 31',
       'setMilestone 20',
       'comment 40',
