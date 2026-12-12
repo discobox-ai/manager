@@ -102,7 +102,7 @@ move it whenever the state changes:
 | Tag | When |
 |---|---|
 | (none) | Working. |
-| `needs-input` | A question to the owner is open on your screen. Set it **before** you ask, drop it once answered. |
+| `needs-input` | You wait on the owner: a question open on your screen, or a decision, credential or approval you asked for anywhere else (a PR comment, a credential request). Set it **before** you ask, drop it once answered. Never `blocked` for a wait on the owner (2026-12-12: owner asks tagged `blocked` never reached the owner's list). |
 | `blocked` | You can't go on without someone else, and it isn't a question on screen: a refused credential, a check you can't make green, a conflict you can't resolve keeping both sides. Say why in a comment on the issue or PR. |
 | `ready` | Your job's end state is reached (the job skill says what that is; for a PR, green), and it needs only a human now. |
 

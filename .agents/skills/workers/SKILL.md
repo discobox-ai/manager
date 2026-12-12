@@ -397,6 +397,17 @@ have all closed. Read its screen, wake it, and clear the tag
 
 ## A question without its tag
 
+**Every wait on the owner carries `status/needs-input` on its issue, however
+it was asked** (owner, 2026-12-12: "why are the labels out of sync?"; six
+PRs sat in the dashboard's Open group while their workers waited on the
+owner, because those asks came as PR comments or credential requests and
+the boxes were tagged `blocked`). When you relay an owner move to
+`manager-chat` (a decision, a credential, a waiver, a review the gate can't
+do), set the issue to `status/needs-input`, or `status/needs-decision` for a
+choice between designs, in the same step, with a one-line comment naming
+the ask, and tag the box `needs-input`, not `blocked`. Put it back when the
+owner answers. The heartbeat's pr-status rule then mirrors it onto the PR.
+
 A worker asks the owner with `AskUserQuestion` and tags itself
 `needs-input` first (`worker` skill). When the bottom of a box's live screen
 shows a question dialog and the box isn't tagged `needs-input`, tag it
