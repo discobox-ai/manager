@@ -1,0 +1,233 @@
+/* The pipeline page (app/actions/statusboard-page.tsx). Its own tokens, so
+   it stands alone: the dataviz reference palette's categorical slots in
+   fixed order, stepped separately for the dark surface, and a neutral for
+   "no status". Text never wears a series colour: the swatch beside it
+   carries identity, and every chart's numbers are in a table. */
+:root {
+  --sb-s1: #2a78d6;
+  --sb-s2: #eb6834;
+  --sb-s3: #1baf7a;
+  --sb-s4: #eda100;
+  --sb-s5: #e87ba4;
+  --sb-s6: #008300;
+  --sb-s7: #6250d6;
+  --sb-other: #b4b2aa;
+  --sb-grid: #e8e7e2;
+  --sb-card: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --sb-s1: #3987e5;
+    --sb-s2: #d95926;
+    --sb-s3: #199e70;
+    --sb-s4: #c98500;
+    --sb-s5: #d55181;
+    --sb-s6: #008300;
+    --sb-s7: #9085e9;
+    --sb-other: #5c5b56;
+    --sb-grid: #26262a;
+    --sb-card: #161618;
+  }
+}
+:root[data-theme='dark'] {
+  --sb-s1: #3987e5;
+  --sb-s2: #d95926;
+  --sb-s3: #199e70;
+  --sb-s4: #c98500;
+  --sb-s5: #d55181;
+  --sb-s6: #008300;
+  --sb-s7: #9085e9;
+  --sb-other: #5c5b56;
+  --sb-grid: #26262a;
+  --sb-card: #161618;
+}
+.sb-s1 {
+  --c: var(--sb-s1);
+}
+.sb-s2 {
+  --c: var(--sb-s2);
+}
+.sb-s3 {
+  --c: var(--sb-s3);
+}
+.sb-s4 {
+  --c: var(--sb-s4);
+}
+.sb-s5 {
+  --c: var(--sb-s5);
+}
+.sb-s6 {
+  --c: var(--sb-s6);
+}
+.sb-s7 {
+  --c: var(--sb-s7);
+}
+.sb-other {
+  --c: var(--sb-other);
+}
+
+.sb-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 18px 0 28px;
+}
+.sb-tile {
+  background: var(--sb-card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.sb-tile-n {
+  font: 600 30px/1.1 var(--mono, ui-monospace, monospace);
+  color: var(--ink);
+}
+.sb-tile-l {
+  font-weight: 600;
+  margin-top: 4px;
+  color: var(--ink);
+}
+.sb-tile-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.sb-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0;
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.sb-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.sb-legend .sb-swatch {
+  margin-right: 0;
+}
+
+.sb-chart {
+  margin: 4px 0 8px;
+}
+.sb-chart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sb-fill {
+  fill: var(--c);
+}
+.sb-fill:hover,
+.sb-fill:focus {
+  outline: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.sb-axis {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.sb-val {
+  fill: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sb-base {
+  stroke: var(--sb-grid);
+  stroke-width: 2;
+}
+
+.sb-scroll {
+  overflow-x: auto;
+}
+.sb-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  margin: 6px 0 18px;
+}
+.sb-table th,
+.sb-table td {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.sb-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sb-table .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sb-heat td[data-heat] {
+  background: color-mix(in oklab, var(--sb-s1) var(--sb-heat), var(--sb-card));
+  color: var(--ink);
+}
+.sb-data summary,
+.sb-bucket summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+.sb-data {
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+.sb-bucket {
+  margin: 4px 0;
+}
+.sb-bucket summary {
+  font-weight: 600;
+  padding: 4px 0;
+}
+.sb-count {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 6px;
+}
+.sb-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 2px 0 8px;
+}
+.sb-err {
+  color: var(--del, #c0392b);
+}
+.sb-wait {
+  color: var(--muted);
+}
+
+.sb-tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  max-width: 320px;
+}
+@media (forced-colors: active) {
+  .sb-fill {
+    fill: CanvasText;
+  }
+}

@@ -6,6 +6,14 @@ import { createController } from 'remix/router'
 
 import { GITHUB_CLIENT_ID, REPOS } from '../config.ts'
 import {
+  boardError,
+  boardRefreshing,
+  computeBoard,
+  loadBoard,
+  refreshBoard,
+} from '../statusboard.ts'
+import { StatusBoardPage } from './statusboard-page.tsx'
+import {
   issueExternallyBlocked,
   issueKey,
   issueNeeds,
@@ -214,6 +222,18 @@ export default createController(routes, {
           issues={listIssues()}
           analysing={isIssueBusy(issue)}
           failed={issueAnalysisError(issue)}
+        />,
+      )
+    },
+    // Every open issue and PR by status and stage (app/statusboard.ts).
+    pipeline(context) {
+      refreshBoard()
+      const data = loadBoard()
+      return context.render(
+        <StatusBoardPage
+          b={data ? computeBoard(data) : null}
+          refreshing={boardRefreshing()}
+          error={boardError()}
         />,
       )
     },

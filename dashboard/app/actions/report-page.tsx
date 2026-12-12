@@ -291,6 +291,9 @@ export function IndexPage(handle: Handle<{ reports: Report[]; issues: WaitingIss
     >
       <h1 class="idx-h">
         Dashboard <MineToggle />
+        <a class="dec-link" href="/pipeline">
+          pipeline →
+        </a>
         <a class="dec-link" href="/decisions">
           decision round →
         </a>

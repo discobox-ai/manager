@@ -32,6 +32,16 @@ forwards.
   `status/needs-input`, no linked PR), and the **decision round**: one card per
   issue, either 3–4 options with the recommended one first, or drafted
   replies, with notes. Sending posts a comment.
+- **Pipeline** (`/pipeline`, linked from the index): every open issue and PR
+  across the repositories, by the factory's status labels and, for a PR, the
+  stage it's at (draft, conflicting, CI, Process check, Merge score, in
+  review, approved). Tiles for what waits on the owner, what's blocked, in
+  progress, waiting for a sponsor and without a status; issues by status per
+  repository, PRs by stage, how long issues have sat in their status, what
+  each blocked issue waits on, and every item in a table by status.
+  `pipeline/statusboard.ts` reads it with GraphQL into
+  `<data>/statusboard.json`, at most every 10 minutes while the page is
+  viewed (`app/statusboard.ts`).
 - **Actions**: approve, reapprove, comment, snooze until it
   changes, mark hunks and files reviewed (keyed to their content).
 

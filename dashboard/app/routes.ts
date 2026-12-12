@@ -6,6 +6,8 @@ export const routes = route({
   changes: get('/changes'),
   version: get('/version'),
   mine: get('/mine'),
+  // every open issue and PR by status (app/statusboard.ts)
+  pipeline: get('/pipeline'),
   authDevice: post('/auth/device'),
   authToken: post('/auth/token'),
   // a bare number means the first repository in manager.yaml
