@@ -32,7 +32,7 @@ GraphQL queries read every repository the token can see.
 delegation is checked route by route, so delegating `github-deliver` alone
 for a repository covers a triage worker there too. To stay within the
 32-policy limit (below), `manager-request.json` delegates only
-`github-deliver` for tour and x.
+`github-deliver` for tour, x, vz, repostd and github-admin.
 
 ## Binding a worker at launch
 
