@@ -47,7 +47,7 @@ OWNER=ibuildthecloud
 COOWNERS=${MERGE_BOT_COOWNERS:-"thedadams cjellick"}
 # Every repository the owner approves PRs in. Each must be in the box's
 # credential (SKILL.md §1).
-REPOS=${MERGE_BOT_REPOS:-"discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review"}
+REPOS=${MERGE_BOT_REPOS:-"discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review discobox-ai/repostd discobox-ai/tour discobox-ai/x"}
 work=${MERGE_BOT_DIR:-$HOME/merge-bot}
 # The focus (owner, 2026-12-07: "do not merge any approved PRs that aren't in
 # our focus"): one owner/repo#N per line, a copy of manager.yaml's focus kept
