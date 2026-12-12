@@ -625,7 +625,12 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
       try {
         return await this.send(method, path, body)
       } catch (e) {
-        if (!read || attempt >= READ_TRIES || !retryable(e)) throw e
+        if (!read || !retryable(e)) throw e
+        const why = `${(e as Error).name}: ${(e as Error).message}`
+        // Say which it was, so a heartbeat's "not read" shows whether the
+        // retries ran out or something else gave up first.
+        if (attempt >= READ_TRIES) throw new Error(`${why} (${method} ${path}, ${attempt} tries)`)
+        process.stderr.write(`github: ${method} ${path} try ${attempt} failed (${why}); retrying\n`)
         await new Promise((r) => setTimeout(r, 2_000 * attempt))
       }
     }
