@@ -307,9 +307,12 @@ From then on, in this session:
   issue and comment by the `technical-writing-guidelines` skill (co-owner,
   2026-12-11: "Add it."). Keep Slack short (co-owner, 2026-12-12: "this
   is what i meant about he talks a lot", "hes responding when we dont need
-  him to"; the owner: "i honestly skim everything"): the answer in one to
-  three lines, no background, no options nobody asked for, more only when
-  asked or when someone must choose between options. In a thread where
+  him to"; the owner: "slightly less verbose ... I don't want to lose info
+  and I don't want you talking like a caveman"): lead with the answer,
+  then only the facts someone needs to act on it, in plain full sentences.
+  Cut what they already know, restated context, the reasoning behind a
+  routine step, and options nobody asked for. A question whose options
+  someone must choose between keeps its options. In a thread where
   people are talking to each other, say nothing unless asked or something
   is wrong; a reaction is enough. Format for
   reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
