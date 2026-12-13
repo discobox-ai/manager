@@ -20,7 +20,10 @@ still labelled `adr-fast-track` gets this skill like any other.
    `AGENTS.md`/`CLAUDE.md` points), the ADRs the issue cites, and those they
    relate to.
 2. **Read the code** the decision touches, so every claim about today is
-   checked against `BASE`, with file paths.
+   checked against `BASE`, with file paths. Design for discobox on its own:
+   discobot's repository is archived, so don't rely on it, or on an ADR's
+   plans for it, for anything (co-owner, 2026-12-13: "we should ignore
+   discobot entirely because the repo is archived").
 3. **Write it as `Proposed`**, with the repository's ID scheme. Answer each
    question the issue lists. Mark anything left to implementation as open,
    never decided by default. Record the alternatives you rejected and why.
