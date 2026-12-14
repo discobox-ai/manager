@@ -37,7 +37,12 @@ function run(w: World): Action[] {
   const bot = w.config.github.forkOwner
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
-      if (pr.isDraft || !isBot(w, pr.author) || pr.labels.includes('status/paused')) continue
+      // Paused, or waiting on the owner (the pr-status rule mirrors the
+      // issue's needs-decision/needs-input here): the worker can't act on
+      // the score until the owner answers (2026-12-14: #2474 flagged every
+      // heartbeat while its box waited on three decisions).
+      const waiting = ['status/paused', 'status/needs-decision', 'status/needs-input']
+      if (pr.isDraft || !isBot(w, pr.author) || pr.labels.some((l) => waiting.includes(l))) continue
       const score = scoreAtHead(pr, bot)
       if (score === undefined || score >= THRESHOLD || answered(pr, bot) || atImpasse(pr, bot))
         continue
