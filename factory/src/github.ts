@@ -37,6 +37,8 @@ export type OpenPr = {
     /** Its repository, when GitHub said: a PR can close an issue elsewhere. */
     repo?: string
     milestone?: Milestone | null
+    /** Its assignees, the sponsors (owner, 2026-12-11). */
+    assignees?: string[]
   }[]
   labelEvents: LabelEvent[]
   /** Login → state of each reviewer's latest opinionated review. */
@@ -214,7 +216,7 @@ const PR_FIELDS = `
   files(first:30){nodes{path}}
   comments(last:30){nodes{body createdAt author{login}}}
   commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}}
-  closingIssuesReferences(first:10){nodes{number state repository{nameWithOwner} milestone{number title} labels(first:30){nodes{name}}}}
+  closingIssuesReferences(first:10){nodes{number state repository{nameWithOwner} milestone{number title} labels(first:30){nodes{name}} assignees(first:10){nodes{login}}}}
   timelineItems(last:30,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}
   latestOpinionatedReviews(first:20){nodes{state author{login}}}`
 
@@ -335,6 +337,7 @@ export function parsePr(repo: string, noCI: boolean, n: J): OpenPr {
       labels: names(i.labels),
       ...(i.repository?.nameWithOwner ? { repo: i.repository.nameWithOwner as string } : {}),
       milestone: milestoneOf(i.milestone),
+      ...(i.assignees ? { assignees: logins(i.assignees) } : {}),
     })),
     labelEvents: events(n.timelineItems),
     reviews,

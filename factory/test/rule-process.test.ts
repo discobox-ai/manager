@@ -129,6 +129,27 @@ test('owner-pr-comment: an owner comment on a bot PR unanswered for 10 minutes w
   assert.deepEqual(ownerPrComment.run(world({ wakes, boxes: [ready], repo: { prs: [p] } })), [])
 })
 
+test("owner-pr-comment: the issue's sponsor commenting wakes the worker too; anyone else doesn't (2026-12-14)", () => {
+  const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const closes = [{ number: 7, state: 'OPEN', labels: [], assignees: ['a-sponsor'] }]
+  const say = (author: string) => ({
+    author,
+    at: '2026-11-29T11:00:00Z',
+    body: 'please add the missing test',
+  })
+  const [a] = ownerPrComment.run(
+    world({ boxes: [ready], repo: { prs: [pr({ closes, comments: [say('a-sponsor')] })] } }),
+  )
+  assert.ok(a?.kind === 'wakeBox')
+  assert.match(a.line, /a-sponsor/)
+  assert.deepEqual(
+    ownerPrComment.run(
+      world({ boxes: [ready], repo: { prs: [pr({ closes, comments: [say('someone-else')] })] } }),
+    ),
+    [],
+  )
+})
+
 test('owner-pr-comment: answered by a bot comment or a new commit, too recent, or a merge-gate verdict: nothing', () => {
   const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
   const say = { author: OWNER, at: '2026-11-29T11:00:00Z', body: 'please change it' }

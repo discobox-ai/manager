@@ -43,7 +43,7 @@ export function unanswered(pr: OpenPr, owner: string | string[], bot: string): C
 }
 
 export const ownerLine = (pr: number, c: Comment): string =>
-  `Manager here: the owner commented on PR #${pr} at ${c.at}: "${c.body.replace(/\s+/g, ' ').trim().slice(0, 600)}". Act on it: make the change (drop your ready tag while you work), and reply on the PR saying what you're doing.`
+  `Manager here: ${c.author} (the owner, or the issue's sponsor) commented on PR #${pr} at ${c.at}: "${c.body.replace(/\s+/g, ' ').trim().slice(0, 600)}". Act on it: make the change (drop your ready tag while you work), and reply on the PR saying what you're doing.`
 
 function run(w: World): Action[] {
   const out: Action[] = []
@@ -51,7 +51,11 @@ function run(w: World): Action[] {
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       if (pr.labels.includes('status/paused')) continue
-      const c = unanswered(pr, owners(w.config), bot)
+      // The issue's sponsors speak for it too: they review and approve its
+      // PR (owner, 2026-12-11), so a change they ask for on it is acted on
+      // (2026-12-14: a sponsor asked whether a PR comment would reach the box).
+      const sponsors = isBot(w, pr.author) ? pr.closes.flatMap((i) => i.assignees ?? []) : []
+      const c = unanswered(pr, [...owners(w.config), ...sponsors], bot)
       if (!c || w.now.getTime() - Date.parse(c.at) < GRACE_MS) continue
       const key = `owner-pr-comment:${repo.name}#${pr.number}@${c.at}`
       if (w.wakes.has(key)) continue
