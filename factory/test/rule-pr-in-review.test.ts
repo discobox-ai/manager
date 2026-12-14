@@ -48,6 +48,12 @@ test('below 90 is not in review; an impasse is (owner, 2026-12-09)', () => {
   assert.deepEqual(changes([pushed]), [])
 })
 
+test('a question to the owner still open: not in review, whatever the score', () => {
+  const p = pr({ number: 1, labels: ['status/needs-decision'] })
+  p.comments = [processCheck(p), review(p)]
+  assert.deepEqual(changes([p]), [])
+})
+
 test('a Process check for an older head does not count', () => {
   const p = pr({ number: 1, labels: ['status/in-review'] })
   p.comments = [processCheck(pr({ headOid: 'fedcba9' }))]

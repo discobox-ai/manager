@@ -150,6 +150,11 @@ export function atImpasse(pr: OpenPr, bot: string): boolean {
 export function wantInReview(pr: OpenPr, bot: string): Want {
   const ready = readyForReview(pr, bot)
   if (ready.want !== true) return ready
+  // A question to the owner is still open on it (the pr-status rule mirrors
+  // its issue's): the owner answers that first, and the PR may change
+  // (2026-12-14: ADR #2448 put in review at 92 with its journal question open).
+  if (pr.labels.some((l) => l === 'status/needs-decision' || l === 'status/needs-input'))
+    return { want: false, why: 'a question to the owner is still open on it', gate: ready.gate }
   const score = scoreAtHead(pr, bot)
   if (score !== undefined && score >= REVIEW_BAR)
     return { want: true, why: `${ready.why}; reviewed ${score}/100`, gate: ready.gate }
