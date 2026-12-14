@@ -366,21 +366,6 @@ export async function executeLaunch(
       }
     }
   }
-  // A pr-review box leaves its findings as tuicr drafts for the owner, and
-  // the box images carry no tuicr: copy this box's static binary in
-  // (2026-12-08: the first review fell back to the comment). Best effort: a
-  // box that can't take it still posts its review.
-  // The destination is absolute: discobox cp doesn't resolve a relative one
-  // against the box's home, and the box runs as this same user.
-  const tuicr = join(homedir(), '.local', 'bin', 'tuicr')
-  if (p.job === 'pr-review' && existsSync(tuicr)) {
-    try {
-      await deps.dbx.exec(id, ['mkdir', '-p', dirname(tuicr)])
-      await deps.dbx.cp([tuicr], `${id}:${tuicr}`)
-    } catch (e) {
-      deps.printErr(`could not copy tuicr into ${id}: ${(e as Error).message}`)
-    }
-  }
   const a = p.args
   if (p.relabel && a.issue !== undefined) {
     // In progress always names its box (owner, 2026-11-16): the label is set

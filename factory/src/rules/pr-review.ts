@@ -1,6 +1,6 @@
 // pr-review: a PR ready for review (out of draft, green, no conflict, its
 // Process check; a green ADR PR) gets one pr-review box per head: it reviews
-// the PR, posts its Merge score comment, leaves tuicr drafts in the box and
+// the PR, posts its Merge score comment with its findings, and
 // powers off. Below 90 its worker addresses the review (score-low), and the
 // new head, or the worker's Response to merge score on the same head, gets a
 // new review, until the score reaches 90 or an impasse; only then is the PR

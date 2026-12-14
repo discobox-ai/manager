@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review one pull request that was just labelled status/in-review, as a second reader for the owner — pick a reviewer by the risk, review the whole change, rate its mergeability out of 100, draft the findings in tuicr in this box, and post the rating, a short personal review guide and the omitted-file summary on the PR as a "Merge score" comment. Then power off; the owner can open the box and run tuicr on the drafts. Never pushes, merges, labels or approves. Use when the manager starts a box with /pr-review <owner/repo>#<pr>.
+description: Review one pull request that was just labelled status/in-review, as a second reader for the owner — pick a reviewer by the risk, review the whole change, rate its mergeability out of 100, and post the rating, a short personal review guide, the findings and the omitted-file summary on the PR as a "Merge score" comment. Then power off. Never pushes, merges, labels or approves. Use when the manager starts a box with /pr-review <owner/repo>#<pr>.
 allowed-tools: Bash, Read, Glob, Grep, Agent, Skill
 metadata:
   discobox.role: github-triage
@@ -15,11 +15,9 @@ check) and its head has no review yet, or its worker answered the last one.
 A PR goes to the owner (`status/in-review`) only once a review at its head
 scores 90 or more, or the review is at an impasse; below 90 its worker
 addresses your review and you, or another review box, review it again. You review the change as a second reader for the owner,
-leave your findings as tuicr drafts in this box, post a summary on the PR,
-and power off. The owner may later open this box and run `tuicr pr <url>`
-to read your drafts, edit them, and submit a review. A submitted review
-posts as `ibuildthecloud-bot`, the credential this box holds (owner,
-2026-12-08), so that's expected.
+post your review, findings included, as one comment on the PR, and power
+off. The review lives in that comment, not in this box (co-owner,
+2026-12-14: tuicr is not part of the review process).
 
 This replaces the long-lived merge-score boxes. Your comment keeps their
 first line, `**Merge score** at …`, because the dashboard, the merge gate's
@@ -88,7 +86,7 @@ Choose by the behaviour at risk, not by size. Use these as the Agent tool's
 State the choice and its PR-specific reason in one sentence, on the screen
 and later in the comment. Review directly if this session's model and effort
 match. Otherwise start one `general-purpose` subagent with that `model` and
-`effort`. Tell it to stay read-only: no edits, no tuicr writes, nothing posted
+`effort`. Tell it to stay read-only: no edits, nothing posted
 to GitHub. Pass it the PR identity, `HEAD_SHA`, the base, the worktree path
 and this skill's §3 and §4. Ask it to review the whole change and return
 anchored findings, personal-review questions and coverage gaps. You verify and
@@ -206,37 +204,11 @@ The **concern** is the criterion that lost the most points, in lower case
 (`correctness`, `robustness`, `security`, `tests`, `complexity`,
 `operational`, `scope`), or `none` at 90 and above.
 
-## 6. Leave the drafts in tuicr
+## 6. The findings
 
-So the owner can open this box later and review with your drafts in place:
-
-0. tuicr is copied into `~/.local/bin` by the launch, a little after the box
-   starts. If `command -v tuicr` finds nothing, wait for it: check every 15
-   seconds for up to 3 minutes (`export PATH="$HOME/.local/bin:$PATH"`).
-1. Create the PR's tuicr session. tuicr creates and persists it when it opens
-   the PR; open it under a pseudo-terminal and let it exit:
-   ```bash
-   timeout 30 script -qfec "tuicr pr https://github.com/$REPO/pull/$P --no-update-check" /dev/null </dev/null >/dev/null 2>&1 || true
-   tuicr review list --repo "https://github.com/$REPO/pull/$P"
-   ```
-   Take the session slug for `HEAD_SHA`.
-2. Add each draft finding, anchored, with an explicit author:
-   ```bash
-   tuicr review add --session "$SLUG" --username "pr-review (Claude)" \
-     --target-file "$PATH_" --side new --line "$LINE" [--end-line "$END"] "$FINDING"
-   ```
-3. Read them back with `tuicr review comments --session "$SLUG"`, and check
-   each anchor and text. On an uncertain write, read back before retrying.
-   Never submit or publish the drafts: that's the owner's.
-
-If no session can be made, don't stop: the drafts go in full into the PR
-comment (§7), and the comment says they aren't in tuicr.
-
-Also work out the **include filter** for the focus set (the guide's and the
-findings' files), as tuicr's file-tree regex of individually escaped full
-paths, for example `(?-i:^(?:src/cache\.rs|lib/retry\.rs)$)`. It goes in the
-comment, for the owner to paste into tuicr's file-tree filter (leader, then
-`e`, then `i`).
+Each finding is anchored (`path:line` or `path:start-end`, side new or old)
+and says what is wrong and why, in a sentence or two. They go in full into
+the PR comment (§7), one per line, most costly first.
 
 ## 7. Post the review
 
@@ -261,15 +233,15 @@ Reviewed by <model>/<effort>: <the one-sentence reason for that choice>.
 1. `<path>` <side> <lines>, `<symbol>`: <the question>
 …
 
-**Draft findings:** <n> in tuicr in this box (discobox:///<box id>), unpublished. <Or, with no tuicr session: the findings in full, anchored, one per line.>
+**Findings** (<n>)
+1. `<path>:<line>` (<side>): <what is wrong and why>
+…
 
 **Deemphasized:** `<path>:<line>`: <why>   (one line each; omit when none)
 
 **Not for your review:** <paths>: <reason>   (every changed file not in the guide)
 
 **Coverage gaps:** <what wasn't inspected, or "none">
-
-To review in the box: open discobox:///<box id>, run `tuicr pr https://github.com/<REPO>/pull/<P>`, and filter the file tree with `<include regex>`.
 
 Advisory, from a pr-review box (owner, 2026-12-08). It merges nothing: the owner decides.
 ```
@@ -282,8 +254,7 @@ and lines, no restating the diff. Post it with `-F body=@<file>` (capital
 
 Write one line on the screen (`<REPO>#<P> at <sha7>: <n>/100 <verdict>`),
 remove the worktree (`git worktree remove --force ../pr-$P`), tag yourself
-`ready`, and power off with no wake (`worker`, Power). The tuicr session and
-its drafts stay in the box. The manager retires the box when the PR closes,
+`ready`, and power off with no wake (`worker`, Power). The manager retires the box when the PR closes,
 or when a newer review of it is done.
 
 **If the manager or the owner types into this box later** ("look again",
