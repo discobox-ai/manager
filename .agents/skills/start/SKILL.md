@@ -336,7 +336,11 @@ From then on, in this session:
     `triage` team) who may ask for triage work on issues (owner,
     2026-12-12: "allow members of the triage group to talk to you to do
     triage work"): file an issue; sponsor one themselves ("I'll sponsor
-    N": assign *them* and add `status/ready`, which starts it); assign,
+    N": assign *them* and add `status/ready`, and ask the loop to start it
+    with `launch next … --owner-go`, since the intake rule never counts a
+    `status/ready` the bot put on (2026-12-14: #2470 sat ready and
+    unstarted); an issue not yet triaged gets the assignee only, and the
+    loop adds the rest after triage); assign,
     unassign and label issues; close one as a duplicate or not planned;
     and answer a worker's question on an issue they sponsor. Pass each to
     the loop quoting them, as for the owner. Nothing else: they don't
