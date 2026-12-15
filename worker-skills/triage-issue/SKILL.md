@@ -125,6 +125,19 @@ Then judge its **size** from what you know of the fix:
   interface or a persisted shape, or touches an API contract;
 - **large**: a redesign, a new feature, or a fix whose shape isn't known yet.
 
+**Then check the scope** (owner, 2026-12-15: "put a size check at triage.
+but it shouldn't be overly aggressive on breaking down issues into small
+ones. Just ensure the scope is not too large"). Ask one question: is this
+too much for one ADR or one PR? It is when:
+
+- the ADR would settle several coupled questions at once, each big enough to
+  argue on its own; or
+- it holds several deliverables that could each ship on their own.
+
+Only then propose a split (§4). Don't split work that must ship together,
+don't split an issue because it's long or well detailed, and when in doubt
+keep it one issue. Most issues pass this check without a word.
+
 Status line: `classified #N: <type> · <areas> · <priority> · <size>`.
 
 ## 4. The triage comment
@@ -176,6 +189,10 @@ $ go test ./internal/pools -run TestSupersededReconcileDoesNotBackOff
   deliver";
 - ready to deliver, needs a design first (name the choice: it gets an ADR);
 - needs a decision between X and Y;
+- needs a decision: split into <part one> and <part two>, or keep it as one
+  (only when the scope check in §3 says it's too large). Name each part in
+  a line: what it covers and whether it waits on another part. The owner or
+  the sponsor decides; you file nothing;
 - needs `<specific info>` from the reporter (version, exact command, output,
   OS; never "more details please"). Ask them in the triage comment by
   @-mention ("@login, could you …"), never only about them in the third
