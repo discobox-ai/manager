@@ -215,8 +215,23 @@ export class FakeDiscobox implements Discobox {
     this.calls.push(['rm', id])
     return Promise.resolve()
   }
+  /**
+   * What the harness does with a typed line: 'take' it on Enter (echo it,
+   * start working), 'hold' it in the input line however often Enter is
+   * pressed, or 'drop' the keys (a server restarting under them).
+   */
+  takes: 'take' | 'hold' | 'drop' = 'take'
+  private typed = ''
   send(id: string, text: string) {
     this.calls.push(['send', id, text])
+    if (this.takes === 'drop') return Promise.resolve()
+    this.typed += text
+    if (this.takes === 'hold') {
+      const lines = this.screenText.split('\n')
+      const at = lines.findLastIndex((l) => /^[\s│]*❯/.test(l))
+      if (at >= 0) lines[at] = `${lines[at]}${text}`
+      this.screenText = lines.join('\n')
+    }
     return Promise.resolve()
   }
   /** The screen after Escape, when it changes. */
@@ -224,6 +239,10 @@ export class FakeDiscobox implements Discobox {
   sendKey(id: string, key: string) {
     this.calls.push(['sendKey', id, key])
     if (key === 'Escape' && this.afterEscape !== undefined) this.screenText = this.afterEscape
+    if (key === 'Enter' && this.takes === 'take' && this.typed !== '') {
+      this.screenText = `> ${this.typed}\n\n✶ Working… (3s · esc to interrupt)\n\n❯ `
+      this.typed = ''
+    }
     return Promise.resolve()
   }
   /** The screen after a restart, when it changes. */

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   DialogOpenError,
   atPrompt,
+  lineTaken,
   parseBoxes,
   screenBottom,
   screenState,
@@ -69,6 +70,53 @@ test('wake starts the box, waits for the prompt, types one line and Enter', asyn
     ['send', 'sbx_x', 'carry on'],
     ['sendKey', 'sbx_x', 'Enter'],
   ])
+})
+
+// 2026-12-15: four wakes lost in a server restart; the keys "went" and the
+// heartbeat spent their once-keys, but the boxes never saw them.
+test('wake confirms the line was taken: the harness is working', async () => {
+  const d = new FakeDiscobox([], screen('idle'))
+  await wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 })
+  assert.equal(d.calls.filter((c) => c[1] === 'sbx_x' && c[2] === 'Enter').length, 1)
+  assert.equal(lineTaken(screen('idle'), screen('working'), 'carry on'), 'taken')
+})
+
+test('wake confirms the line was taken: its text shows above the input line', () => {
+  const line = 'Manager here: the base moved; rebase the branch onto main and push it'
+  const after = [
+    '> Manager here: the base moved; rebase the branch onto main and',
+    '  push it',
+    '',
+    '─'.repeat(40),
+    '❯ ',
+    '─'.repeat(40),
+    '  ⏵⏵ bypass permissions on (shift+tab to cycle)',
+  ].join('\n')
+  assert.equal(lineTaken(screen('idle'), after, line), 'taken')
+  // The same text already on screen before it was typed is no proof.
+  assert.equal(lineTaken(after, after, line), 'no')
+  // An empty prompt, unchanged: not taken.
+  assert.equal(lineTaken(screen('idle'), screen('idle'), line), 'no')
+})
+
+test('wake whose keys were dropped throws, so the heartbeat retries', async () => {
+  const d = new FakeDiscobox([], screen('idle'))
+  d.takes = 'drop'
+  await assert.rejects(
+    wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 }),
+    /typed the line but the box didn't take it; will retry/,
+  )
+  assert.equal(d.calls.filter((c) => c[2] === 'Enter').length, 1)
+})
+
+test('a line left in the input line gets one more Enter, then throws', async () => {
+  const d = new FakeDiscobox([], screen('idle'))
+  d.takes = 'hold'
+  await assert.rejects(wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 }), /didn't take it/)
+  assert.equal(d.calls.filter((c) => c[2] === 'Enter').length, 2)
+  assert.equal(lineTaken(screen('idle'), '❯ carry on', 'carry on'), 'held')
+  // A placeholder in an empty input line is not the line.
+  assert.equal(lineTaken('❯ ', '❯ Try "fix lint errors"', 'carry on'), 'no')
 })
 
 test('screen state: Codex still starting under its prompt is not ready', () => {

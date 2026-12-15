@@ -25,6 +25,19 @@ const wake = (id: string, line: string, once?: string): Action => ({
   gate: GATES.sleepingEvent,
 })
 
+test("execute: a wake the box didn't take keeps its once-key, so the next heartbeat retries", async () => {
+  const dbx = new FakeDiscobox()
+  dbx.takes = 'drop'
+  const wakes = new MemoryWakeLog()
+  const deps = { gh: new FakeGitHub(), dbx, wakes, gapMs: 0, wakeTiming: { pollMs: 1, tries: 2 } }
+  const failures = await executeAll([wake('sbx_d', 'rebase', 'k1')], deps)
+  assert.match(failures[0]?.error ?? '', /didn't take it; will retry/)
+  assert.ok(!wakes.has('k1'))
+  dbx.takes = 'take'
+  assert.deepEqual(await executeAll([wake('sbx_d', 'rebase', 'k1')], deps), [])
+  assert.ok(wakes.has('k1'))
+})
+
 test('one line per action: what, why and the gates row', () => {
   const a: Action = {
     kind: 'label',

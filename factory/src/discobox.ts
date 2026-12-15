@@ -306,7 +306,8 @@ export type WakeTiming = { pollMs: number; tries: number }
 
 /**
  * Wakes a box: start it, wait (up to 3 minutes) for its harness prompt,
- * type one line, Enter. A dialog on the screen stops it before typing.
+ * type one line, Enter, and see the harness take it. A dialog on the
+ * screen stops it before typing.
  */
 export async function wake(
   d: Discobox,
@@ -358,8 +359,75 @@ export async function wake(
       `${id}: no harness prompt after ${(timing.pollMs * timing.tries) / 1000}s; nothing typed`,
     )
   if (beforeType) await beforeType()
+  const before = await d.screen(id).catch(() => '')
   await d.send(id, line)
   await d.sendKey(id, 'Enter')
+  await confirmTaken(d, id, line, before, timing.pollMs)
+}
+
+/** The harness at work: Claude Code's spinner line, Codex's status line. */
+const WORKING = /esc to interrupt/i
+/** The input line's marker, and what follows it on that row. */
+const COMPOSER = /^[\s│]*[❯›>](?:\s(.*))?$/
+
+const squash = (s: string): string => s.replace(/\s+/g, ' ').trim()
+
+/** The bottom of a screen split at its input line: the rows above it, and its text. */
+function composer(screen: string): { above: string; text: string } {
+  const bottom = screenBottom(screen, 40)
+  for (let i = bottom.length - 1; i >= 0; i--) {
+    const m = COMPOSER.exec(bottom[i]!)
+    if (m) return { above: squash(bottom.slice(0, i).join(' ')), text: squash(m[1] ?? '') }
+  }
+  return { above: squash(bottom.join(' ')), text: '' }
+}
+
+const count = (hay: string, needle: string): number => hay.split(needle).length - 1
+
+/**
+ * Whether the harness took a typed line: it is working (or opened a dialog
+ * for it), or the line's start shows above the input line more often than
+ * before it was typed. 'held' when the line still sits in the input line.
+ */
+export function lineTaken(before: string, after: string, line: string): 'taken' | 'held' | 'no' {
+  const state = screenState(after)
+  if (state === 'dialog') return 'taken'
+  const want = squash(line).slice(0, 40)
+  const now = composer(after)
+  // A composer holding the line's start (a placeholder's text doesn't match).
+  const head = want.slice(0, 20)
+  if (head !== '' && now.text.startsWith(head)) return 'held'
+  if (state === 'prompt' && screenBottom(after).some((l) => WORKING.test(l))) return 'taken'
+  if (want !== '' && count(now.above, want) > count(composer(before).above, want)) return 'taken'
+  return 'no'
+}
+
+/**
+ * After Enter, look (up to 3 polls) for the harness taking the line; Enter
+ * once more if it still sits in the input line. Throws when it never shows,
+ * so a heartbeat's `once` key isn't spent and the next heartbeat types it
+ * again (2026-12-15: four wakes lost in a server restart; the keys and Enter
+ * "succeeded", the boxes never saw them, and the keys were recorded).
+ */
+async function confirmTaken(
+  d: Discobox,
+  id: string,
+  line: string,
+  before: string,
+  pollMs: number,
+): Promise<void> {
+  let reEntered = false
+  for (let i = 0; i < 3; i++) {
+    await sleep(pollMs)
+    const after = await d.screen(id).catch(() => '')
+    const seen = lineTaken(before, after, line)
+    if (seen === 'taken') return
+    if (seen === 'held' && !reEntered) {
+      reEntered = true
+      await d.sendKey(id, 'Enter')
+    }
+  }
+  throw new Error(`${id}: typed the line but the box didn't take it; will retry`)
 }
 
 /** The manager's own box id, from DISCOBOX_ADDRESS (discobox://<host>/<sbx id>). */
