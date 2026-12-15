@@ -1,19 +1,26 @@
 // pr-review: a PR ready for review (out of draft, green, no conflict, its
-// Process check; a green ADR PR) gets one pr-review box per head: it reviews
-// the PR, posts its Merge score comment with its findings, and
-// powers off. Below 90 its worker addresses the review (score-low), and the
-// new head, or the worker's Response to merge score on the same head, gets a
-// new review, until the score reaches 90 or an impasse; only then is the PR
-// labelled status/in-review (owner, 2026-12-08, 2026-12-09: "anything below
-// that needs to be addressed by the box, re-reviewed, until we eventually get
-// to >=90"). It replaced the long-lived merge-score boxes.
+// Process check; a green ADR PR) gets one pr-review box: it reviews the PR,
+// posts its Merge score comment with its findings, and powers off. Below 90
+// its worker addresses the review (score-low), and the new head, or the
+// worker's Response to merge score on the same head, gets a follow-up review
+// from the same box, until the score reaches 90 or an impasse; only then is
+// the PR labelled status/in-review (owner, 2026-12-08, 2026-12-09: "anything
+// below that needs to be addressed by the box, re-reviewed, until we
+// eventually get to >=90"). It replaced the long-lived merge-score boxes.
 //
-// The heartbeat launches nothing, so a PR due a review is a flag carrying the
-// launch command, for the loop. A review is due when the latest Merge score
-// isn't for the head, or the worker's Response to it came after it; it's
-// under way once a pr-review box for the PR was made after that. A pr-review
-// box is retired when its PR is no longer open (merged or closed, even
-// mid-review) or a newer one for the same PR has finished.
+// The same box reviews every round (owner, 2026-12-15: "we were supposed to
+// continue with the same box for follow up reviews"): a review that is due
+// wakes the PR's live pr-review box with a follow-up line. A new box is
+// launched only when there is none, or it can't be woken here (an error, or
+// down on a closed pool).
+//
+// A review is due when the latest Merge score isn't for the head, or the
+// worker's Response to it came after it; it's under way once a pr-review box
+// for the PR is working, or was made after that, or the wake or launch for
+// that due time was recorded. A pr-review box is retired when its PR is no
+// longer open (merged or closed, even mid-review), or a newer one for the
+// same PR has finished (a leftover of one box per review, or of a box that
+// couldn't be woken).
 //
 // gates.md row: "A PR is ready for review".
 import { GATES } from '../gates.ts'
@@ -22,7 +29,7 @@ import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { Box } from '../discobox.ts'
 import type { World } from '../world.ts'
-import { isLive, isUp, mayLaunch } from '../world.ts'
+import { closedHere, isLive, isUp, mayLaunch, mayWake, wakeable } from '../world.ts'
 import { atImpasse, mergeScores, readyForReview } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
@@ -55,6 +62,10 @@ export function reviewDueSince(pr: OpenPr, bot: string): number | undefined {
   if (answer && !atImpasse(pr, bot)) return Date.parse(answer.at)
   return undefined
 }
+
+/** The line that wakes a PR's review box for its next round (pr-review, Follow-up review). */
+export const followUpLine = (repo: string, n: number, sha: string): string =>
+  `Manager here: ${repo}#${n} is due a follow-up review at ${sha.slice(0, 7)}. Review it as pr-review's Follow-up review says: your earlier findings against the new head and the worker's Response, and the diff since the head you last reviewed. Post one Merge score comment, then power off.`
 
 export const launchCommand = (repo: string, n: number): string =>
   `scripts/factory launch pr-review --repo ${repo} --pr ${n} -p "/pr-review ${repo}#${n}" --apply`
@@ -96,9 +107,25 @@ function run(w: World): Action[] {
           })
       const t = reviewDueSince(pr, bot)
       if (t === undefined) continue
+      if (newest && isUp(newest) && newest.agent === 'working') continue
       if (mine.some((b) => Date.parse(b.createdAt) >= t)) continue
       const once = `pr-review:${repo.name}#${pr.number}@${t}`
-      if (w.wakes.has(once) || !mayLaunch(w, pr.closes[0]?.number ?? 0)) continue
+      if (w.wakes.has(once)) continue
+      // The same box for every round (owner, 2026-12-15).
+      if (newest && wakeable(newest) && !closedHere(w, newest)) {
+        if (!mayWake(w, newest)) continue
+        out.push({
+          kind: 'wakeBox',
+          rule: RULE,
+          box: boxRef(newest),
+          line: followUpLine(repo.name, pr.number, pr.headOid),
+          once,
+          why: `due a follow-up review since ${new Date(t).toISOString()}`,
+          gate: GATES.prInReviewReview,
+        })
+        continue
+      }
+      if (!mayLaunch(w, pr.closes[0]?.number ?? 0)) continue
       // Launched by the heartbeat itself, through the launch queue (owner,
       // 2026-12-09), not left as a flag for the loop.
       out.push({

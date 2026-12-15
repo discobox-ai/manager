@@ -5,7 +5,7 @@ import { ciFailed } from '../src/rules/ci-failed.ts'
 import { missingLine, processMissing } from '../src/rules/process-missing.ts'
 import { ownerPrComment } from '../src/rules/owner-pr-comment.ts'
 import { processUnchecked } from '../src/rules/process-unchecked.ts'
-import { prReview } from '../src/rules/pr-review.ts'
+import { followUpLine, prReview } from '../src/rules/pr-review.ts'
 import { readyLaunch } from '../src/rules/ready-launch.ts'
 import { wantInReview } from '../src/rules/pr-in-review.ts'
 import { scoreLow } from '../src/rules/score-low.ts'
@@ -237,6 +237,40 @@ test('pr-review: retires a review box whose PR closed, and an older one once a n
       .filter((a) => a.kind === 'retireBox'),
     [],
   )
+})
+
+test("pr-review: a follow-up review wakes the PR's review box instead of launching one (owner, 2026-12-15)", () => {
+  const p = pr({ headCommittedAt: '2026-11-29T10:00:00Z' })
+  const scored = {
+    author: BOT,
+    at: '2026-11-29T10:30:00Z',
+    body: `**Merge score** at \`${HEAD.slice(0, 7)}\`: **80/100 · Merge after small fixes** (concern: tests)`,
+  }
+  const answer = {
+    author: BOT,
+    at: '2026-11-29T11:00:00Z',
+    body: `**Response to merge score** at \`${HEAD.slice(0, 7)}\`\n\n- tests: fixed`,
+  }
+  p.comments = [processCheck(p), scored, answer]
+  const done = box({ job: 'pr-review', pr: '100' }, { createdAt: '2026-11-29T10:05:00Z' })
+  const [a, ...rest] = prReview.run(world({ boxes: [done], repo: { prs: [p] } }))
+  assert.equal(rest.length, 0)
+  assert.ok(a?.kind === 'wakeBox')
+  assert.equal(a.box.id, done.id)
+  assert.equal(a.line, followUpLine('example-org/app', 100, HEAD))
+  assert.match(a.once ?? '', /^pr-review:example-org\/app#100@\d+$/)
+  // Once per due time.
+  const wakes = new MemoryWakeLog([a.once!])
+  assert.deepEqual(prReview.run(world({ wakes, boxes: [done], repo: { prs: [p] } })), [])
+  // Still reviewing: nothing.
+  const working = { ...done, state: 'running', agent: 'working' as const }
+  assert.deepEqual(prReview.run(world({ boxes: [working], repo: { prs: [p] } })), [])
+  // A box in error can't be woken: a new one is launched.
+  const broken = { ...done, display: 'error' }
+  assert.equal(prReview.run(world({ boxes: [broken], repo: { prs: [p] } }))[0]?.kind, 'launch')
+  // Stopped factory: neither.
+  const stopped = config((c) => (c.workers.stopped = true))
+  assert.deepEqual(prReview.run(world({ config: stopped, boxes: [done], repo: { prs: [p] } })), [])
 })
 
 test('blocked-stale: at most BATCH a run, the oldest first', () => {

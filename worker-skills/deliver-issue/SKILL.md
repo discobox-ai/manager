@@ -206,7 +206,9 @@ gh pr checks $P --repo $REPO --json name,bucket
   <head>: **<n>/100 · <verdict>**` with n under 90, a pr-review box's
   review; owner, 2026-11-19, 2026-12-08, 2026-12-09). Your PR isn't
   `status/in-review` until a review at its head scores 90 or more, so this
-  repeats: you address it, a new review follows, until 90. Answer its concerns as you would a
+  repeats: you address it, a follow-up review checks what you did, until 90
+  or three reviews (owner, 2026-12-15: "yeah 3 rounds"). Three reviews send
+  the PR to the owner as it is, so fix what matters in the first rounds. Answer its concerns as you would a
   review's. Read its review guide, its "Costs the most" findings and the
   draft findings it lists. For each:
   - right: fix it (review, verify, commit on top, push). The new head is

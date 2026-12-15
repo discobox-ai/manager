@@ -35,6 +35,11 @@ test('below 90 is not in review; an impasse is (owner, 2026-12-09)', () => {
   assert.deepEqual(changes([declared]), ['#1 +status/in-review'])
   const flat = { ...p, comments: [processCheck(p), review(p, 70), review(p, 70), review(p, 69)] }
   assert.deepEqual(changes([flat]), ['#1 +status/in-review'])
+  // Three rounds go to the owner whatever the scores, rising too (owner, 2026-12-15).
+  const rising = { ...p, comments: [processCheck(p), review(p, 60), review(p, 75), review(p, 85)] }
+  assert.deepEqual(changes([rising]), ['#1 +status/in-review'])
+  const two = { ...p, comments: [processCheck(p), review(p, 60), review(p, 85)] }
+  assert.deepEqual(changes([two]), [])
   const no = { ...p, comments: [processCheck(p)] }
   assert.deepEqual(changes([no]), [])
   // Held on purpose: flat scores are the hold, not an impasse.

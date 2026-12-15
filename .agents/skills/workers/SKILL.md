@@ -57,7 +57,8 @@ naming its gates row or `manager.yaml` key:
 build it, we need to fix this crap"). On `--apply`, its `ready-launch`
 rule queues a `factory launch next --repo R --issue N` for each
 `status/ready` issue, and each new issue with no status label (its
-triage), with no live box (five a run), and its `pr-review` rule queues each due review. A
+triage), with no live box (five a run), and its `pr-review` rule queues each first review
+(a follow-up wakes the PR's own review box). A
 background launch runner (`factory launch-runner`, `factory/src/launchqueue.ts`)
 works the queue one launch at a time, with every gate `factory launch`
 applies, and logs to `~/.local/state/discobox-manager/launch-runner.log`.

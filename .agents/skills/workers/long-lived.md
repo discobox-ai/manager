@@ -132,24 +132,28 @@ comment).
 ## PR reviews replace the merge-score boxes (owner, 2026-12-08)
 
 The long-lived merge-score boxes are gone. A PR ready for review (green, no
-conflict, its Process check) gets a `pr-review` box (`worker-skills/pr-review`)
-for each head, and again after its worker's Response to merge score. It posts
-`**Merge score** at <sha>: **<n>/100 · <verdict>**` and powers off. The PR
-is labelled `status/in-review` only at 90 or more, or at an impasse (owner,
-2026-12-09). The heartbeat launches the review itself (its `pr-review`
-rule queues `factory launch pr-review --repo R --pr P` for the background
-launch runner; owner, 2026-12-09), and retires these boxes when their PR
-closes or a newer review of it is done. Don't launch reviews by hand as well.
+conflict, its Process check) gets one `pr-review` box (`worker-skills/pr-review`).
+It posts `**Merge score** at <sha>: **<n>/100 · <verdict>**` and powers
+off. A new head, or its worker's Response to merge score, wakes the same box
+for a follow-up review (owner, 2026-12-15: "we were supposed to continue
+with the same box for follow up reviews"). The PR is labelled
+`status/in-review` only at 90 or more, or at an impasse (owner,
+2026-12-09). The heartbeat launches the first review itself (its
+`pr-review` rule queues `factory launch pr-review --repo R --pr P` for the
+background launch runner; owner, 2026-12-09), wakes the box for each later
+one, and retires these boxes when their PR closes. Don't launch reviews by
+hand as well.
 
 - **Your part:** the score isn't a gate. When the owner asks about the PR,
   give it after the gate's refusal reason: `score <n>/100 <verdict>,
   <concern>: <its first sentence>`. To review again when the owner asks,
-  launch another `pr-review` box for it.
+  wake the PR's `pr-review` box with "look again"; launch one only when it
+  has none.
 - **Below 90** (owner, 2026-12-09): the heartbeat's `score-low` rule wakes
   the PR's worker to address the review (deliver-issue §6); you don't. Its
-  push or Response brings a fresh review, round after round, until 90 or an
-  impasse (the worker's `Impasse:` line, or three reviews without the score
-  rising).
+  push or Response brings a follow-up review, round after round, until 90 or
+  an impasse: the worker's `Impasse:` line, or three reviews with the latest
+  at the head, whatever the scores (owner, 2026-12-15: "yeah 3 rounds").
 
 ## Norm's hourly update (owner, 2026-11-18)
 

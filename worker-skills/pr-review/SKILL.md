@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review one pull request that was just labelled status/in-review, as a second reader for the owner — pick a reviewer by the risk, review the whole change, rate its mergeability out of 100, and post the rating, a short personal review guide, the findings and the omitted-file summary on the PR as a "Merge score" comment. Then power off. Never pushes, merges, labels or approves. Use when the manager starts a box with /pr-review <owner/repo>#<pr>.
+description: Review one pull request that is ready for review, as a second reader for the owner — pick a reviewer by the risk, review the whole change (in a follow-up round, only what changed since), rate its mergeability out of 100 on the code or the ADR rubric, and post the rating, a short personal review guide, the findings and the omitted-file summary on the PR as a "Merge score" comment. Then power off until the manager wakes it for the next round. Never pushes, merges, labels or approves. Use when the manager starts a box with /pr-review <owner/repo>#<pr>, or wakes it for a follow-up review.
 allowed-tools: Bash, Read, Glob, Grep, Agent, Skill
 metadata:
   discobox.role: github-triage
@@ -9,14 +9,17 @@ metadata:
 
 # PR review
 
-One box per review (owner, 2026-12-08, 2026-12-09). The manager starts you
+One box per PR, for every round (owner, 2026-12-15: "we were supposed to
+continue with the same box for follow up reviews"). The manager starts you
 when a PR is ready for review (out of draft, green, no conflict, its Process
-check) and its head has no review yet, or its worker answered the last one.
-A PR goes to the owner (`status/in-review`) only once a review at its head
-scores 90 or more, or the review is at an impasse; below 90 its worker
-addresses your review and you, or another review box, review it again. You review the change as a second reader for the owner,
-post your review, findings included, as one comment on the PR, and power
-off. The review lives in that comment, not in this box (co-owner,
+check) and has no review yet. You review the change as a second reader for
+the owner, post your review, findings included, as one comment on the PR,
+and power off. Below 90 its worker addresses your review, and the manager
+wakes you for a follow-up review (§9) of the new head or the worker's
+Response. A PR goes to the owner (`status/in-review`) once a review at its
+head scores 90 or more, or at an impasse: the worker declares one, or the PR
+has had three reviews, whatever the scores (owner, 2026-12-15: "yeah 3
+rounds"). The review lives in the comment, not in this box (co-owner,
 2026-12-14: tuicr is not part of the review process).
 
 This replaces the long-lived merge-score boxes. Your comment keeps their
@@ -143,7 +146,8 @@ impossible). Deemphasize an anchor when it can't happen on any reachable
 path, is a preference with no behavioural consequence, is already handled by
 the PR or a thread, or costs more to fix than it's worth. Never drop one
 silently: list it under Deemphasized with one sentence on why. ADR anchors are
-never deemphasized.
+never deemphasized, but an ADR's implementation detail isn't a finding: it
+goes under Open for implementation (§5a).
 
 UI code: review it in your pass. Leave it out of the guide unless it carries
 a finding, consequential logic or a design decision.
@@ -180,6 +184,12 @@ deemphasized anchors cost nothing. A criterion you couldn't assess (a
 coverage gap, an open question for the owner): don't give it full marks, mark
 it unassessed, and say what the score assumes.
 
+Use the code rubric below, or the ADR rubric (§5a) for an ADR PR: one whose
+changed files are only ADRs and their index (and a DESIGN.md or REVIEW.md
+the decision touches).
+
+### The code rubric
+
 | Criterion | Max | What to weigh |
 | --- | --- | --- |
 | Correctness | 25 | Does it do what the PR and its issue say, on every path, including edge inputs and callers outside the diff? |
@@ -204,6 +214,29 @@ The **concern** is the criterion that lost the most points, in lower case
 (`correctness`, `robustness`, `security`, `tests`, `complexity`,
 `operational`, `scope`), or `none` at 90 and above.
 
+### 5a. The ADR rubric
+
+An ADR PR is scored on its own rubric, not the code one (owner, 2026-12-15:
+"drop the code rubric, create a new ADR rubric"). The bar is still 90, and
+the verdicts and the cap at 59 are the same.
+
+| Criterion | Max | What to weigh |
+| --- | --- | --- |
+| Answers the issue | 25 | Does it answer each question the issue lists, and decide what the issue asked to decide? |
+| Decision soundness | 25 | Does the decision hold against the code it touches? Read that code at the base: callers, data, the contracts it changes. |
+| Security and invariants | 20 | Trust boundaries, credentials, data exposure, and the invariants the system relies on, kept or knowingly changed. |
+| Alternatives and consequences | 10 | Are the rejected options real ones, rejected for honest reasons? Are the costs of the choice stated? |
+| Open items left open | 10 | What it leaves to implementation is marked open, not decided by default in passing. |
+| Scope and clarity | 10 | One decision, or tightly coupled ones, stated plainly; the index updated if the repository keeps one. |
+
+**Implementation detail costs nothing.** Exact field names, which lock a
+write takes, the list of test cases: an ADR doesn't have to settle them, and
+they aren't findings. List them in the comment under **Open for
+implementation**, one line each, for the worker who implements it.
+
+The **concern** is `answers`, `soundness`, `security`, `alternatives`,
+`open-items` or `scope`, or `none` at 90 and above.
+
 ## 6. The findings
 
 Each finding is anchored (`path:line` or `path:start-end`, side new or old)
@@ -225,7 +258,7 @@ Reviewed by <model>/<effort>: <the one-sentence reason for that choice>.
 | Criterion | Score | Why |
 |---|---|---|
 | Correctness | <n>/25 | <one line> |
-| … every criterion … | | |
+| … every criterion of the rubric you used … | | |
 
 **Costs the most:** <one to three findings, each pointing at its guide entry>
 
@@ -241,6 +274,8 @@ Reviewed by <model>/<effort>: <the one-sentence reason for that choice>.
 
 **Not for your review:** <paths>: <reason>   (every changed file not in the guide)
 
+**Open for implementation:** <one line each; an ADR PR only, omit when none>
+
 **Coverage gaps:** <what wasn't inspected, or "none">
 
 Advisory, from a pr-review box (owner, 2026-12-08). It merges nothing: the owner decides.
@@ -254,16 +289,49 @@ and lines, no restating the diff. Post it with `-F body=@<file>` (capital
 
 Write one line on the screen (`<REPO>#<P> at <sha7>: <n>/100 <verdict>`),
 remove the worktree (`git worktree remove --force ../pr-$P`), tag yourself
-`ready`, and power off with no wake (`worker`, Power). The manager retires the box when the PR closes,
-or when a newer review of it is done.
+`ready`, and power off with no wake (`worker`, Power). The manager wakes
+you for the next round, and retires the box when the PR closes or merges.
 
-**If the manager or the owner types into this box later** ("look again",
-"the head moved"), start again from §1 at the PR's current head.
+**If the manager or the owner types into this box later** ("follow-up
+review", "look again", "the head moved"), do a follow-up review (§9) at the
+PR's current head.
+
+## 9. Follow-up review
+
+Every round after the first is a follow-up, in this box, with your earlier
+review in hand (owner, 2026-12-15). A fresh read of the whole change each
+round finds something new each time, and the PR never gets to 90 (an ADR PR
+went 12 rounds that way).
+
+1. Pin the PR again (§1): the new `HEAD_SHA`, a new worktree. Read your
+   previous Merge score comment, the head it scored (`PREV`), and the
+   worker's Response to merge score after it.
+2. **Check each earlier finding** against the new head and the Response:
+   fixed, answered (the worker showed it's wrong or out of scope, and you
+   agree), or still open.
+3. **Read only what changed since `PREV`:** `git diff PREV HEAD_SHA` in the
+   worktree. If `PREV` is gone after a force-push, compare the PR's files at
+   both heads through the forge and say so. Follow callers only where that
+   diff reaches them.
+4. **A new finding counts only if it is a blocker:** a security exposure,
+   data loss, a wrong or missing decision, or a regression the diff since
+   `PREV` introduced. Anything else you notice goes under Deemphasized, with
+   why. Don't go back over code you already reviewed and passed.
+5. Score with the same rubric (§5), from the findings still open and the
+   new blockers. Post one comment in the format of §7, its first line
+   unchanged, with one line after the reason: `Follow-up of the review at
+   <PREV sha7>: <n> fixed, <n> answered, <n> open, <n> new.` Findings still
+   open stay under Findings; the review guide and the file accounting cover
+   the diff since `PREV`.
+6. End as §8 says: power off, to be woken for the next round.
+
+The PR goes to the owner after three reviews, whatever the score. That
+doesn't change how you score: score what you see.
 
 ## Rules
 
-- One review per start. Never edit or delete an earlier comment; a new
-  labelling gets a new box and a new comment.
+- One review per waking, one comment per review. Never edit or delete an
+  earlier comment; each round gets a new comment.
 - Never merge, approve, label, push, submit a GitHub review, or comment
   anywhere but this PR.
 - Never run the PR's code. Read it.

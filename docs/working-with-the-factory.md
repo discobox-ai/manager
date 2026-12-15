@@ -60,8 +60,10 @@ approves it, and the merge bot merges it.
 The bot's own PRs go through:
 
 1. A Process check from the repository's `pr-check` box.
-2. A scored review from a `pr-review` box, out of 100. Below 90, the PR goes
-   back to its worker.
+2. A scored review from a `pr-review` box, out of 100. An ADR PR is scored
+   on an ADR rubric, not the code one. Below 90, the PR goes back to its
+   worker, and the same box reviews what changed. After three reviews it
+   goes to a person whatever the score.
 3. The merge gate merges a test-only PR on its own. Any other PR waits for a
    person's approval.
 4. The merge bot merges a green PR approved at its current head by the

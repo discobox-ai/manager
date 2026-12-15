@@ -117,10 +117,17 @@ export function scoreAtHead(pr: OpenPr, bot: string): number | undefined {
 }
 
 /**
+ * The most reviews a PR gets before it goes to the owner whatever the score
+ * (owner, 2026-12-15: "yeah 3 rounds").
+ */
+export const REVIEW_ROUNDS = 3
+
+/**
  * The review can't be raised further: the worker's Response to merge score
- * for this head says "impasse", or three reviews running without the score
- * rising (owner, 2026-12-09: "or we get to an impass and can't increase the
- * score").
+ * for this head says "impasse" (owner, 2026-12-09: "or we get to an impass
+ * and can't increase the score"), or the PR has had REVIEW_ROUNDS reviews
+ * and the latest is at its head, whatever the scores (owner, 2026-12-15: an
+ * ADR PR went 12 rounds below 90, each review finding something new).
  */
 export function atImpasse(pr: OpenPr, bot: string): boolean {
   const short = pr.headOid.slice(0, 7)
@@ -133,12 +140,11 @@ export function atImpasse(pr: OpenPr, bot: string): boolean {
       /\bimpasse\b/i.test(c.body),
   )
   if (declared) return true
-  // A trend is an impasse only once the head itself has a score: a push
-  // after the last one may have fixed it, and needs its own review
-  // (2026-12-12: #2158 sat in review at 359968a on scores from older heads).
+  // The rounds count only once the head itself has a score: a push after
+  // the last one may have fixed it, and needs its own review (2026-12-12:
+  // #2158 sat in review at 359968a on scores from older heads).
   if (scoreAtHead(pr, bot) === undefined) return false
-  const s = mergeScores(pr, bot).map((x) => x.score)
-  return s.length >= 3 && s.at(-1)! <= s.at(-2)! && s.at(-2)! <= s.at(-3)!
+  return mergeScores(pr, bot).length >= REVIEW_ROUNDS
 }
 
 /**

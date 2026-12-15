@@ -38,7 +38,8 @@ still labelled `adr-fast-track` gets this skill like any other.
    merges it once it's approved, which accepts the ADR. Then a
    `deliver-issue` worker marks it Accepted and implements it. Review
    comments come from the sponsor as well as the owner: answer them and
-   revise the ADR the same way.
+   revise the ADR the same way. Its Merge score uses the ADR rubric
+   (`pr-review` §5a): implementation detail you leave open costs nothing.
 
 A question the ADR can't settle without the owner (a product or trust
 choice) is asked as `worker` says, and recorded in the PR body once
