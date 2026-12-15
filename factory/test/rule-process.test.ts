@@ -325,6 +325,26 @@ test('score-low: a Merge score below 90 at the head wakes the worker once; 90+, 
   )
 })
 
+test("score-low: a Response that predates the head's score (it named the head it pushed) does not answer it (2026-12-15, #2501)", () => {
+  const ready = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })
+  const p = pr({
+    comments: [
+      {
+        author: BOT,
+        at: '2026-11-29T09:30:00Z',
+        body: '**Response to merge score** at `abcdef0`\n\n- x: fixed in 1234567',
+      },
+      {
+        author: BOT,
+        at: '2026-11-29T10:00:00Z',
+        body: `**Merge score** at \`${HEAD}\`: **79/100 · Merge after small fixes** (concern: correctness)`,
+      },
+    ],
+  })
+  const [a] = scoreLow.run(world({ boxes: [ready], repo: { prs: [p] } }))
+  assert.ok(a?.kind === 'wakeBox')
+})
+
 test('prWorker never picks a pr-review or community-review box', () => {
   const reviewer = box({ pr: '100', job: 'pr-review', ready: '' })
   const worker = box({ issue: '7', pr: '100', job: 'deliver', ready: '' })

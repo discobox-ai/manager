@@ -15,19 +15,32 @@ import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import { closedHere, heldBy, isBot, mayWake, prWorker, wakeable } from '../world.ts'
-import { REVIEW_BAR, atImpasse, scoreAtHead } from './pr-in-review.ts'
+import { REVIEW_BAR, atImpasse, mergeScores, scoreAtHead } from './pr-in-review.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'score-low'
 export const THRESHOLD = REVIEW_BAR
 
-const answered = (pr: OpenPr, bot: string): boolean =>
-  pr.comments.some(
+/**
+ * The worker answered the score at the head: a Response naming the head,
+ * posted after that score. A Response to the previous score names the head
+ * it pushed too, before this score existed, and must not count
+ * (2026-12-15: #2501's box sat idle on a 79 for 40 minutes).
+ */
+const answered = (pr: OpenPr, bot: string): boolean => {
+  const head = pr.headOid.slice(0, 7)
+  const scoredAt = mergeScores(pr, bot)
+    .filter((m) => pr.headOid.startsWith(m.sha.slice(0, 7)))
+    .map((m) => m.at)
+    .at(-1)
+  return pr.comments.some(
     (c) =>
       c.author === bot &&
       c.body.startsWith('**Response to merge score**') &&
-      c.body.includes(pr.headOid.slice(0, 7)),
+      c.body.includes(head) &&
+      (!scoredAt || c.at > scoredAt),
   )
+}
 
 export const scoreLine = (pr: number, score: number, sha: string): string =>
   `Manager here: PR #${pr}'s review scored ${score}/100 at ${sha.slice(0, 7)} (below 90). Address it as deliver-issue §6 says for a Merge score: fix what's right, answer what isn't, post your "Response to merge score", push, and tag ready again.`
