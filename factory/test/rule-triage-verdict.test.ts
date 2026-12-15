@@ -79,6 +79,15 @@ test('a verdict replaces the type and priority the issue had, and every other st
   assert.deepEqual(l?.remove, ['type/feature', 'priority/low', 'status/blocked'])
 })
 
+test('an issue a live delivery box holds is never relabelled by a verdict (2026-12-14, #2450)', () => {
+  const i = issue({
+    number: 10,
+    labels: ['status/in-progress'],
+    verdict: verdict('type/bug · area/cli · priority/high', 'ready to deliver'),
+  })
+  assert.deepEqual(only(runOn([i], [box({ issue: '10', job: 'deliver' })]), 'label'), [])
+})
+
 test('a wait on the owner is never replaced by a verdict (2026-12-12, #2444)', () => {
   const acts = runOn([
     issue({

@@ -163,6 +163,18 @@ function run(w: World): Action[] {
     if (!migrated(repo.labels)) continue
     for (const i of repo.issues) {
       if (!i.verdict) continue
+      // A worker other than triage holds the issue (a delivery or an ADR):
+      // its triage is long done, and an old verdict must not relabel it
+      // (2026-12-14: #2450 put back to triaged under a live delivery box).
+      const working = w.boxes.some(
+        (b) =>
+          isLive(b) &&
+          b.tags.repo === repo.name &&
+          b.tags.issue === String(i.number) &&
+          !!b.tags.job &&
+          b.tags.job !== 'triage',
+      )
+      if (working) continue
       out.push(
         ...verdictActions({
           config: w.config,
