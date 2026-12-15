@@ -127,8 +127,9 @@ export function atImpasse(pr: OpenPr, bot: string): boolean {
   const declared = pr.comments.some(
     (c) =>
       c.author === bot &&
-      c.body.startsWith('**Response to merge score**') &&
-      c.body.includes(short) &&
+      // Its header names the head: the body of a response to an older
+      // score names the head it pushed too (2026-12-15, #2501).
+      c.body.startsWith(`**Response to merge score** at \`${short}`) &&
       /\bimpasse\b/i.test(c.body),
   )
   if (declared) return true
