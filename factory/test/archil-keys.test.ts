@@ -70,6 +70,7 @@ test('boxd, Daytona and Boat keys too, for discobox and vm workers (owner, 2026-
     req({ name: envName.toLowerCase(), envName, use: { routes: [{ hosts }] } })
   assert.equal(archilRefusal(req(), [disco]), undefined)
   assert.equal(archilRefusal(ask('BOXD_API_KEY', ['boxd.sh', '*.boxd.sh']), [disco]), undefined)
+  assert.equal(archilRefusal(ask('BOXD_TOKEN', ['boxd.sh']), [disco]), undefined)
   assert.equal(archilRefusal(ask('DAYTONA_API_KEY', ['api.daytona.com']), [disco]), undefined)
   assert.equal(archilRefusal(ask('BOAT_API_KEY', ['boat.dev']), [disco]), undefined)
   assert.match(

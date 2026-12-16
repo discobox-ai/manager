@@ -18,6 +18,8 @@ export type Provider = {
   name: string
   /** The variable a request for this provider's key names. */
   env: string
+  /** Other names the provider's tooling reads the same key under. */
+  aliases?: readonly string[]
   /** Is this one of the provider's own hosts? */
   host: (h: string) => boolean
 }
@@ -27,7 +29,9 @@ const under = (domain: string) => (h: string) =>
 
 export const PROVIDERS: readonly Provider[] = [
   { name: 'archil', env: 'ARCHIL_API_KEY', host: under('archil.com') },
-  { name: 'boxd', env: 'BOXD_API_KEY', host: under('boxd.sh') },
+  // disco-vm's e2e and Taskfile read BOXD_TOKEN (2026-12-16: vm#354's
+  // request named it and was left for a hand approval).
+  { name: 'boxd', env: 'BOXD_API_KEY', aliases: ['BOXD_TOKEN'], host: under('boxd.sh') },
   {
     name: 'daytona',
     env: 'DAYTONA_API_KEY',
@@ -53,7 +57,7 @@ export type SecretRequest = {
 
 /** The provider a request asks a key for, by its variable (never a raw one). */
 export const providerOf = (r: SecretRequest): Provider | undefined =>
-  PROVIDERS.find((p) => r.envName === p.env)
+  PROVIDERS.find((p) => r.envName === p.env || (p.aliases ?? []).includes(r.envName ?? ''))
 
 /**
  * Whether a request's reason says it needs the raw value now. A sentence
