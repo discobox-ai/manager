@@ -35,6 +35,7 @@ import type { Rule } from './rule.ts'
 
 const RULE = 'pr-review'
 const LABEL = 'status/in-review'
+const COMMUNITY = 'community'
 export const JOB = 'pr-review'
 
 /**
@@ -45,6 +46,10 @@ export const JOB = 'pr-review'
  */
 export function reviewDueSince(pr: OpenPr, bot: string): number | undefined {
   if (pr.labels.includes(LABEL)) return undefined
+  // An outside contributor's PR is community-review's: a Merge score beside
+  // its recommendation gives the author two verdicts and no worker of ours
+  // to answer it (2026-12-16: #2537 got 89 after "merge it").
+  if (pr.labels.includes(COMMUNITY)) return undefined
   if (readyForReview(pr, bot).want !== true) return undefined
   const last = mergeScores(pr, bot).at(-1)
   const short = pr.headOid.slice(0, 7)
