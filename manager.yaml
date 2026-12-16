@@ -60,6 +60,12 @@ repos:
   - name: discobox-ai/github-admin
     defaultBranch: main
     private: true
+  # The disco repository (co-owner, 2026-12-16: "Add it."), asked for by a
+  # triage member so workers can read its issues and open PRs. Delegated
+  # github-deliver only, like tour.
+  - name: discobox-ai/disco
+    defaultBranch: main
+    private: true
 
 # The release being worked toward (owner, 2026-11-04). Its milestone's issues
 # come next after blockers (docs/labels.md, Next up). The owner creates the

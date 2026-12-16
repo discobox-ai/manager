@@ -92,6 +92,13 @@
         "owner": "discobox-ai",
         "repo": "github-admin"
       }
+    },
+    {
+      "file": "roles/github-manager.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "disco"
+      }
     }
   ],
   "delegate": {
@@ -180,25 +187,11 @@
         }
       },
       {
-        "file": "roles/github-triage.json",
-        "args": {
-          "owner": "discobox-ai",
-          "repo": "site"
-        }
-      },
-      {
         "file": "roles/github-deliver.json",
         "args": {
           "owner": "discobox-ai",
           "repo": "hooks",
           "forkOwner": "ibuildthecloud-bot"
-        }
-      },
-      {
-        "file": "roles/github-triage.json",
-        "args": {
-          "owner": "discobox-ai",
-          "repo": "hooks"
         }
       },
       {
@@ -238,6 +231,14 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "github-admin",
+          "forkOwner": "ibuildthecloud-bot"
+        }
+      },
+      {
+        "file": "roles/github-deliver.json",
+        "args": {
+          "owner": "discobox-ai",
+          "repo": "disco",
           "forkOwner": "ibuildthecloud-bot"
         }
       }
