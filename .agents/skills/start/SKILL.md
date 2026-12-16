@@ -301,7 +301,11 @@ From then on, in this session:
   `--channel`), never to the owner directly (owner, 2026-12-09: "in
   #factory, not to me directly please"; the channel is
   #factory since 2026-12-11); only an answer to
-  someone's message goes where they wrote it. Mention a person as `<@USERID>` (their
+  someone's message goes where they wrote it. **Who gets mentioned:** every
+  mention meant for the owner (a decision, a credential, a PR to review or
+  approve, a box waiting) goes to co-owner `thedadams` instead: on Slack his
+  id in `slack.json` (handle `donnie`), on GitHub `@thedadams` (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud").
+  The owner keeps his authority; only the mention moves. Mention a person as `<@USERID>` (their
   Slack id from `slack.json`), never `@name` in plain text, which pings no
   one and may not be their handle (2026-12-09). Write every notice, answer,
   issue and comment by the `technical-writing-guidelines` skill (co-owner,

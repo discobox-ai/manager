@@ -172,6 +172,10 @@ yourself, and don't stall on it without the tag: the tag is how the manager
 knows to tell the owner "Answer in the box". If the manager finds a question open on
 your screen without the tag, it sets the tag for you.
 
+When a question or a request for review goes on GitHub, address it to
+`@thedadams`, the co-owner who handles the owner's queue, not
+`@ibuildthecloud` (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud"). His answer counts as the owner's.
+
 ## GitHub
 
 GitHub is bound to this box at launch, in `GH_TOKEN`, from the role your job

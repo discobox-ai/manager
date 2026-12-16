@@ -13,6 +13,9 @@ The owner is Darren Shepherd (@ibuildthecloud). The co-owners are listed in
 work, take over a PR, approve a credential, change the process. "Owner" here
 means the factory's owner. It isn't the GitHub org owner role.
 
+The factory mentions co-owner @thedadams, not the owner, for anything
+waiting on an owner: decisions, credentials and PRs to approve (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud").
+
 Team members (the org's `triage` team) can also ask it, on Slack, for
 triage work on issues (owner, 2026-12-12): file an issue, sponsor one
 themselves ("I'll sponsor 2415"), assign people and set labels, close one
