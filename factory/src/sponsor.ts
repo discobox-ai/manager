@@ -4,13 +4,16 @@
 // on an issue only when the newest status/ready on it was put there by one
 // of its current assignees, never the bot. The one exception is test-only
 // work (owner, 2026-12-11: "the only exception should be 'any change that
-// only changes test code'"): an issue a triage verdict labelled `test-only`.
+// only changes test code'"): an issue a triage verdict labelled `test-only`,
+// and a flaky test's fix, `type/flake` (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
 // An issue already being worked on carries on (owner, 2026-12-11: "Anything
 // that is already being actively worked on can continue"): callers skip
 // this check for an issue with a live box.
 import type { LabelEvent } from './github.ts'
 
 export const TEST_ONLY = 'test-only'
+/** A flaky test's fix needs no sponsor either (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through"). */
+export const FLAKE = 'type/flake'
 
 type Sponsorable = { labels: string[]; assignees?: string[]; labelEvents?: LabelEvent[] }
 
@@ -30,7 +33,7 @@ export function sponsorOf(i: Sponsorable, bot: string): string | undefined {
 
 /** Why a status/ready issue may not be picked up, or undefined when it may. */
 export function unsponsored(i: Sponsorable, bot: string): string | undefined {
-  if (i.labels.includes(TEST_ONLY)) return undefined
+  if (i.labels.includes(TEST_ONLY) || i.labels.includes(FLAKE)) return undefined
   if (sponsorOf(i, bot)) return undefined
   return (i.assignees ?? []).length === 0
     ? 'no one is assigned: an assignee puts status/ready on it to start work'

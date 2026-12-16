@@ -30,7 +30,9 @@ description: How the manager handles incoming work — a new issue, an issue the
    that's ready to deliver or needs an ADR (owner, 2026-12-11: triage ends
    at triaged; a person sponsors the work by assigning and readying it,
    `docs/labels.md`, Sponsors), `status/ready` plus `test-only` for a
-   test-only fix ("ready to deliver, test only", the one exception),
+   test-only fix ("ready to deliver, test only"), `status/ready` for a
+   `type/flake` that's ready to deliver (no sponsor; owner, 2026-12-16:
+   "make flaky tests never need a sponsor and also immediately go through"),
    `status/needs-decision` (a `tell the owner` line),
    `status/waiting-external` (below) or `status/blocked`. A re-triage never
    takes back a `status/ready` already on.

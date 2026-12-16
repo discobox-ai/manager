@@ -37,13 +37,12 @@ function run(w: World): Action[] {
       const untriaged =
         !i.labels.some((l) => l.startsWith('status/')) && !i.verdict && !i.labels.includes(TRACKING)
       if (!ready && !untriaged) continue
-      // A `Flaky: ` report is triaged like anything else: its fix needs a
-      // sponsor unless triage finds it test-only (owner, 2026-12-11: no
-      // flake exception).
+      // A `Flaky: ` report is triaged like anything else, and its fix then
+      // needs no sponsor (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
       if (boxesForIssue(w, repo.name, i.number).some(isLive)) continue
       // Only work a person sponsors starts (owner, 2026-12-11: "One of the
       // people assigned has put the status/ready label on the issue"), or
-      // test-only work. An issue with a live box carries on (above).
+      // test-only or flake work. An issue with a live box carries on (above).
       if (ready && unsponsored(i, botLogin(w.config))) continue
       // Triage and delivery are separate launches of one issue: a key per
       // stage, or the triage's key holds its delivery for six hours

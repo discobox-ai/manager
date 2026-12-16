@@ -347,3 +347,14 @@ test('needs something from the reporter: waiting-external, unless the reporter i
   assert.equal(ask('a-co-owner'), 'status/needs-input')
   assert.equal(ask('the-bot'), 'status/needs-input')
 })
+
+test('a flake ready to deliver goes straight to ready, no sponsor (owner, 2026-12-16)', () => {
+  const c = verdictChange({
+    verdict: { labels: ['type/flake'], next: 'ready to deliver', action: 'deliver' },
+    issueLabels: [],
+    issueAuthor: 'x',
+    ownersAndBot: [],
+    repoLabels: undefined,
+  })
+  assert.deepEqual(c.add, ['type/flake', 'priority/high', 'status/ready'])
+})

@@ -97,3 +97,7 @@ test('sponsor-count: once a day after 16:00 UTC, the number of triaged and unspo
   })
   assert.deepEqual(sponsorCount.run(posted), [])
 })
+
+test('a flaky test fix needs no sponsor (owner, 2026-12-16)', () => {
+  assert.equal(unsponsored({ labels: ['status/ready', 'type/flake'] }, BOT), undefined)
+})

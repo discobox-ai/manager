@@ -5,7 +5,7 @@
 // .agents/skills/triage-intake). The heartbeat's triage-verdict rule and
 // `factory triage apply` both use it.
 import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS } from './labels.ts'
-import { TEST_ONLY } from './sponsor.ts'
+import { FLAKE, TEST_ONLY } from './sponsor.ts'
 
 export type TriageAction =
   | 'owner'
@@ -159,6 +159,10 @@ export function verdictChange(opts: {
   // A re-triage never takes back a ready someone already put on: it stays
   // ready (its sponsor, if any, still counts).
   if (status === 'status/triaged' && opts.issueLabels.includes('status/ready'))
+    status = 'status/ready'
+  // A flaky test's fix goes straight to ready, with no sponsor
+  // (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
+  if (status === 'status/triaged' && v.action === 'deliver' && want.includes(FLAKE))
     status = 'status/ready'
   if (status) want.push(status)
   if (v.action === 'test-only') want.push(TEST_ONLY)
