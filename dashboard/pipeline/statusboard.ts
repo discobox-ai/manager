@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { BOT, DATA_DIR, REPOS } from '../app/config.ts'
+import { BOTS, DATA_DIR, REPOS } from '../app/config.ts'
 import type { BoardData, BoardIssue, BoardPr } from '../app/statusboard.ts'
 import { loadConfig, owners } from '../../factory/src/config.ts'
 
@@ -122,7 +122,7 @@ for (const repo of REPOS) {
       comments: n.comments.nodes
         .filter(
           (c: any) =>
-            c.author?.login === BOT || /^\*\*(Process check|Merge score)/.test(c.body ?? ''),
+            BOTS.includes(c.author?.login) || /^\*\*(Process check|Merge score)/.test(c.body ?? ''),
         )
         .map((c: any) => ({
           author: c.author?.login ?? 'ghost',
@@ -139,7 +139,7 @@ const out: BoardData = {
   collectedAt: new Date().toISOString(),
   repos: REPOS,
   owners: owners(config),
-  bot: BOT,
+  bot: BOTS,
   issues,
   prs,
 }

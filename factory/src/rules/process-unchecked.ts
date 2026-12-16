@@ -6,6 +6,7 @@
 // no pr-check box). Flags it for the loop: rescan, or launch the box.
 //
 // gates.md row: "A ready PR has had no Process check for its head for 2 hours".
+import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -19,16 +20,16 @@ const RULE = 'process-unchecked'
 const AFTER_MS = 2 * 3600 * 1000
 
 /** Any bot Process check (passed or missing) names this head. */
-export function checkedAtHead(pr: OpenPr, bot: string): boolean {
+export function checkedAtHead(pr: OpenPr, bot: string | readonly string[]): boolean {
   const short = pr.headOid.slice(0, 7)
   return pr.comments.some(
-    (c) => c.author === bot && c.body.startsWith('**Process check') && c.body.includes(short),
+    (c) => loginIn(bot, c.author) && c.body.startsWith('**Process check') && c.body.includes(short),
   )
 }
 
 function run(w: World): Action[] {
   const out: Action[] = []
-  const bot = w.config.github.forkOwner
+  const bot = botLogins(w.config)
   for (const repo of w.repos.values()) {
     const checker = w.boxes.some(
       (b) => b.tags.job === 'pr-check' && b.tags.repo === repo.name && b.state !== '',

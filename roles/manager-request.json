@@ -108,7 +108,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "discobox",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -116,7 +117,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "vm",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -124,7 +126,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "manager",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -132,7 +135,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "review",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -168,7 +172,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "release-validation",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -183,7 +188,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "site",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -191,7 +197,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "hooks",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -199,7 +206,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "repostd",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -207,7 +215,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "vz",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -215,7 +224,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "x",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -223,7 +233,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "tour",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -231,7 +242,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "github-admin",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       },
       {
@@ -239,7 +251,8 @@
         "args": {
           "owner": "discobox-ai",
           "repo": "disco",
-          "forkOwner": "ibuildthecloud-bot"
+          "forkOwner": "discobox-bot",
+          "oldForkOwner": "ibuildthecloud-bot"
         }
       }
     ]

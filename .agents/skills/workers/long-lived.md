@@ -42,6 +42,9 @@ Rules for all of them:
 ## Auto-merge: the merge gate (owner, 2026-11-14)
 
 The owner: "only auto merge PRs from ibuildthecloud-bot. VERY IMPORTANT."
+The bot is now `discobox-bot` (owner, 2026-12-16), and `ibuildthecloud-bot`
+counts too until its open PRs have merged (`github.formerBots`): the rule
+means the bot account, either login, each from its own fork.
 The owner takes responsibility for what it merges. `manager.yaml`
 `autoMerge` holds the settings; `enabled: false` stops it at once.
 
@@ -58,9 +61,9 @@ The owner takes responsibility for what it merges. `manager.yaml`
   approving it is also a valid approval").
 - **It watches its repositories itself** (owner, 2026-11-14): you don't
   send it PRs. In discobox and vm it considers only a PR with a Process
-  check for its head (from the pr-check boxes), by `autoMerge.author`, whose
-  every referenced issue was opened by `ibuildthecloud` or
-  `ibuildthecloud-bot`, and never an ADR or feature-track PR.
+  check for its head (from the pr-check boxes), by `autoMerge.author` (or a
+  `github.formerBots` login), whose every referenced issue was opened by
+  `ibuildthecloud` or a bot login, and never an ADR or feature-track PR.
 - **release-validation run PRs** (owner, 2026-11-15): it merges a
   `validate: …` PR there, whatever its verdict, by its own gates
   (`merge-gate` §2c). Those need no Process check. Merging one accepts the

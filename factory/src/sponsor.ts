@@ -9,6 +9,7 @@
 // An issue already being worked on carries on (owner, 2026-12-11: "Anything
 // that is already being actively worked on can continue"): callers skip
 // this check for an issue with a live box.
+import { loginIn } from './config.ts'
 import type { LabelEvent } from './github.ts'
 
 export const TEST_ONLY = 'test-only'
@@ -23,16 +24,16 @@ type Sponsorable = { labels: string[]; assignees?: string[]; labelEvents?: Label
  * back on (a box retired mid-job) keeps the person's sponsorship; the bot
  * alone never sponsors.
  */
-export function sponsorOf(i: Sponsorable, bot: string): string | undefined {
+export function sponsorOf(i: Sponsorable, bot: string | readonly string[]): string | undefined {
   const last = (i.labelEvents ?? [])
-    .filter((e) => e.label === 'status/ready' && !!e.by && e.by !== bot)
+    .filter((e) => e.label === 'status/ready' && !!e.by && !loginIn(bot, e.by))
     .at(-1)
   if (!last?.by) return undefined
   return (i.assignees ?? []).includes(last.by) ? last.by : undefined
 }
 
 /** Why a status/ready issue may not be picked up, or undefined when it may. */
-export function unsponsored(i: Sponsorable, bot: string): string | undefined {
+export function unsponsored(i: Sponsorable, bot: string | readonly string[]): string | undefined {
   if (i.labels.includes(TEST_ONLY) || i.labels.includes(FLAKE)) return undefined
   if (sponsorOf(i, bot)) return undefined
   return (i.assignees ?? []).length === 0

@@ -20,7 +20,7 @@ import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import type { Rule } from './rule.ts'
-import { owners } from '../config.ts'
+import { botLogins, loginIn, owners } from '../config.ts'
 
 const RULE = 'waiting-external'
 const LABEL = 'status/waiting-external'
@@ -38,7 +38,7 @@ export type Verdict =
 export function judge(
   i: WaitingIssue,
   owner: string | string[],
-  bot: string,
+  bot: string | readonly string[],
   now: Date,
 ): Verdict | undefined {
   const since = i.labelEvents
@@ -50,7 +50,7 @@ export function judge(
   const sinceMs = Date.parse(since)
   const age = Math.floor((now.getTime() - sinceMs) / DAY_MS)
   const ours = (login: string) =>
-    (Array.isArray(owner) ? owner.includes(login) : login === owner) || login === bot
+    (Array.isArray(owner) ? owner.includes(login) : login === owner) || loginIn(bot, login)
   if (i.comments.some((c) => c.at > since && !ours(c.author))) return { kind: 'replied', age }
   // The asking comment may come just before the label: count the day before.
   const asked = [
@@ -73,7 +73,7 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const i of repo.waiting) {
-      const v = judge(i, owners(w.config), w.config.github.forkOwner, w.now)
+      const v = judge(i, owners(w.config), botLogins(w.config), w.now)
       if (!v) continue
       const name = ref(repo.name, i.number)
       const gate = GATES.waitingExternal

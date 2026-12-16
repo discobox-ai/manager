@@ -1,6 +1,6 @@
 ---
 name: merge-gate
-description: Hold the owner's merge credential for the watched code repositories (discobox, vm, site, hooks, review, repostd, tour, x, vz) and release-validation, watch their open PRs, and gate each one from ibuildthecloud-bot — in the code repositories, rebase-merging only a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened and which passes the hard gates and the security review; every other bot PR is gated and commented on, and left for the merge bot to merge after a person approves it (owner, 2026-12-11); in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
+description: Hold the owner's merge credential for the watched code repositories (discobox, vm, site, hooks, review, repostd, tour, x, vz) and release-validation, watch their open PRs, and gate each one from the bot account (discobox-bot, or ibuildthecloud-bot while its PRs finish) — in the code repositories, rebase-merging only a test-only PR (tests, plus a DESIGN.md or REVIEW.md beside them) whose issue the bot opened and which passes the hard gates and the security review; every other bot PR is gated and commented on, and left for the merge bot to merge after a person approves it (owner, 2026-12-11); in release-validation, only a "validate: …" run PR that touches run files alone and leaks no secret. Labels each merge auto-merged. Use when the manager starts a box with /merge-gate.
 allowed-tools: Bash, Read, Agent, Skill
 metadata:
   discobox.role: none
@@ -18,6 +18,13 @@ It is long-lived: it asks for its credential once, then watches the open PRs
 of its three repositories itself and gates each candidate, one at a time.
 Read the `worker` skill for tags and power. This job has no issue and no
 branch of its own, and never writes code.
+
+**The bot's logins** (owner, 2026-12-16): the bot account is
+`discobox-bot` (`manager.yaml` `github.forkOwner`); it replaced
+`ibuildthecloud-bot`, which is listed in `github.formerBots` until its open
+PRs have merged. Until then both are **a bot login**, and wherever the
+owner's rules below say `ibuildthecloud-bot`, read "a bot login". Once the
+manager tells you `formerBots` is empty, only `discobox-bot` is.
 
 The owner's rules, verbatim, which nothing below may weaken:
 
@@ -59,7 +66,7 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hoo
 done
 discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
   -route 'POST api.github.com/graphql graphql=query' \
-  -justification "Gate PRs authored by ibuildthecloud-bot in the watched code repositories, and auto-merge (rebase) only test-only ones that pass the merge gate (owner, 2026-11-14, 2026-12-11, 2026-12-12), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
+  -justification "Gate PRs authored by the bot account (discobox-bot, or ibuildthecloud-bot while its PRs finish) in the watched code repositories, and auto-merge (rebase) only test-only ones that pass the merge gate (owner, 2026-11-14, 2026-12-11, 2026-12-12), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
   -wait -timeout 24h
 ```
 
@@ -87,15 +94,21 @@ done
 
 ## 2. Watch, and pick candidates
 
-Nobody sends you PRs. Start one watch per repository with the
-`discobox-monitor` skill's GitHub repository monitor, which reports PR
+Nobody sends you PRs. Start one watch per repository and bot login with
+the `discobox-monitor` skill's GitHub repository monitor, which reports PR
 activity, reviews and comments, and, for the PRs `author` selects, their
 checks and conflicts:
 
 ```sh
 discobox-monitor enable github-repo --name gate-<repo> \
+  -o repo=discobox-ai/<repo> -o watch=prs -o author=discobox-bot -o interval=30s
+# While ibuildthecloud-bot is a former bot (its PRs not yet merged), a second one:
+discobox-monitor enable github-repo --name gate-<repo>-old \
   -o repo=discobox-ai/<repo> -o watch=prs -o author=ibuildthecloud-bot -o interval=30s
 ```
+
+Disable the `-old` watches once the manager tells you the old login is
+dropped.
 
 Its probes are conditional requests, and a 304 costs no rate limit, so
 30 seconds is cheap; it reads (GraphQL) only when something changed. Never
@@ -105,7 +118,7 @@ every 15 minutes in case an event was missed. On each event or
 rescan, list the open PRs (`GET /repos/<repo>/pulls?state=open&base=main`,
 all pages). A PR is a **candidate** when, at its current head `<sha>`:
 
-- `user.login` is `ibuildthecloud-bot` and it isn't a draft;
+- `user.login` is a bot login and it isn't a draft;
 - in a code repository, the manager's Process check for `<sha>` is posted
   (Gate 3's comment). In release-validation, instead, its title starts
   `validate: `, and it is gated by §2c alone; every other release-validation
@@ -125,9 +138,11 @@ around.
 
 `GET /repos/<repo>/pulls/<P>`:
 
-- `user.login` is exactly `ibuildthecloud-bot`;
-- `head.repo.full_name` is exactly `ibuildthecloud-bot/<name>` (the bot's
-  fork; never a branch in the repository itself, never anyone else's fork);
+- `user.login` is exactly a bot login (`discobox-bot`, or
+  `ibuildthecloud-bot` while it is a former bot);
+- `head.repo.full_name` is exactly `<that login>/<name>` (that bot
+  account's own fork, the same login as the author; never a branch in the
+  repository itself, never anyone else's fork);
 - `base.repo.full_name` is `<repo>`, one of the code repositories in §1
   (every one but release-validation, which has its own lane, §2c);
 - `base.ref` is the repository's default branch (`main`). Never a feature
@@ -154,7 +169,7 @@ account is the owner's to merge).
 
 - The body says `Closes #N`, `Fixes #N` or `Part of #N` for an issue in the
   same repository (or `discobox-ai/<other>#N`). Read every issue it names:
-  - each was **opened by `ibuildthecloud` or `ibuildthecloud-bot`** (the
+  - each was **opened by `ibuildthecloud` or a bot login** (the
     issue's `user.login`; the owner's rule). An issue opened by anyone else,
     even if the bot triaged it, means the owner merges by hand;
   - it is not `type/adr`;
@@ -162,7 +177,7 @@ account is the owner's to merge).
     `status/blocked`, `status/needs-input`;
   - neither it nor the PR has the label `no-automerge`.
 - The manager's **Process check** comment is on the PR **for `<sha>`** (a
-  comment by `ibuildthecloud-bot` starting `**Process check** at` and naming
+  comment by a bot login starting `**Process check** at` and naming
   this sha), with every box ticked and no "missing".
 - The body's Evidence says discobox-review was signed off.
 
@@ -178,7 +193,7 @@ when every file it changes is a test or a design note beside one:
 - a design note: `DESIGN.md` or `REVIEW.md`, anywhere, **only together with**
   at least one test file (never alone);
 
-and **every issue it names was opened by `ibuildthecloud-bot`** (stricter
+and **every issue it names was opened by a bot login** (stricter
 than Gate 3: not the owner's issue). Gates 1, 2 and 3 apply as written. For
 a test-only PR:
 
@@ -307,7 +322,7 @@ stopping at the first that fails:
    refuse it ("needs a rebase"), and the manager has it rebased.
 3. **Its tracking issue:** the body names an issue in release-validation
    (`Part of #N`, or the run's "for #N" / "(#N)"). That issue was opened by
-   `ibuildthecloud` or `ibuildthecloud-bot`, has none of
+   `ibuildthecloud` or a bot login, has none of
    `status/needs-decision`, `status/paused`, `status/blocked`; neither it
    nor the PR has `no-automerge`.
 4. **Run files only:** every file in `GET /repos/<repo>/pulls/<P>/files`
@@ -344,7 +359,7 @@ On the PR, merged or not:
 ```markdown
 **Merge gate** at `<sha>`: **auto-merged** (rebase) | **gated: waiting for a person's approval** | **not auto-merged**
 
-- Author: ibuildthecloud-bot from ibuildthecloud-bot/<name> ✓
+- Author: <bot login> from <bot login>/<name> ✓
 - State: CI <n>/<n> green, GitHub mergeable (clean), <n> behind main ✓
 - Process: <issue>, Process check at this sha, review signed off ✓
 - Scope: <files> files, <lines> lines (no size limit), no sensitive paths ✓ (or `Lane: test-only`, every file a test or a DESIGN/REVIEW.md beside one)
@@ -361,7 +376,7 @@ In release-validation (§2c), the same header and last lines, with these in
 between:
 
 ```markdown
-- Author: ibuildthecloud-bot from ibuildthecloud-bot/<name>, title `validate: …` ✓
+- Author: <bot login> from <bot login>/<name>, title `validate: …` ✓
 - State: GitHub mergeable (clean), <n> checks (none is fine), <n> behind main ✓
 - Tracking issue: #<N>, opened by <login> ✓
 - Scope: <files> files, all under runs/, baselines/, checks/ ✓

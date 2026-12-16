@@ -128,6 +128,13 @@ describe('stageOf', () => {
     const forged = { author: 'someone', at: '2', body: low.body }
     assert.equal(stageOf(pr({ comments: [forged] }), d), 'checking')
   })
+  it('counts a former bot login as the bot while it is listed (owner, 2026-12-16)', () => {
+    const moved = { ...d, bot: ['the-new-bot', BOT] }
+    const low = { author: BOT, at: '2', body: '**Merge score** at `abcdef1`: **77/100 · fix**' }
+    assert.equal(stageOf(pr({ comments: [low] }), moved), 'score-low')
+    assert.equal(stageOf(pr({ author: 'the-new-bot' }), moved), 'checking')
+    assert.equal(stageOf(pr(), { ...d, bot: 'the-new-bot' }), 'outside')
+  })
   it('in review by its label; approved by an owner or a sponsor at the head', () => {
     assert.equal(stageOf(pr({ labels: ['status/in-review'] }), d), 'in-review')
     const at = (by: string, sha = 'abcdef1234567') => [{ by, at: sha }]

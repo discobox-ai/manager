@@ -52,7 +52,12 @@ export type Config = {
   autoMerge: { enabled: boolean; author: string; repos: string[]; method: string; label: string }
   tracks: Track[]
   disk: { minFreeGiB: number; maxLoad: number }
-  github: { forkOwner: string }
+  /**
+   * forkOwner is the bot account now: it forks, pushes and comments. formerBots
+   * are accounts that were the bot: what they wrote still counts as the bot's
+   * while their open PRs finish (owner, 2026-12-16).
+   */
+  github: { forkOwner: string; formerBots: string[] }
 }
 
 /** The repository root: two levels above factory/src. */
@@ -184,7 +189,10 @@ export function parseConfig(text: string): Config {
     },
     tracks,
     disk: { minFreeGiB: num(disk, 'minFreeGiB', 'disk'), maxLoad: num(disk, 'maxLoad', 'disk') },
-    github: { forkOwner: str(gh, 'forkOwner', 'github') },
+    github: {
+      forkOwner: str(gh, 'forkOwner', 'github'),
+      formerBots: gh.formerBots === undefined ? [] : strList(gh, 'formerBots', 'github'),
+    },
   }
 }
 
@@ -192,11 +200,28 @@ export function loadConfig(path = join(repoRoot, 'manager.yaml')): Config {
   return parseConfig(readFileSync(path, 'utf8'))
 }
 
-/** The bot account the manager and its workers act as. */
+/** The bot account the manager and its workers act as: it writes, forks and pushes. */
 export const botLogin = (c: Config): string => c.github.forkOwner
+
+/**
+ * Every login whose words count as the bot's: the bot and any former bot
+ * account (owner, 2026-12-16). Read with this; write and push as botLogin.
+ */
+export const botLogins = (c: Pick<Config, 'github'>): string[] => [
+  c.github.forkOwner,
+  ...(c.github.formerBots ?? []),
+]
+
+/** Whether a login is the bot, now or formerly. */
+export const isBotLogin = (c: Pick<Config, 'github'>, login: string): boolean =>
+  botLogins(c).includes(login)
 
 /** The owner's GitHub login and every co-owner's: whose words count as the owner's. */
 export const owners = (c: Pick<Config, 'owner' | 'coOwners'>): string[] => [
   c.owner,
   ...(c.coOwners ?? []).map((o) => o.login),
 ]
+
+/** Whether login is who, or one of who (a login or a set of them, such as botLogins). */
+export const loginIn = (who: string | readonly string[], login: string): boolean =>
+  typeof who === 'string' ? login === who : who.includes(login)

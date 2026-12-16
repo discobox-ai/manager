@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { loginIn } from '../../factory/src/config.ts'
 import { DATA_DIR } from './config.ts'
 
 export type BoardComment = { author: string; at: string; body: string }
@@ -54,7 +55,8 @@ export type BoardData = {
   repos: string[]
   /** The owner and co-owners: whose approval counts, besides an issue's assignees. */
   owners: string[]
-  bot: string
+  /** The bot's logins (or one, in data collected before formerBots). */
+  bot: string | string[]
   issues: BoardIssue[]
   prs: BoardPr[]
 }
@@ -346,11 +348,16 @@ export const STAGE_TITLE: Record<Stage, string> = {
 const short = (sha: string) => sha.slice(0, 7)
 
 /** The newest Merge score the bot posted for this head, or null. */
-export function scoreAtHead(pr: Pick<BoardPr, 'comments' | 'head'>, bot: string): number | null {
+export function scoreAtHead(
+  pr: Pick<BoardPr, 'comments' | 'head'>,
+  bot: string | readonly string[],
+): number | null {
   const c = pr.comments
     .filter(
       (x) =>
-        x.author === bot && x.body.startsWith('**Merge score**') && x.body.includes(short(pr.head)),
+        loginIn(bot, x.author) &&
+        x.body.startsWith('**Merge score**') &&
+        x.body.includes(short(pr.head)),
     )
     .at(-1)
   const m = c && /\*\*(\d+)\/100/.exec(c.body)
@@ -360,12 +367,14 @@ export function scoreAtHead(pr: Pick<BoardPr, 'comments' | 'head'>, bot: string)
 /** The bot's newest Process check for this head: passed, missing, or none yet. */
 export function processAtHead(
   pr: Pick<BoardPr, 'comments' | 'head'>,
-  bot: string,
+  bot: string | readonly string[],
 ): 'passed' | 'missing' | null {
   const c = pr.comments
     .filter(
       (x) =>
-        x.author === bot && x.body.startsWith('**Process check') && x.body.includes(short(pr.head)),
+        loginIn(bot, x.author) &&
+        x.body.startsWith('**Process check') &&
+        x.body.includes(short(pr.head)),
     )
     .at(-1)
   if (!c) return null
@@ -380,7 +389,7 @@ export function prIssueNumbers(pr: Pick<BoardPr, 'closes' | 'body'>): number[] {
 }
 
 export function stageOf(pr: BoardPr, d: Pick<BoardData, 'owners' | 'bot' | 'issues'>): Stage {
-  if (pr.author !== d.bot) return 'outside'
+  if (!loginIn(d.bot, pr.author)) return 'outside'
   if (pr.draft) return 'draft'
   if (pr.mergeable === 'CONFLICTING') return 'conflicting'
   if (pr.ci === 'FAILURE' || pr.ci === 'ERROR') return 'ci-failing'

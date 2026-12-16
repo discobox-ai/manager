@@ -19,7 +19,7 @@ import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import type { Rule } from './rule.ts'
-import { owners } from '../config.ts'
+import { isBotLogin, owners } from '../config.ts'
 
 const RULE = 'owner-answer'
 const LABELS = ['status/needs-decision', 'status/needs-input']
@@ -30,7 +30,7 @@ function run(w: World): Action[] {
     for (const i of repo.issues) {
       const label = LABELS.find((l) => i.labels.includes(l))
       if (!label) continue
-      const bot = i.comments.filter((c) => c.author === w.config.github.forkOwner).at(-1)?.at ?? ''
+      const bot = i.comments.filter((c) => isBotLogin(w.config, c.author)).at(-1)?.at ?? ''
       const since = [statusSince(i), bot].sort().at(-1) ?? ''
       const answer = i.comments
         .filter((c) => owners(w.config).includes(c.author) && c.at > since)

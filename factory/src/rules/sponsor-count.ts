@@ -6,7 +6,7 @@
 // box holds. Posted by the first heartbeat after 16:00 UTC; the day's key
 // is recorded only once it's posted.
 import { GATES } from '../gates.ts'
-import { botLogin } from '../config.ts'
+import { botLogins } from '../config.ts'
 import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
 import { unsponsored } from '../sponsor.ts'
@@ -19,7 +19,7 @@ export const POST_HOUR_UTC = 16
 
 /** How many open issues wait for a sponsor across the watched repositories. */
 export function waitingForSponsor(w: World): number {
-  const bot = botLogin(w.config)
+  const bot = botLogins(w.config)
   let n = 0
   for (const repo of w.repos.values())
     for (const i of repo.issues) {

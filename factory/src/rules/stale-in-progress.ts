@@ -14,7 +14,7 @@
 // A live box is one not archived. Only boxes tagged with a repo, an issue
 // and a job count. Closed issues' boxes are the finished rule's.
 import { TRACKING } from '../labels.ts'
-import { botLogin } from '../config.ts'
+import { botLogins } from '../config.ts'
 import { unsponsored } from '../sponsor.ts'
 import { GATES } from '../gates.ts'
 import type { Box } from '../discobox.ts'
@@ -59,7 +59,7 @@ function run(w: World): Action[] {
         live.length === 0 &&
         !tracking &&
         // Unsponsored, it waits for a person, not a slot (owner, 2026-12-11).
-        !unsponsored(i, botLogin(w.config))
+        !unsponsored(i, botLogins(w.config))
       ) {
         flag(
           name,

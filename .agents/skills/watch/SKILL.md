@@ -25,9 +25,18 @@ for r in discobox vm manager review; do
   discobox-monitor enable github-repo --name gh-$r      -o repo=discobox-ai/$r -o watch=issues,prs -o interval=1m
   # Workers' PRs (from the bot's forks, so by author, not branch) with their
   # checks and conflicts, and the default branch's CI.
-  discobox-monitor enable github-repo --name gh-$r-work -o repo=discobox-ai/$r -o author=ibuildthecloud-bot -o branch=main -o interval=2m
+  discobox-monitor enable github-repo --name gh-$r-work -o repo=discobox-ai/$r -o author=discobox-bot -o branch=main -o interval=2m
+  # The former bot's PRs, while they last (below).
+  discobox-monitor enable github-repo --name gh-$r-work-old -o repo=discobox-ai/$r -o author=ibuildthecloud-bot -o interval=2m
 done
 ```
+
+**The bot's logins** (owner, 2026-12-16): the bot account is `manager.yaml`
+`github.forkOwner` (`discobox-bot`), and `github.formerBots`
+(`ibuildthecloud-bot`) still has open PRs. An instance takes one `author`,
+so each repository has a `-work` pair, one per login, until `formerBots` is
+emptied; then disable the `-work-old` instances. The `-old` one needs no
+`branch`: the `-work` one already reports the default branch's CI.
 
 **Intervals** (2026-11-18: the bot's 5000 REST calls an hour, shared by
 every box, ran out twice with every instance at 1 minute): discobox and vm

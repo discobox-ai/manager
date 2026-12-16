@@ -12,6 +12,7 @@
 // computing, is left alone: only a draft, a failed check, a conflict or a
 // head without a Process check takes the label off. Only open PRs are read,
 // so a merged PR is never touched (github skill, Closing).
+import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -74,11 +75,11 @@ export function isAdrPr(pr: OpenPr): boolean {
  * community-review box's "Merge it" recommendation at this head (owner,
  * 2026-11-25). Only the bot's comments count: anyone can type one.
  */
-export function hasProcessCheck(pr: OpenPr, bot: string): boolean {
+export function hasProcessCheck(pr: OpenPr, bot: string | readonly string[]): boolean {
   const short = pr.headOid.slice(0, 7)
   return pr.comments.some(
     (c) =>
-      c.author === bot &&
+      loginIn(bot, c.author) &&
       (c.body.startsWith(`**Process check** at \`${short}`) ||
         (c.body.startsWith(`**Community review: recommendation** at \`${short}`) &&
           c.body.includes('**Merge it**'))),
@@ -98,10 +99,13 @@ export const REVIEW_BAR = 90
  * process to all PRs ... include those that have a merge score from the old
  * style").
  */
-export function mergeScores(pr: OpenPr, bot: string): { sha: string; score: number; at: string }[] {
+export function mergeScores(
+  pr: OpenPr,
+  bot: string | readonly string[],
+): { sha: string; score: number; at: string }[] {
   const out: { sha: string; score: number; at: string }[] = []
   for (const c of pr.comments) {
-    if (c.author !== bot || /from the merge-score box/i.test(c.body)) continue
+    if (!loginIn(bot, c.author) || /from the merge-score box/i.test(c.body)) continue
     const m = /^\s*\*\*Merge score\*\*\s+at\s+`([0-9a-f]+)`:\s*\*\*(\d+)\s*\/\s*100/.exec(c.body)
     if (m) out.push({ sha: m[1]!, score: Number(m[2]), at: c.at })
   }
@@ -111,7 +115,7 @@ export function mergeScores(pr: OpenPr, bot: string): { sha: string; score: numb
 const atHead = (pr: OpenPr, sha: string) => pr.headOid.startsWith(sha.slice(0, 7))
 
 /** The latest Merge score, when it is for the PR's current head. */
-export function scoreAtHead(pr: OpenPr, bot: string): number | undefined {
+export function scoreAtHead(pr: OpenPr, bot: string | readonly string[]): number | undefined {
   const last = mergeScores(pr, bot).at(-1)
   return last && atHead(pr, last.sha) ? last.score : undefined
 }
@@ -129,11 +133,11 @@ export const REVIEW_ROUNDS = 3
  * and the latest is at its head, whatever the scores (owner, 2026-12-15: an
  * ADR PR went 12 rounds below 90, each review finding something new).
  */
-export function atImpasse(pr: OpenPr, bot: string): boolean {
+export function atImpasse(pr: OpenPr, bot: string | readonly string[]): boolean {
   const short = pr.headOid.slice(0, 7)
   const declared = pr.comments.some(
     (c) =>
-      c.author === bot &&
+      loginIn(bot, c.author) &&
       // Its header names the head: the body of a response to an older
       // score names the head it pushed too (2026-12-15, #2501).
       c.body.startsWith(`**Response to merge score** at \`${short}`) &&
@@ -154,7 +158,7 @@ export function atImpasse(pr: OpenPr, bot: string): boolean {
  * 90 or we get to an impass"). Below that, the worker addresses the review
  * (score-low) and a new review follows (pr-review).
  */
-export function wantInReview(pr: OpenPr, bot: string): Want {
+export function wantInReview(pr: OpenPr, bot: string | readonly string[]): Want {
   const ready = readyForReview(pr, bot)
   if (ready.want !== true) return ready
   // A question to the owner is still open on it (the pr-status rule mirrors
@@ -186,7 +190,7 @@ export function wantInReview(pr: OpenPr, bot: string): Want {
 }
 
 /** Ready for its PR review: out of draft, green, no conflict, and its Process check (an ADR PR needs none). */
-export function readyForReview(pr: OpenPr, bot: string): Want {
+export function readyForReview(pr: OpenPr, bot: string | readonly string[]): Want {
   const adr = isAdrPr(pr)
   const gate = adr ? GATES.adrPrGreen : GATES.implPrGreen
   if (pr.isDraft) return { want: false, why: 'a draft', gate }
@@ -211,7 +215,7 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
-      const { want, why, gate } = wantInReview(pr, w.config.github.forkOwner)
+      const { want, why, gate } = wantInReview(pr, botLogins(w.config))
       const has = pr.labels.includes(LABEL)
       if (want === true && !has) {
         out.push({

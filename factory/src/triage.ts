@@ -103,10 +103,13 @@ export function parseVerdict(body: string): Verdict | undefined {
   return { labels: proposedLabels(body), next, action: next ? triageAction(next) : 'review' }
 }
 
-/** The owner, the co-owners and the bot: an issue they filed has no outside reporter. */
-export const ownersAndBot = (owner: string | string[], bot: string): string[] => [
+/** The owner, the co-owners and the bot (every bot login): an issue they filed has no outside reporter. */
+export const ownersAndBot = (
+  owner: string | string[],
+  bot: string | readonly string[],
+): string[] => [
   ...(Array.isArray(owner) ? owner : [owner]),
-  bot,
+  ...(typeof bot === 'string' ? [bot] : bot),
 ]
 
 export type Change = {

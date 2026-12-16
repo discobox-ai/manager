@@ -198,6 +198,16 @@ job needs; don't ask for it.
   make it once: `gh api -X POST repos/$REPO/forks`, then wait until `gh api
   repos/$FORK/${REPO#*/}` answers. With no `fork` tag (an older box), tag
   `blocked` and say so.
+- **A PR whose head is on the old bot's fork** (owner, 2026-12-16): the bot
+  moved from `ibuildthecloud-bot` to `discobox-bot`, and PRs opened before
+  the move keep their heads on `ibuildthecloud-bot/<repo>`. Working on one
+  (a fix, a rebase, a review answer), push to the fork its head is on, not
+  `$FORK`: read `gh pr view <P> --repo $REPO --json headRepositoryOwner -q
+  .headRepositoryOwner.login`, and when it isn't `$FORK`, set
+  `GH_URL=https://github.com/<that login>/${REPO#*/}.git`. Your role
+  reaches that fork too while the move lasts (`oldForkOwner`), and the bot
+  is a collaborator on it. Never open a new PR from it: a new PR is from
+  `$FORK`.
 - **You can't re-run CI** on the repository. To run it again (a suspected
   flake), push the same change again: `git commit --amend --no-edit` and a
   `--force-with-lease` push of your branch.

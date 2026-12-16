@@ -75,7 +75,7 @@ To validate a release (owner, 2026-11-03), open a tracking issue in
 
 ```sh
 discobox run -d -H "$HARNESS" --skills "$PWD/worker-skills" \
-  --bind "$GH_SECRET:GH_TOKEN,policy=roles/github-deliver.json,owner=discobox-ai,repo=release-validation,forkOwner=$FORK" \
+  --bind "$GH_SECRET:GH_TOKEN,policy=roles/github-deliver.json,owner=discobox-ai,repo=release-validation,forkOwner=$FORK${OLDFORK:+,oldForkOwner=$OLDFORK}" \
   --no-source -p '/validate-release upgrade <from> <to>'      # and a second box: '/validate-release fresh <to>'
 discobox tag <id> repo=discobox-ai/release-validation issue=<N> job=validate fork=$FORK base=main
 ```

@@ -20,7 +20,7 @@ import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
 import { closedHere, isBot, mayWake, prWorker, wakeable } from '../world.ts'
 import type { Rule } from './rule.ts'
-import { owners } from '../config.ts'
+import { botLogins, loginIn, owners } from '../config.ts'
 
 const RULE = 'owner-pr-comment'
 const GRACE_MS = 10 * 60 * 1000
@@ -28,7 +28,11 @@ const GRACE_MS = 10 * 60 * 1000
 const MACHINE = /^\*\*[^*\n]+\*\* at `/
 
 /** The owner's latest comment on the PR that nothing has answered yet. */
-export function unanswered(pr: OpenPr, owner: string | string[], bot: string): Comment | undefined {
+export function unanswered(
+  pr: OpenPr,
+  owner: string | string[],
+  bot: string | readonly string[],
+): Comment | undefined {
   const who = Array.isArray(owner) ? owner : [owner]
   const mine = pr.comments.filter(
     (c) => who.includes(c.author) && !MACHINE.test(c.body.trimStart()),
@@ -37,7 +41,7 @@ export function unanswered(pr: OpenPr, owner: string | string[], bot: string): C
   if (!last) return undefined
   const at = Date.parse(last.at)
   const answered =
-    pr.comments.some((c) => c.author === bot && Date.parse(c.at) > at) ||
+    pr.comments.some((c) => loginIn(bot, c.author) && Date.parse(c.at) > at) ||
     Date.parse(pr.headCommittedAt) > at
   return answered ? undefined : last
 }
@@ -47,7 +51,7 @@ export const ownerLine = (pr: number, c: Comment): string =>
 
 function run(w: World): Action[] {
   const out: Action[] = []
-  const bot = w.config.github.forkOwner
+  const bot = botLogins(w.config)
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       if (pr.labels.includes('status/paused')) continue

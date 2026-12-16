@@ -414,7 +414,7 @@ discobox-ai/vm from local checkouts you keep current (owner, 2026-11-18).
 ## Filing issues from what people tell you
 
 When someone on X reports a real problem with discobox, or asks for
-something it doesn't do, you can file it as ibuildthecloud-bot, so it
+something it doesn't do, you can file it as the bot account (`discobox-bot`, `manager.yaml` `github.forkOwner`), so it
 reaches the robots (owner, 2026-11-20).
 
 **The credential, once:** the bot's GitHub secret, narrowed to filing and
@@ -425,7 +425,7 @@ discobox-access request -name github-bot -env-var GH_ISSUES_TOKEN -ttl 720h \
   -route 'POST api.github.com/repos/discobox-ai/discobox/issues' \
   -route 'POST api.github.com/repos/discobox-ai/vm/issues' \
   -route 'GET api.github.com/search/issues' \
-  -justification "Norm files issues for problems and requests people report to it on X, as ibuildthecloud-bot (owner, 2026-11-20). Filing and searching only." \
+  -justification "Norm files issues for problems and requests people report to it on X, as the bot account discobox-bot (owner, 2026-11-20). Filing and searching only." \
   -wait -timeout 24h
 ```
 

@@ -81,8 +81,12 @@ repository and fork. Try binding it directly:
 ```sh
 discobox secret bind "$GH_SECRET" <id> --as GH_TOKEN --for 2w \
   --policy roles/<role>.json --policy-arg owner=<owner> \
-  --policy-arg repo=<name> --policy-arg forkOwner=$FORK
+  --policy-arg repo=<name> --policy-arg forkOwner=$FORK \
+  ${OLDFORK:+--policy-arg oldForkOwner=$OLDFORK}
 ```
+
+(`FORK` and `OLDFORK` as in `workers`, Launch: `OLDFORK`, the former bot
+account, only while `manager.yaml` `github.formerBots` names one.)
 
 (`discobox secret bind --help` for the exact argument order.) If the
 server refuses a direct bind (`403 ... not in the sandbox role`,

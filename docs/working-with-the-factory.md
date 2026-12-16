@@ -1,9 +1,9 @@
 # Working with the factory
 
 This page is for people on the team who file issues, open PRs or talk to the
-factory. The factory is the manager (Norm on Slack, `ibuildthecloud-bot` on
-GitHub) and the worker boxes it starts. The rules it runs by are in
-[`gates.md`](gates.md) and [`labels.md`](labels.md). This page says what they
+factory. The factory is the manager (Norm on Slack, `discobox-bot` on
+GitHub; `ibuildthecloud-bot` before 2026-12-16) and the worker boxes it
+starts. The rules it runs by are in [`gates.md`](gates.md) and [`labels.md`](labels.md). This page says what they
 mean for you.
 
 ## Who can direct it
@@ -41,7 +41,10 @@ decide, and the factory passes the request on.
    own. The sponsor, the person assigned to the issue, reviews and approves
    it. An owner's or co-owner's approval also counts. The merge bot then
    merges it, which accepts the ADR. An ADR and its code never go in one PR.
-5. A deliver worker implements it and opens a PR from the bot's fork.
+5. A deliver worker implements it and opens a PR from the bot's fork
+   (`discobox-bot/<repo>`). PRs opened before the bot moved (2026-12-16)
+   keep their heads on `ibuildthecloud-bot/<repo>`, and the factory keeps
+   working on them there until they merge.
 
 Once a day the factory posts to #factory how many issues are
 waiting for a sponsor.

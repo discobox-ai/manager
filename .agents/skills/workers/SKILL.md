@@ -149,8 +149,19 @@ to the product repositories. A role that pushes (`github-deliver`) takes
 `forkOwner`, and the box gets a `fork` tag:
 
 ```sh
-FORK=$(sed -n 's/^  forkOwner: *//p' manager.yaml)   # ibuildthecloud-bot
+FORK=$(sed -n 's/^  forkOwner: *//p' manager.yaml)   # the bot account, discobox-bot
+OLDFORK=$(sed -n '/^  formerBots:/{n;s/^ *- *//p;}' manager.yaml)   # ibuildthecloud-bot, while it lasts
 ```
+
+**The bot moved** (owner, 2026-12-16) from `ibuildthecloud-bot` to
+`discobox-bot`. Until `ibuildthecloud-bot`'s open PRs have merged, it is in
+`github.formerBots`: what it wrote still counts as the bot's (`scripts/factory`
+reads both), and a pushing role also gets `oldForkOwner=$OLDFORK`, so a
+worker on one of those PRs can push to `ibuildthecloud-bot/<repo>`, where
+its head is (`worker`, GitHub). New PRs come from `$FORK`. When the last one
+has merged, drop `formerBots` from `manager.yaml` and `oldForkOwner` from
+`roles/github-deliver.json` and `roles/manager-request.json`, and ask again
+(`roles/README.md`).
 
 The role is the one the job's skill names in its frontmatter,
 `metadata.discobox.role` (`roles/README.md`). Read it each time; it changes
@@ -176,7 +187,7 @@ H='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
   GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1="$H"
 discobox run -d -H "$HARNESS" --skills "$PWD/worker-skills" \
-  --bind "$GH_SECRET:GH_TOKEN,policy=roles/<role>.json,owner=<owner>,repo=<name>${FORK:+,forkOwner=$FORK}" \
+  --bind "$GH_SECRET:GH_TOKEN,policy=roles/<role>.json,owner=<owner>,repo=<name>${FORK:+,forkOwner=$FORK${OLDFORK:+,oldForkOwner=$OLDFORK}}" \
   https://github.com/<repo>@<defaultBranch> \
   -p 'Deliver issue #<N> in <repo>.'
 ```
@@ -198,7 +209,7 @@ join the process.
 
 ```sh
 discobox run -d -H "$HARNESS" --skills "$PWD/worker-skills" \
-  --bind "$GH_SECRET:GH_TOKEN,policy=roles/github-deliver.json,owner=<owner>,repo=<name>,forkOwner=$FORK" \
+  --bind "$GH_SECRET:GH_TOKEN,policy=roles/github-deliver.json,owner=<owner>,repo=<name>,forkOwner=$FORK${OLDFORK:+,oldForkOwner=$OLDFORK}" \
   https://github.com/<repo>@<defaultBranch> -p '<the owner's topic, or nothing>'
 discobox tag <id> repo=<repo> job=adhoc fork=$FORK base=<defaultBranch>
 ```
@@ -299,7 +310,7 @@ platform (`manager.yaml` `platformWorkers`): `macos-worker` on a Mac and
 `win-worker` on Windows (its project root is the latest disco-vm `main`).
 Each is reachable by SendMessage (`ListAgents` shows `<name> [<ref>]`;
 they're on Remote Control, so nothing confirms delivery) and holds the
-ibuildthecloud-bot credential. **Each is one agent, so its jobs run one at
+bot account's credential (`github.forkOwner`). **Each is one agent, so its jobs run one at
 a time.**
 
 - **Only `manager-loop` gives them jobs**, one at a time each, and keeps

@@ -9,6 +9,7 @@
 // worker, or one down on a closed Default pool, is a flag to launch one.
 //
 // gates.md row: "A PR's Merge score is below 90".
+import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -27,7 +28,7 @@ export const THRESHOLD = REVIEW_BAR
  * it pushed too, before this score existed, and must not count
  * (2026-12-15: #2501's box sat idle on a 79 for 40 minutes).
  */
-const answered = (pr: OpenPr, bot: string): boolean => {
+const answered = (pr: OpenPr, bot: string | readonly string[]): boolean => {
   const head = pr.headOid.slice(0, 7)
   const scoredAt = mergeScores(pr, bot)
     .filter((m) => pr.headOid.startsWith(m.sha.slice(0, 7)))
@@ -35,7 +36,7 @@ const answered = (pr: OpenPr, bot: string): boolean => {
     .at(-1)
   return pr.comments.some(
     (c) =>
-      c.author === bot &&
+      loginIn(bot, c.author) &&
       c.body.startsWith('**Response to merge score**') &&
       c.body.includes(head) &&
       (!scoredAt || c.at > scoredAt),
@@ -47,7 +48,7 @@ export const scoreLine = (pr: number, score: number, sha: string): string =>
 
 function run(w: World): Action[] {
   const out: Action[] = []
-  const bot = w.config.github.forkOwner
+  const bot = botLogins(w.config)
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       // Paused, or waiting on the owner (the pr-status rule mirrors the

@@ -14,7 +14,7 @@ are the source.
 | Role | Bound to | Allows |
 |---|---|---|
 | `github-triage` | `triage-issue` and `community-review` workers, and the long-lived `pr-check` boxes, the per-PR `pr-review` boxes, and `validate-main-install` boxes | Read the repository and search issues; comment on issues; file issues |
-| `github-deliver` | `deliver-issue`, `propose-adr`, `fix-ci`, `rebase-pr` and `validate-release` workers, and ad-hoc and prototype boxes (`submit`) | Triage's, plus git push and fetch; open and edit its PR; reply to review; mark ready; file issues. No CI re-run: GitHub requires admin rights the bot doesn't have, so a worker re-runs by pushing again |
+| `github-deliver` | `deliver-issue`, `propose-adr`, `fix-ci`, `rebase-pr` and `validate-release` workers, and ad-hoc and prototype boxes (`submit`) | Triage's, plus git push and fetch on the bot's fork (`forkOwner`) and, while a former bot's PRs finish, its fork (`oldForkOwner`); open and edit its PR; reply to review; mark ready; file issues. No CI re-run: GitHub requires admin rights the bot doesn't have, so a worker re-runs by pushing again |
 | `github-labels` | `migrate-labels` workers | Read; create and edit labels; set and remove labels on issues; comment (delegated for discobox-ai/manager only: elsewhere the bot has Triage, which can't create labels, so the owner creates them; owner, 2026-11-04) |
 | (none) | `cut-release` boxes | Bound nothing: the box asks the owner for a credential that can create one tag (`POST git/tags`, `git/refs`), since the bot has Triage |
 | (none) | `merge-track` boxes | Bound nothing: the box asks the owner for a credential that reaches one feature track branch's ref (`PATCH git/refs/heads/<branch>`, fast-forward only) and reads, for 30 days |
@@ -44,9 +44,22 @@ secret when approving, so it isn't always `github`.
 
 ```sh
 discobox run -d --skills "$PWD/worker-skills" \
-  --bind "$GH_SECRET:GH_TOKEN,policy=roles/github-deliver.json,owner=discobox-ai,repo=discobox,forkOwner=ibuildthecloud-bot" \
+  --bind "$GH_SECRET:GH_TOKEN,policy=roles/github-deliver.json,owner=discobox-ai,repo=discobox,forkOwner=discobox-bot,oldForkOwner=ibuildthecloud-bot" \
   https://github.com/discobox-ai/discobox@main -p 'Deliver issue #432 in discobox-ai/discobox.'
 ```
+
+**The bot's move** (owner, 2026-12-16): the bot account went from
+`ibuildthecloud-bot` to `discobox-bot`. PRs opened before keep their heads
+on `ibuildthecloud-bot/<repo>`, where `discobox-bot` is a collaborator, so
+`github-deliver` takes a second fork, `oldForkOwner`: the git route and the
+fork's read route name both. `scripts/factory launch` binds it from
+`manager.yaml` `github.formerBots` (its first entry), and
+`manager-request.json` delegates it as `ibuildthecloud-bot`, still 32
+policies: it's an argument, not a policy. Once the old account's open PRs
+have merged, drop `formerBots`, the `oldForkOwner` parameter and paths in
+`github-deliver.json`, and the argument in `manager-request.json`, and ask
+again. A launch binds `oldForkOwner` only while `formerBots` has an entry,
+so the three change together.
 
 A box the manager creates can be bound only what the manager was delegated,
 so the manager's delegation (below) must cover every worker role in every

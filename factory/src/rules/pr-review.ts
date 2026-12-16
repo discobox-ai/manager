@@ -23,6 +23,7 @@
 // couldn't be woken).
 //
 // gates.md row: "A PR is ready for review".
+import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -44,7 +45,7 @@ export const JOB = 'pr-review'
  * (due since the head's commit) or the worker's Response to merge score came
  * after the latest one (due since that Response), short of an impasse.
  */
-export function reviewDueSince(pr: OpenPr, bot: string): number | undefined {
+export function reviewDueSince(pr: OpenPr, bot: string | readonly string[]): number | undefined {
   if (pr.labels.includes(LABEL)) return undefined
   // An outside contributor's PR is community-review's: a Merge score beside
   // its recommendation gives the author two verdicts and no worker of ours
@@ -58,7 +59,7 @@ export function reviewDueSince(pr: OpenPr, bot: string): number | undefined {
   const answer = pr.comments
     .filter(
       (c) =>
-        c.author === bot &&
+        loginIn(bot, c.author) &&
         c.body.startsWith('**Response to merge score**') &&
         c.body.includes(short) &&
         Date.parse(c.at) > Date.parse(last.at),
@@ -77,7 +78,7 @@ export const launchCommand = (repo: string, n: number): string =>
 
 function run(w: World): Action[] {
   const out: Action[] = []
-  const bot = w.config.github.forkOwner
+  const bot = botLogins(w.config)
   const reviewers = w.boxes.filter((b) => b.tags.job === JOB && isLive(b))
   // A PR a live community-review box holds is that box's, labelled or not
   // (2026-12-16: vm#340 and vm#348 had no community label and got a Merge score).

@@ -1,6 +1,6 @@
 ---
 name: pr-check
-description: The process check for one repository's bot PRs. Long-lived; watches the repository's open PRs by ibuildthecloud-bot and, once one is ready (out of draft, every check green, no merge conflict), reads its Evidence against the PR and its issue, then posts the "Process check" comment for its head, or tells its worker on the PR what's missing. Never merges, pushes or labels. Use when the manager starts a box with /pr-check.
+description: The process check for one repository's bot PRs. Long-lived; watches the repository's open PRs by the bot account (discobox-bot, or ibuildthecloud-bot while its PRs finish) and, once one is ready (out of draft, every check green, no merge conflict), reads its Evidence against the PR and its issue, then posts the "Process check" comment for its head, or tells its worker on the PR what's missing. Never merges, pushes or labels. Use when the manager starts a box with /pr-check.
 allowed-tools: Bash, Read, Skill
 metadata:
   discobox.role: github-triage
@@ -25,9 +25,10 @@ once your comment is up.
 ## 1. Watch
 
 Watch `REPO` with the `discobox-monitor` skill's GitHub repository monitor
-(`watch=prs`, `author=ibuildthecloud-bot`, `interval=30s`, which reports
-checks, pushes, conflicts and comments), and on top of it rescan every 30
-minutes in case an event was missed. Its probes are conditional and cost
+(`watch=prs`, `author=discobox-bot`, `interval=30s`, which reports
+checks, pushes, conflicts and comments; while `ibuildthecloud-bot` is a
+former bot, a second instance with `author=ibuildthecloud-bot`), and on
+top of it rescan every 30 minutes in case an event was missed. Its probes are conditional and cost
 nothing while nothing changed (owner, 2026-12-11: "yep", to making pr-check
 as live as the merge boxes). An instance already enabled at `interval=5m`:
 change it in place (`enable --update`).
@@ -49,7 +50,9 @@ change it in place (`enable --update`).
 
 A PR is **ready to check** when, at its current head `<sha>`:
 
-- `user.login` is `ibuildthecloud-bot`, and it isn't a draft;
+- `user.login` is a bot login (`discobox-bot`, or `ibuildthecloud-bot`,
+  the bot before 2026-12-16, until its open PRs have merged), and it isn't
+  a draft;
 - it isn't an ADR PR: its files are ADRs under an `adr/` directory, plus
   any `DESIGN.md` or `REVIEW.md` the decision touches. Its sponsor, the
   issue's assignee, or an owner reviews and approves it, and the manager
@@ -68,7 +71,7 @@ A PR is **ready to check** when, at its current head `<sha>`:
   Behind `main` is fine. A conflict: don't check it; its worker is woken to
   rebase it (the manager does that), and the new head comes back to you;
 - you haven't already commented on `<sha>`: no comment by
-  `ibuildthecloud-bot` starting `**Process check** at` or
+  a bot login starting `**Process check** at` or
   `**Process check: missing**` naming `<sha>`'s first 7 characters. The
   exception: after your `**Process check: missing**`, its worker posted
   `**Evidence updated** for` naming `<sha>`. It fixed the PR body without a

@@ -8,7 +8,7 @@ import { checkIssue, checkReport } from '../pipeline/shape.ts'
 import { priorityRank } from '../../factory/src/next.ts'
 import {
   ANALYSIS_PROVIDER,
-  BOT,
+  BOTS,
   CARD_MODEL,
   DATA_DIR,
   DECISION_MARK,
@@ -368,7 +368,8 @@ export interface MergeScore {
 }
 export function mergeScoreOf(r: Report): MergeScore | null {
   const items = (r.conversation ?? []).filter(
-    (c) => c.kind === 'comment' && c.author === BOT && /^\s*\*\*Merge score\*\*/i.test(c.body),
+    (c) =>
+      c.kind === 'comment' && BOTS.includes(c.author) && /^\s*\*\*Merge score\*\*/i.test(c.body),
   )
   const c = items[items.length - 1]
   if (!c) return null

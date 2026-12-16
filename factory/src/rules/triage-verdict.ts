@@ -33,7 +33,7 @@ import type { Config } from '../config.ts'
 import type { World } from '../world.ts'
 import { isLive } from '../world.ts'
 import type { Rule } from './rule.ts'
-import { owners } from '../config.ts'
+import { botLogins, owners } from '../config.ts'
 
 const RULE = 'triage-verdict'
 /** Waits on the owner: a newer verdict doesn't replace them (a block it may). */
@@ -106,7 +106,7 @@ export function verdictActions(opts: {
       verdict: v,
       issueLabels: issue.labels,
       issueAuthor: issue.author,
-      ownersAndBot: ownersAndBot(owners(opts.config), opts.config.github.forkOwner),
+      ownersAndBot: ownersAndBot(owners(opts.config), botLogins(opts.config)),
       repoLabels: opts.repoLabels,
     })
     if (c.add.length > 0 || c.remove.length > 0)

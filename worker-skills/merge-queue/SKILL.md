@@ -70,9 +70,18 @@ just monitor PR events?"):
 ```sh
 for r in discobox vm site hooks review repostd tour x vz release-validation; do
   discobox-monitor enable github-repo --name mq-$r \
+    -o repo=discobox-ai/$r -o watch=prs -o author=discobox-bot -o interval=30s
+  # While ibuildthecloud-bot's PRs finish (owner, 2026-12-16), its own watch:
+  discobox-monitor enable github-repo --name mq-$r-old \
     -o repo=discobox-ai/$r -o watch=prs -o author=ibuildthecloud-bot -o interval=30s
 done
 ```
+
+The bot account is `discobox-bot` (`manager.yaml` `github.forkOwner`); it
+replaced `ibuildthecloud-bot`, a former bot (`github.formerBots`) until its
+open PRs have merged. A watch takes one `author`, so there is a pair per
+repository until then; disable the `-old` ones once the manager says the
+old login is dropped.
 
 On each of their events, run `$B --apply` once (several events at once:
 once). Keep a slow fallback for anything a watch misses, the script itself

@@ -503,6 +503,10 @@ export function planLaunch(
 
   // A role that pushes takes the fork; triage and label roles don't.
   const fork = NO_PUSH.includes(role) ? '' : c.github.forkOwner
+  // While a former bot's PRs finish, a pushing role also reaches its fork
+  // (oldForkOwner in roles/github-deliver.json; owner, 2026-12-16): their
+  // heads stay there, and the bot is a collaborator on it.
+  const oldFork = fork ? (c.github.formerBots[0] ?? '') : ''
   const [owner, name] = a.repo.split('/') as [string, string]
 
   const pool = choosePool(a, f)
@@ -510,7 +514,7 @@ export function planLaunch(
   if (pool.refusal) refusals.push(pool.refusal)
 
   const secret = f.ghSecret || '<no GitHub secret>'
-  const bind = `${secret}:GH_TOKEN,policy=roles/${role}.json,owner=${owner},repo=${name}${fork ? `,forkOwner=${fork}` : ''}`
+  const bind = `${secret}:GH_TOKEN,policy=roles/${role}.json,owner=${owner},repo=${name}${fork ? `,forkOwner=${fork}` : ''}${oldFork ? `,oldForkOwner=${oldFork}` : ''}`
   // Skills go in as a local directory, copied from this checkout (equal to
   // the pushed main, checked above). Given as discobox-ai/manager//worker-skills,
   // the pool fetches the private repository itself, and from inside a box the

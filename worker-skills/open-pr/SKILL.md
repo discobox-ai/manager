@@ -91,8 +91,8 @@ Closes #<N>
 - **E2E screenshot:** <the change exercised end to end through the
   product's own surface, the CLI, the TUI or a GUI, with at least one
   screenshot embedded, showing the changed behaviour:
-  `![what](https://raw.githubusercontent.com/ibuildthecloud-bot/<repo>/assets/<repo>/<N>/<file>.png)`,
-  from the fork's `assets` branch (`verify`, Capture). Before and after when
+  `![what](https://raw.githubusercontent.com/<fork>/<repo>/assets/<repo>/<N>/<file>.png)`,
+  where `<fork>` is your `$FORK`, the bot account, from the fork's `assets` branch (`verify`, Capture). Before and after when
   the change alters something already visible. Or, only for a change no
   person can reach (CI, docs, an ADR, a pure refactor with no behaviour
   change): "no e2e surface: <why>", and the test run that covers it>

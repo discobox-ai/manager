@@ -3,7 +3,7 @@
 // `status/*` label, in a migrated repository"; docs/labels.md, Next up).
 // Pure: it ranks what commands/launch.ts read, and says why for each pick.
 import type { Config } from './config.ts'
-import { botLogin } from './config.ts'
+import { botLogins } from './config.ts'
 import type { Box } from './discobox.ts'
 import type { IssueDetail, Queue, QueueIssue } from './github.ts'
 import { STATUS_LABELS, TRACKING, TYPE_LABELS } from './labels.ts'
@@ -167,7 +167,7 @@ export function blocked(
   // A person sponsors each piece of work (owner, 2026-12-11; src/sponsor.ts),
   // or the owner or a co-owner said this one goes (`launch next --owner-go`).
   if (cand.kind === 'ready' && !opts.ownerGo) {
-    const why = unsponsored(i, botLogin(opts.config))
+    const why = unsponsored(i, botLogins(opts.config))
     if (why) return why
   }
   return undefined

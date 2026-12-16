@@ -182,7 +182,7 @@ workers:
 
 # Auto-merge (owner, 2026-11-14): the merge-gate box rebase-merges, with the
 # owner's own credential, PRs that pass worker-skills/merge-gate. Only PRs
-# authored by ibuildthecloud-bot from its fork ("VERY IMPORTANT"), only into
+# authored by the bot from its fork ("VERY IMPORTANT"), only into
 # these repositories' default branch; never an ADR, a sensitive path or a new
 # dependency; two fresh reviews (security, complexity) must pass. Every
 # auto-merge is labelled `auto-merged` for the owner's audit. No dry run, no
@@ -190,7 +190,7 @@ workers:
 # `no-automerge` label on a PR or its issue opts one out.
 autoMerge:
   enabled: true
-  author: ibuildthecloud-bot
+  author: discobox-bot  # and github.formerBots, during the move (owner, 2026-12-16)
   repos:
     - discobox-ai/discobox
     - discobox-ai/vm
@@ -248,8 +248,16 @@ disk:
 # GitHub: the bot account the manager and its workers act as (owner,
 # 2026-11-03). It has Triage on the product repositories and Write on this one;
 # workers push to its forks and open PRs from them.
+# The bot moved from ibuildthecloud-bot to discobox-bot (owner, 2026-12-16).
+# formerBots: accounts that were the bot. Their comments and PRs still count
+# as the bot's (Merge scores, Process checks, Responses, a bot PR), and
+# delivery workers still push to their forks (oldForkOwner in
+# roles/github-deliver.json), where the open PRs' heads are. Drop formerBots,
+# and oldForkOwner from the roles, once the old account's open PRs have merged.
 github:
-  forkOwner: ibuildthecloud-bot
+  forkOwner: discobox-bot
+  formerBots:
+    - ibuildthecloud-bot
 
 # GitHub access: the manager asks for its own and its workers' in one request,
 # roles/manager-request.json (roles/README.md).

@@ -7,6 +7,7 @@
 // (`needs-input`, `blocked`) is left alone; no live worker is a flag.
 //
 // gates.md row: "A PR's Process check says missing at its head".
+import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -18,10 +19,10 @@ import type { Rule } from './rule.ts'
 const RULE = 'process-missing'
 
 /** The bot's latest Process check says missing, at this head. */
-export function missingAtHead(pr: OpenPr, bot: string): boolean {
+export function missingAtHead(pr: OpenPr, bot: string | readonly string[]): boolean {
   const last = [...pr.comments]
     .reverse()
-    .find((c) => c.author === bot && c.body.startsWith('**Process check'))
+    .find((c) => loginIn(bot, c.author) && c.body.startsWith('**Process check'))
   return (
     !!last &&
     last.body.startsWith('**Process check: missing**') &&
@@ -34,7 +35,7 @@ export const missingLine = (pr: number, sha: string): string =>
 
 function run(w: World): Action[] {
   const out: Action[] = []
-  const bot = w.config.github.forkOwner
+  const bot = botLogins(w.config)
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       if (pr.isDraft || !isBot(w, pr.author) || pr.labels.includes('status/paused')) continue

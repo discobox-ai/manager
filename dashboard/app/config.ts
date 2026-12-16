@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-import { botLogin, loadConfig } from '../../factory/src/config.ts'
+import { botLogin, botLogins, loadConfig } from '../../factory/src/config.ts'
 import { discoboxHarnessName, selectAnalysisProvider } from './analysis-provider.ts'
 
 // manager.yaml, read and checked by factory's own parser: a missing or
@@ -25,6 +25,9 @@ export const REPOS: string[] = manager.repos.map((r) => r.name)
 // anyone's, so a comment counts only from its writer.
 export const OWNER: string = manager.owner
 export const BOT: string = botLogin(manager)
+// Every login whose comments count as the bot's: the bot and any former bot
+// account still finishing its PRs (manager.yaml github.formerBots).
+export const BOTS: string[] = botLogins(manager)
 
 // Where collected PRs, analyses and marks are kept, and the repository
 // checkouts the AI reads. Outside the checkout: the manager launches workers

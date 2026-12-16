@@ -5,7 +5,7 @@ import { readFileSync, statfsSync } from 'node:fs'
 import { loadavg } from 'node:os'
 import { join } from 'node:path'
 import type { Config } from './config.ts'
-import { owners } from './config.ts'
+import { botLogins, isBotLogin, owners } from './config.ts'
 import type { Box, Discobox } from './discobox.ts'
 import type { GitHub, OpenIssue, OpenPr, RepoState } from './github.ts'
 import { lookupsFor } from './github.ts'
@@ -166,7 +166,8 @@ export const boxesForIssue = (w: World, repo: string, n: number): Box[] =>
 export const statusOf = (labels: string[]): string[] =>
   labels.filter((l) => l.startsWith('status/'))
 
-export const isBot = (w: World, login: string): boolean => login === w.config.github.forkOwner
+/** Whether a login is the bot's, now or formerly (manager.yaml github.formerBots). */
+export const isBot = (w: World, login: string): boolean => isBotLogin(w.config, login)
 
 export function issueOf(w: World, repo: string, n: number): OpenIssue | undefined {
   return w.repos.get(repo)?.issues.find((i) => i.number === n)
@@ -220,7 +221,7 @@ export async function readWorld(opts: {
             r.name,
             await opts.gh.readRepo(r.name, lookupsFor(r.name, boxes), {
               issues: triageHeld(r.name, boxes),
-              authors: [...owners(opts.config), opts.config.github.forkOwner],
+              authors: [...owners(opts.config), ...botLogins(opts.config)],
             }),
           )
         } catch (e) {

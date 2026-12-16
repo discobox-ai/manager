@@ -16,8 +16,10 @@ how a repository builds, tests, runs and reviews is in its own `AGENTS.md`
 and skills (`verify-recipes`; `discobox-review` is in every box).
 
 - **One job per box**, named in its prompt. A box never takes a second issue.
-- **Work comes home as a PR** from `discobox/issue-<N>` on the bot's fork,
-  never a push to a default branch.
+- **Work comes home as a PR** from `discobox/issue-<N>` on the bot's fork
+  (the box's `fork` tag, `manager.yaml` `github.forkOwner`), never a push to
+  a default branch. A PR opened before the bot moved (2026-12-16) keeps its
+  head on the old bot's fork (`worker`, GitHub).
 - **The issue is the brief.** Thin means it should have been triaged first:
   say so and stop rather than guessing.
 - **A job skill names its role** in its frontmatter, `metadata.discobox.role`.

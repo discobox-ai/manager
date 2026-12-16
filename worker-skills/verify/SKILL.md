@@ -228,11 +228,11 @@ of the problem.
   run that covers it.
 
 Upload them to the orphan branch `assets` of the bot's fork
-(`ibuildthecloud-bot/<repo>`), never to the product repository or your PR's
+(`$FORK/<repo>`, your box's `fork` tag; `worker`, GitHub), never to the product repository or your PR's
 branch, and link them by raw URL:
 
 ```sh
-REPO=<repo name, e.g. discobox>; N=<issue>; FORK=ibuildthecloud-bot
+REPO=<repo name, e.g. discobox>; N=<issue>; FORK=$(jq -r '.tags.fork // empty' ~/.discobox/meta.json)
 A=$(mktemp -d); H='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
 g() { git -C "$A" -c credential.helper= -c credential.helper="$H" "$@"; }
 g init -q
@@ -243,7 +243,7 @@ else   # first use: an orphan branch with only a README (no product history)
   printf '# Assets\n\nScreenshots for discobox-ai issues and PRs, kept out of the product repositories. Append only: never rewrite this branch.\n' > "$A/README.md"
 fi
 mkdir -p "$A/$REPO/$N" && cp <your pngs> "$A/$REPO/$N/"
-g add -A && g -c user.name=ibuildthecloud-bot -c user.email=ibuildthecloud-bot@users.noreply.github.com \
+g add -A && g -c user.name="$FORK" -c user.email="$FORK@users.noreply.github.com" \
   commit -q -m "assets: $REPO#$N"
 until g push -q "https://github.com/$FORK/$REPO.git" assets; do   # another worker pushed: rebase onto it
   g pull -q --rebase "https://github.com/$FORK/$REPO.git" assets || break

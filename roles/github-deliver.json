@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Delivery worker (deliver-issue, propose-adr, fix-ci, rebase-pr): push branches, open and update its PR, reply to review, mark it ready. Re-running CI is the manager's (github-manager), not the worker's. No merge, no labels, no closing issues. Pushes go to the bot's fork (forkOwner); PRs are opened from it into the repository. Files issues in its own repository (owner, 2026-11-04: flakes and other problems it finds).",
+  "description": "Delivery worker (deliver-issue, propose-adr, fix-ci, rebase-pr): push branches, open and update its PR, reply to review, mark it ready. Re-running CI is the manager's (github-manager), not the worker's. No merge, no labels, no closing issues. Pushes go to the bot's fork (forkOwner); PRs are opened from it into the repository. While a former bot account's PRs finish (owner, 2026-12-16), it also reaches that account's fork (oldForkOwner), where their heads are; drop oldForkOwner once they have merged. Files issues in its own repository (owner, 2026-11-04: flakes and other problems it finds).",
   "parameters": {
     "owner": {
       "type": "pathSegment"
@@ -9,6 +9,9 @@
       "type": "pathSegment"
     },
     "forkOwner": {
+      "type": "pathSegment"
+    },
+    "oldForkOwner": {
       "type": "pathSegment"
     }
   },
@@ -63,7 +66,8 @@
         "github.com"
       ],
       "paths": [
-        "/${forkOwner}/${repo}.git/**"
+        "/${forkOwner}/${repo}.git/**",
+        "/${oldForkOwner}/${repo}.git/**"
       ]
     },
     {
@@ -135,7 +139,9 @@
       ],
       "paths": [
         "/repos/${forkOwner}/${repo}",
-        "/repos/${forkOwner}/${repo}/**"
+        "/repos/${forkOwner}/${repo}/**",
+        "/repos/${oldForkOwner}/${repo}",
+        "/repos/${oldForkOwner}/${repo}/**"
       ]
     },
     {
