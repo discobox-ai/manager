@@ -263,10 +263,12 @@ github:
   # statusWrite: true sets the project's Status wherever a status label is
   # set, labels still the truth. statusSource: project reads status from the
   # project and stops writing status labels. Both off: nothing changes.
+  # Dual write back on only to realign the project before the cutover
+  # (owner, 2026-12-16: "Do it."; docs/labels.md, The cutover, in order).
   project:
     owner: discobox-ai
     number: 5
-    statusWrite: false
+    statusWrite: true
     statusSource: labels
 
 # GitHub access: the manager asks for its own and its workers' in one request,
