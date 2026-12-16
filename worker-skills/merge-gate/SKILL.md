@@ -71,7 +71,10 @@ discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
 ```
 
 No push, no `git/refs`, no branch update, no settings, no workflow routes.
-GraphQL is queries only: the `github-repo` watch (§2) reads with it.
+GraphQL is queries only: the `github-repo` watch (§2) reads with it, and
+so does Gate 3's read of the Factory project's Status, which also needs
+the owner's token to read org projects (`read:project`; §2b, Reading an
+item's Status).
 A credential granted before 2026-12-11 has no GraphQL route, and the watch
 fails with "no route to POST api.github.com/graphql": ask again the same
 way, and until it's granted, list the open PRs every 2 minutes instead.
@@ -173,13 +176,71 @@ account is the owner's to merge).
     issue's `user.login`; the owner's rule). An issue opened by anyone else,
     even if the bot triaged it, means the owner merges by hand;
   - it is not `type/adr`;
-  - it has none of `status/needs-decision`, `status/paused`,
-    `status/blocked`, `status/needs-input`;
+  - **its Status, and the PR's, is none of Needs decision, Paused,
+    Blocked or Needs input**, read from the Factory project (below);
   - neither it nor the PR has the label `no-automerge`.
 - The manager's **Process check** comment is on the PR **for `<sha>`** (a
   comment by a bot login starting `**Process check** at` and naming
   this sha), with every box ticked and no "missing".
 - The body's Evidence says discobox-review was signed off.
+
+### Reading an item's Status
+
+An issue's or PR's status is the **Status field of the org's Factory
+project** (discobox-ai, project number 5), no longer its `status/*` labels
+(owner, 2026-12-16: "Can we just switch completely to project mode?", then
+"Do it."; the manager's `docs/labels.md`, Status in the Factory project).
+Read it, with its labels, in one query per issue or PR:
+
+```sh
+gh api graphql -F owner=<owner> -F name=<name> -F n=<N> -f query='
+query($owner: String!, $name: String!, $n: Int!) {
+  repository(owner: $owner, name: $name) {
+    issueOrPullRequest(number: $n) {
+      ... on Issue { labels(first: 100) { nodes { name } }
+        projectItems(first: 50) { nodes { project { number owner { ... on Organization { login } } }
+          fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }
+      ... on PullRequest { labels(first: 100) { nodes { name } }
+        projectItems(first: 50) { nodes { project { number owner { ... on Organization { login } } }
+          fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }
+    }
+  }
+}' --jq '.data.repository.issueOrPullRequest
+  | {labels: [.labels.nodes[].name],
+     status: [.projectItems.nodes[]
+       | select(.project.number == 5 and .project.owner.login == "discobox-ai")
+       | (.fieldValueByName.name // "")]}'
+```
+
+- **In the project** (`status` has an entry): that is its Status. Refuse
+  when it is `Needs decision`, `Paused`, `Blocked` or `Needs input`. Its
+  `status/*` labels no longer count, whatever they say.
+- **Not in the project** (`status` is `[]`): the manager hasn't added it
+  yet. Fall back to its labels: refuse when it has any of
+  `status/needs-decision`, `status/paused`, `status/blocked`,
+  `status/needs-input`.
+- **The query fails** (an error, a `FORBIDDEN` or `INSUFFICIENT_SCOPES`
+  error, `projectItems` coming back null, or the project unreadable):
+  **refuse the merge** and say why in the verdict ("couldn't read the
+  Factory project's Status: <error>"). Never take an unread Status for a
+  clear one, and never fall back to the labels because the project
+  couldn't be read. Tag the box `blocked` and say so in your screen too:
+  the credential needs fixing (below), and every candidate refuses until
+  it is.
+
+**The credential must read org projects.** This box gates with the owner's
+own credential (§1), not the bot's. Reading a project item's fields needs
+the token behind it to carry `read:project` (a classic token) or
+organization Projects read access (a fine-grained one) for discobox-ai, on
+top of the GraphQL query route §1 already asks for. A token without it
+answers this query with an `INSUFFICIENT_SCOPES` or `FORBIDDEN` error, or
+with `projectItems` empty for every item, which would read as "not in the
+project". So once, after the credential is granted, run the query on an
+issue you know is in the project (any open issue the manager triaged): if
+it comes back with no project entry, or an error, treat the credential as
+unable to read projects: refuse every candidate, tag `blocked`, and tell
+the manager "the merge credential can't read the Factory project
+(read:project)".
 
 ### Test-only PRs (owner, 2026-12-10)
 
@@ -322,9 +383,9 @@ stopping at the first that fails:
    refuse it ("needs a rebase"), and the manager has it rebased.
 3. **Its tracking issue:** the body names an issue in release-validation
    (`Part of #N`, or the run's "for #N" / "(#N)"). That issue was opened by
-   `ibuildthecloud` or a bot login, has none of
-   `status/needs-decision`, `status/paused`, `status/blocked`; neither it
-   nor the PR has `no-automerge`.
+   `ibuildthecloud` or a bot login; its Status, and the PR's (read as in
+   "Reading an item's Status", §2b), is none of Needs decision, Paused,
+   Blocked or Needs input; neither it nor the PR has `no-automerge`.
 4. **Run files only:** every file in `GET /repos/<repo>/pulls/<P>/files`
    (all pages) is under `runs/`, `baselines/` or `checks/` (added, changed,
    renamed within them, or a `checks/` file deleted). Anything else (a

@@ -32,7 +32,7 @@ Issues filed:
 Issues closed:
 - app#56 Closed today <https://github.com/example-org/app/issues/56>
   > Ünïcödé body ✓
-Waiting on the owner to review and merge (status/in-review):
+Waiting on the owner to review and merge (In review):
 - app#53 [feature] New work, in review <https://github.com/example-org/app/pull/53>
   > The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reconcile loop backs off after a superseded intent. The reco…
 

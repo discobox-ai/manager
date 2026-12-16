@@ -26,7 +26,8 @@ import type { Action, Deps, SnapshotWord } from '../plan.ts'
 import { boxRef, carryOut } from '../plan.ts'
 import { GATES } from '../gates.ts'
 import { normAsleep } from '../rules/longlived.ts'
-import { SNAPSHOT_QUERY, parseSnapItems, renderSnapshot, snapBoxes } from '../snapshot.ts'
+import { parseSnapItems, renderSnapshot, snapBoxes, snapshotQuery } from '../snapshot.ts'
+import { projectRead, statusSource } from '../status.ts'
 import { MemoryWakeLog, stateDir } from '../state.ts'
 import { NORM_JOB, isArchived } from '../world.ts'
 
@@ -105,8 +106,12 @@ export async function buildSnapshot(opts: {
 }): Promise<string> {
   const orgs = [...new Set(opts.config.repos.map((r) => r.name.split('/')[0]))]
   const q = `${orgs.map((o) => `org:${o}`).join(' ')} updated:>=${opts.since}`
-  const items = parseSnapItems(await opts.gh.searchAll(SNAPSHOT_QUERY, q))
+  // Status from the project once it's the source: its items' Status, else the labels.
+  const source = statusSource(opts.config)
+  const p = source === 'project' ? projectRead(opts.config) : undefined
+  const items = parseSnapItems(await opts.gh.searchAll(snapshotQuery(p), q), p)
   return renderSnapshot({
+    source,
     items,
     boxes: snapBoxes(opts.boxes),
     since: opts.since,

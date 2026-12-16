@@ -8,6 +8,9 @@
 // carries its GitHub URL: the project is open source, and a tweet may link it.
 // Was scripts/hourly-snapshot (a jq program); the same output.
 import type { Box } from './discobox.ts'
+import type { ProjectRead } from './github.ts'
+import { parseProject, projectFields } from './github.ts'
+import { statusesIn } from './status.ts'
 import { isArchived } from './world.ts'
 
 export type SnapComment = { author: string; at: string; body: string }
@@ -28,52 +31,75 @@ export type SnapItem = {
   author: string
   mergedBy: string
   labels: string[]
+  /** Its item in the Factory project, when the project was read and it's in it. */
+  projectItemId?: string
+  /** Its Status there ('' for none), with projectItemId. */
+  projectStatus?: string
   reviews: { author: string; state: string; at: string }[]
   comments: SnapComment[]
 }
 
-export const SNAPSHOT_QUERY = `query($q:String!,$after:String){search(query:$q,type:ISSUE,first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{
+/**
+ * The snapshot's search. With the Factory project read (status comes from
+ * it: src/status.ts projectRead), each item's project items come too, so
+ * "in review" is its project Status (docs/labels.md, Status in the Factory
+ * project). Its Status changes aren't needed.
+ */
+export function snapshotQuery(p?: ProjectRead): string {
+  const proj = p ? projectFields({ ...p, events: false }) : ''
+  return `query($q:String!,$after:String){search(query:$q,type:ISSUE,first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{
   __typename
   ... on Issue{number title body url state createdAt closedAt author{login} repository{nameWithOwner isPrivate}
-    labels(first:20){nodes{name}} comments(last:20){nodes{author{login} createdAt body}}}
+    labels(first:20){nodes{name}} comments(last:20){nodes{author{login} createdAt body}}${proj}}
   ... on PullRequest{number title body url state createdAt closedAt mergedAt isDraft author{login} mergedBy{login}
     repository{nameWithOwner isPrivate} labels(first:20){nodes{name}}
-    reviews(last:10){nodes{author{login} state submittedAt}} comments(last:20){nodes{author{login} createdAt body}}}
+    reviews(last:10){nodes{author{login} state submittedAt}} comments(last:20){nodes{author{login} createdAt body}}${proj}}
 }}}`
+}
+
+/** The search with no project fields: the labels are the status. */
+export const SNAPSHOT_QUERY = snapshotQuery()
 
 type J = Record<string, any> // raw GraphQL JSON
 
 const login = (a: J | null | undefined): string => (a && typeof a.login === 'string' ? a.login : '')
 
-export function parseSnapItems(nodes: J[]): SnapItem[] {
+/** The search's nodes as items; `p`, the project read, keeps each one's Status there. */
+export function parseSnapItems(nodes: J[], p?: { owner: string; number: number }): SnapItem[] {
   return nodes
     .filter((n) => n && (n.__typename === 'Issue' || n.__typename === 'PullRequest'))
-    .map((n) => ({
-      kind: n.__typename,
-      repo: n.repository?.nameWithOwner ?? '',
-      isPrivate: n.repository?.isPrivate !== false,
-      number: n.number,
-      title: n.title ?? '',
-      body: n.body ?? '',
-      url: n.url ?? '',
-      state: n.state ?? '',
-      createdAt: n.createdAt ?? '',
-      closedAt: n.closedAt ?? null,
-      mergedAt: n.mergedAt ?? null,
-      author: login(n.author),
-      mergedBy: login(n.mergedBy),
-      labels: (n.labels?.nodes ?? []).map((l: J) => l.name as string),
-      reviews: (n.reviews?.nodes ?? []).map((r: J) => ({
-        author: login(r.author),
-        state: r.state,
-        at: r.submittedAt,
-      })),
-      comments: (n.comments?.nodes ?? []).map((c: J) => ({
-        author: login(c.author),
-        at: c.createdAt,
-        body: c.body ?? '',
-      })),
-    }))
+    .map((n) => {
+      const { projectItemId, projectStatus } = parseProject(n, p)
+      return {
+        kind: n.__typename,
+        repo: n.repository?.nameWithOwner ?? '',
+        isPrivate: n.repository?.isPrivate !== false,
+        number: n.number,
+        title: n.title ?? '',
+        body: n.body ?? '',
+        url: n.url ?? '',
+        state: n.state ?? '',
+        createdAt: n.createdAt ?? '',
+        closedAt: n.closedAt ?? null,
+        mergedAt: n.mergedAt ?? null,
+        author: login(n.author),
+        mergedBy: login(n.mergedBy),
+        labels: (n.labels?.nodes ?? []).map((l: J) => l.name as string),
+        ...(projectItemId !== undefined
+          ? { projectItemId, projectStatus: projectStatus ?? '' }
+          : {}),
+        reviews: (n.reviews?.nodes ?? []).map((r: J) => ({
+          author: login(r.author),
+          state: r.state,
+          at: r.submittedAt,
+        })),
+        comments: (n.comments?.nodes ?? []).map((c: J) => ({
+          author: login(c.author),
+          at: c.createdAt,
+          body: c.body ?? '',
+        })),
+      }
+    })
 }
 
 const chars = (s: string): string[] => Array.from(s)
@@ -134,8 +160,11 @@ export function renderSnapshot(opts: {
   since: string
   now: string
   owner: string
+  /** Where status is read from (src/status.ts statusSource); labels by default. */
+  source?: 'labels' | 'project'
 }): string {
   const { since, now, owner } = opts
+  const source = opts.source ?? 'labels'
   const inwin = (t: string | null | undefined): boolean => t != null && t >= since
   const all = opts.items.filter((i) => !i.isPrivate)
   const isPr = (i: SnapItem) => i.kind === 'PullRequest'
@@ -201,8 +230,10 @@ export function renderSnapshot(opts: {
       all.filter((i) => !isPr(i) && inwin(i.closedAt)),
     ),
     ...section(
-      'Waiting on the owner to review and merge (status/in-review):',
-      all.filter((i) => isPr(i) && i.state === 'OPEN' && i.labels.includes('status/in-review')),
+      'Waiting on the owner to review and merge (In review):',
+      all.filter(
+        (i) => isPr(i) && i.state === 'OPEN' && statusesIn(source, i).includes('status/in-review'),
+      ),
     ),
   )
   out.push('')
