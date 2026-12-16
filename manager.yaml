@@ -263,13 +263,20 @@ github:
   # statusWrite: true sets the project's Status wherever a status label is
   # set, labels still the truth. statusSource: project reads status from the
   # project and stops writing status labels. Both off: nothing changes.
-  # Dual write back on only to realign the project before the cutover
-  # (owner, 2026-12-16: "Do it."; docs/labels.md, The cutover, in order).
+  # Cut over (owner, 2026-12-16: "Can we just switch completely to project
+  # mode?", then "Do it."): the project's Status is the truth, and a person
+  # moving a card (to Ready: sponsoring it) is what the factory reads.
   project:
     owner: discobox-ai
     number: 5
     statusWrite: true
-    statusSource: labels
+    statusSource: project
+    # When the project became the source: status changes before it are read
+    # from the labels' events, so the bot's copies during the migration and
+    # dual write don't restart every "since" (an owner's answer, a verdict,
+    # waiting-external's 30 days). Set it to the time this is pushed, after
+    # the realign (docs/labels.md, The cutover, in order).
+    cutoverAt: "2026-12-16T20:06:00Z"
 
 # GitHub access: the manager asks for its own and its workers' in one request,
 # roles/manager-request.json (roles/README.md).
