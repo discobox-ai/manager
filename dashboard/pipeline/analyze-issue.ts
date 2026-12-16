@@ -16,6 +16,8 @@ const all = JSON.parse(readFileSync(`${root}issues.json`, 'utf8')).issues
 const is = all.find((i: any) => i.repo === repo && String(i.number) === num)
 if (!is) throw new Error(`${repo}#${num} is not among the issues waiting on input`)
 
+// Its labels with its Factory project Status laid over them, as issues.ts
+// stored them (app/project.ts): status/* names either way.
 const labels = is.labels.map((l: any) => l.name)
 const decision = labels.includes('status/needs-decision')
 const input = labels.includes('status/needs-input')
@@ -80,7 +82,7 @@ ${comments}`,
     )
   : ''
 
-const prompt = `You are organizing an open issue for the engineer who owns the codebase. It is waiting on them: it is labelled ${labels.filter((l: string) => l.startsWith('status/')).join(', ')} and no PR is linked yet. Help them see, in thirty seconds, what they are being asked and why.
+const prompt = `You are organizing an open issue for the engineer who owns the codebase. It is waiting on them: its status is ${labels.filter((l: string) => l.startsWith('status/')).join(', ')} and no PR is linked yet. Help them see, in thirty seconds, what they are being asked and why.
 This is not a review: report what the issue and its comments say, do not solve it.
 Write the way a senior engineer explains something out loud to a colleague:
 - Real sentences: a short subject, the verb early, active voice. One idea per sentence.

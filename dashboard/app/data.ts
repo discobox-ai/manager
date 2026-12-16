@@ -16,6 +16,12 @@ import {
   REPORT_MODEL,
   REPOS,
 } from './config.ts'
+import {
+  projectKey,
+  projectStatuses,
+  withProjectStatus,
+  withProjectStatusColored,
+} from './project.ts'
 
 export { priorityRank }
 
@@ -237,6 +243,7 @@ export function loadReport(repo: string, n: number): Report | null {
   }))
   const report: Report = {
     ...c,
+    ...projectLabels(repo, c),
     files,
     analysis,
     adrFile: adrFileOf(files),
@@ -244,6 +251,33 @@ export function loadReport(repo: string, n: number): Report | null {
   }
   applyApprovalNow(report)
   return report
+}
+
+// A PR's and its issue's labels with their Factory project Status laid over
+// them, while the project is the source of status (app/project.ts): what
+// "in review", "blocked" and "waiting on you" read below. New objects: the
+// parsed file is cached.
+function projectLabels(repo: string, c: any): Pick<Report, 'status' | 'issue'> | {} {
+  const p = projectStatuses()
+  if (!p) return {}
+  return {
+    ...(c.status
+      ? {
+          status: {
+            ...c.status,
+            labels: withProjectStatus(c.status.labels ?? [], p[projectKey(repo, c.number)]),
+          },
+        }
+      : {}),
+    ...(c.issue
+      ? {
+          issue: {
+            ...c.issue,
+            labels: withProjectStatus(c.issue.labels ?? [], p[projectKey(repo, c.issue.number)]),
+          },
+        }
+      : {}),
+  }
 }
 
 // The analysis is missing, or was written for an older head commit.
@@ -274,8 +308,8 @@ export function orderedFiles(r: Report): FileEntry[] {
 
 const BAD_CHECK = new Set(['failure', 'cancelled', 'timed_out', 'action_required'])
 
-// Ready to merge: not a draft, in review (the status/in-review label on the PR
-// or on its linked issue), every check green (skipped is fine, running is
+// Ready to merge: not a draft, in review (status/in-review on the PR or on its
+// linked issue: the label, or its Factory project Status, app/project.ts), every check green (skipped is fine, running is
 // not), and GitHub calls it cleanly mergeable. Otherwise, the first reason not.
 export function readiness(r: Report): { ready: boolean; why: string } {
   const st = r.status
@@ -533,8 +567,12 @@ export function listIssues(): WaitingIssue[] {
   } catch {
     return []
   }
+  const p = projectStatuses()
   return (raw.issues as WaitingIssue[])
     .filter((i) => REPOS.includes(i.repo))
+    .map((i) =>
+      p ? { ...i, labels: withProjectStatusColored(i.labels, p[projectKey(i.repo, i.number)]) } : i,
+    )
     .map((i) => {
       let analysis = null
       try {
@@ -592,8 +630,9 @@ export function approvalStale(r: Report): boolean {
   return pushes.length > 0 && latest.createdAt < pushes.sort().at(-1)!
 }
 
-// Waiting on someone outside: the status/waiting-external label, on a PR or on
-// the issue it links, or on an issue. Nothing to do here until it moves.
+// Waiting on someone outside: status/waiting-external (the label, or Waiting
+// external in the Factory project), on a PR or on the issue it links, or on an
+// issue. Nothing to do here until it moves.
 export const WAITING_EXTERNAL = 'status/waiting-external'
 export const prExternallyBlocked = (r: Report) =>
   [...(r.status?.labels ?? []), ...(r.issue?.labels ?? [])].includes(WAITING_EXTERNAL)

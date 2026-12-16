@@ -9,7 +9,7 @@ import { EventEmitter } from 'node:events'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-import { POLL_MS, REPO_QUALIFIERS } from './config.ts'
+import { POLL_MS, PROJECT, REPO_QUALIFIERS } from './config.ts'
 import {
   issueKey,
   issueNeedsAnalysis,
@@ -24,6 +24,7 @@ import {
   type Report,
   type WaitingIssue,
 } from './data.ts'
+import { projectStatuses } from './project.ts'
 import { ghTransport, Watcher } from './watch.ts'
 
 const run = promisify(execFile)
@@ -197,6 +198,39 @@ export const isIssueBusy = (i: WaitingIssue) => inflight.has(`analyse issue ${i.
 export const issueAnalysisError = (i: WaitingIssue) =>
   isIssueBusy(i) ? undefined : failure(`analyse issue ${i.repo}#${i.number}`, i.updatedAt)
 
+// --- the Factory project's Status ----------------------------------------------
+// While the project is the source of status (app/project.ts), its open items
+// are read every two minutes: a card moved in the project changes no
+// repository, so the probes never see it. A PR whose (or whose issue's)
+// Status changed is reloaded on the pages; an issue's change re-reads the
+// waiting issues.
+let lastProject = 0
+export function refreshProject(now = false) {
+  if (!PROJECT || (!now && Date.now() - lastProject < GAP)) return
+  lastProject = Date.now()
+  enqueue('project', async () => {
+    const before = projectStatuses() ?? {}
+    const { stdout } = await run('node', [join(root, 'pipeline/project.ts')], {
+      maxBuffer: 64 << 20,
+    })
+    console.log(`[sync] ${stdout.trim()}`)
+    const after = projectStatuses() ?? {}
+    const moved = new Set(
+      [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+        (k) => before[k]?.status !== after[k]?.status,
+      ),
+    )
+    if (moved.size === 0) return
+    for (const r of listReports().filter(isLive))
+      if (
+        moved.has(`${r.repo}#${r.number}`) ||
+        (r.issue && moved.has(`${r.repo}#${r.issue.number}`))
+      )
+        changed(r.repo, r.number)
+    if ([...moved].some((k) => (after[k] ?? before[k])?.kind === 'Issue')) refreshIssues(true)
+  })
+}
+
 // --- watching GitHub -----------------------------------------------------------
 // app/watch.ts: conditional probes per repository, GraphQL only when one
 // changed. It hands back what to collect.
@@ -230,6 +264,7 @@ export function startWatch() {
     if (passing) return // a slow pass is never doubled up
     passing = true
     try {
+      refreshProject()
       await watcher.pass()
     } finally {
       passing = false

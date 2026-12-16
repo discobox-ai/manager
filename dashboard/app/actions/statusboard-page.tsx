@@ -1,5 +1,6 @@
 // The pipeline page: every open issue and PR across the repositories in
-// manager.yaml, by the factory's status labels and, for a PR, its stage
+// manager.yaml, by the factory's status (its labels, or the Factory
+// project's Status: app/project.ts) and, for a PR, its stage
 // (app/statusboard.ts). Charts are SVG drawn here, with no chart library:
 // nothing from a CDN runs on a page that holds the owner's token. Colours
 // are the dataviz reference palette's categorical slots in fixed order,
@@ -24,6 +25,7 @@ import {
   STATUSES,
 } from '../statusboard.ts'
 import { asset, Shell } from './report-page.tsx'
+import { PROJECT } from '../config.ts'
 
 const num = (n: number) => n.toLocaleString('en-US')
 function age(h: number): string {
@@ -102,7 +104,11 @@ function Body(handle: Handle<{ b: Board }>) {
             tile="sponsor"
             n={t.sponsor}
             label="Waiting for a sponsor"
-            note="triaged; an assignee puts status/ready on to start"
+            note={
+              PROJECT
+                ? 'triaged; an assignee moves it to Ready to start'
+                : 'triaged; an assignee puts status/ready on to start'
+            }
           />
           <Tile
             tile="unknown"

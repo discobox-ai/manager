@@ -1388,7 +1388,7 @@ function StageMark(handle: Handle<{ r: Report }>) {
       )
     if (prExternallyBlocked(r))
       return (
-        <span class="nd nd-ext" title="labelled status/waiting-external">
+        <span class="nd nd-ext" title="status/waiting-external (label or Factory project Status)">
           ⧗ waiting external
         </span>
       )
@@ -1517,6 +1517,8 @@ export function Event(handle: Handle<{ ev: TimelineEvent; repo: string }>) {
           return ['+', <>added {lbl}</>]
         case 'UnlabeledEvent':
           return ['−', <>removed {lbl}</>]
+        case 'ProjectV2ItemStatusChangedEvent':
+          return ['→', <>moved to {lbl} in the Factory project</>]
         case 'ReadyForReviewEvent':
           return ['◉', <>marked ready for review</>]
         case 'ConvertToDraftEvent':

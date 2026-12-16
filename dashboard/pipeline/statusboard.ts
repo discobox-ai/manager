@@ -8,11 +8,23 @@
 // GraphQL only, a page of 50 at a time, with small nested lists, so one run
 // costs a few dozen points of the bot's GraphQL allowance. The server runs it
 // at most every 10 minutes, and only when the page is viewed.
+//
+// While the Factory project is the source of status (app/project.ts), its
+// open items are read too, once, and each item's labels are stored with its
+// project Status laid over them, and when it moved there as a label event
+// (what statusSince reads). An item not in the project keeps its labels.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { BOTS, DATA_DIR, REPOS } from '../app/config.ts'
+import { BOTS, DATA_DIR, PROJECT, REPOS } from '../app/config.ts'
+import {
+  fetchProjectStatuses,
+  projectKey,
+  projectLabelEvent,
+  withProjectStatus,
+  type ProjectStatuses,
+} from '../app/project.ts'
 import type { BoardData, BoardIssue, BoardPr } from '../app/statusboard.ts'
 import { loadConfig, owners } from '../../factory/src/config.ts'
 
@@ -75,6 +87,9 @@ function pages(query: string, owner: string, name: string, key: string): any[] {
   return out
 }
 
+const project: ProjectStatuses | null = PROJECT ? fetchProjectStatuses(PROJECT) : null
+const entry = (repo: string, n: number) => project?.[projectKey(repo, n)]
+
 const issues: BoardIssue[] = []
 const prs: BoardPr[] = []
 for (const repo of REPOS) {
@@ -89,10 +104,16 @@ for (const repo of REPOS) {
       createdAt: n.createdAt,
       updatedAt: n.updatedAt,
       assignees: n.assignees.nodes.map((a: any) => a.login),
-      labels: n.labels.nodes.map((l: any) => l.name),
-      labelled: n.timelineItems.nodes
-        .filter((e: any) => e?.label?.name)
-        .map((e: any) => ({ label: e.label.name, at: e.createdAt })),
+      labels: withProjectStatus(
+        n.labels.nodes.map((l: any) => l.name),
+        entry(repo, n.number),
+      ),
+      labelled: [
+        ...n.timelineItems.nodes
+          .filter((e: any) => e?.label?.name)
+          .map((e: any) => ({ label: e.label.name, at: e.createdAt })),
+        ...[projectLabelEvent(entry(repo, n.number))].filter((e) => e !== undefined),
+      ].sort((a, b) => a.at.localeCompare(b.at)),
       comments: n.comments.nodes.map((c: any) => ({
         author: c.author?.login ?? 'ghost',
         at: c.createdAt,
@@ -113,7 +134,10 @@ for (const repo of REPOS) {
       head: n.headRefOid,
       body: clip(n.body ?? ''),
       assignees: n.assignees.nodes.map((a: any) => a.login),
-      labels: n.labels.nodes.map((l: any) => l.name),
+      labels: withProjectStatus(
+        n.labels.nodes.map((l: any) => l.name),
+        entry(repo, n.number),
+      ),
       closes: n.closingIssuesReferences.nodes.map((i: any) => i.number),
       ci: n.commits.nodes[0]?.commit?.statusCheckRollup?.state ?? null,
       approvals: n.latestReviews.nodes

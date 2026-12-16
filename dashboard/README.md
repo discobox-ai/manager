@@ -12,7 +12,8 @@ forwards.
 
 - **The index**, and the same list as a rail beside every page, in groups:
   ready for approval (not a draft, `status/in-review` on the PR or its issue,
-  checks green, cleanly mergeable),
+  by label or Factory project Status (Status from the Factory project,
+  below), checks green, cleanly mergeable),
   needs your input (issues), open, snoozed, answered, externally blocked
   (`status/waiting-external`), approved. Within a group: merge score, then
   priority label, then newest. "Mine only" narrows both to what is assigned to
@@ -29,11 +30,13 @@ forwards.
   file's whole diff with unchanged runs folded. An ADR PR shows the ADR as a reading view with
   notes in the margin.
 - **Issues waiting on the owner** (`status/needs-decision`,
-  `status/needs-input`, no linked PR), and the **decision round**: one card per
+  `status/needs-input`, by label or Factory project Status; no linked PR),
+  and the **decision round**: one card per
   issue, either 3–4 options with the recommended one first, or drafted
   replies, with notes. Sending posts a comment.
 - **Pipeline** (`/pipeline`, linked from the index): every open issue and PR
-  across the repositories, by the factory's status labels and, for a PR, the
+  across the repositories, by the factory's status (labels, or the Factory
+  project's Status) and, for a PR, the
   stage it's at (draft, conflicting, CI, Process check, Merge score, in
   review, approved). Tiles for what waits on the owner, what's blocked, in
   progress, waiting for a sponsor and without a status; issues by status per
@@ -175,26 +178,31 @@ alone and ADR ids aren't linked.
 
 ## Status from the Factory project
 
-The dashboard reads status from the `status/*` labels only. That holds while
-`manager.yaml` `github.project` is off or in dual write (labels are the
-truth then; `docs/labels.md`, Status in the Factory project). Before
-`statusSource: project`, these need to read the project's Status instead,
-through `factory/src/status.ts` (`statusesOf`, `statusView`), with the
-project's items asked for as `factory/src/github.ts` `projectFields` does:
+Status is in `status/*` label names throughout, as the factory says it
+(`docs/labels.md`). While `manager.yaml` `github.project` has
+`statusSource: project` (`app/config.ts` `PROJECT`), the Factory project's
+Status field is the truth, not the labels, and `app/project.ts` reads it the
+way `factory/src/status.ts` does: each open item's Status (New and Done are
+no status) is laid over its labels, replacing its `status/*` ones. An item
+not in the project keeps its labels, as the factory reads it until its
+`project-sync` rule adds it. With the labels the source, nothing below runs.
 
-- `pipeline/issues.ts`: the issue search filters by
-  `label:status/needs-decision,status/needs-input,status/waiting-external`.
-  A search can't filter by a project field, so it becomes a read of the
-  project's items with those Statuses, or of every open issue.
-- `pipeline/statusboard.ts` and `app/statusboard.ts` (`statusOf`,
-  `statusSince`): the board's columns and how long each issue has been in
-  one, from labels and label events; the project gives the Status and its
-  `ProjectV2ItemStatusChangedEvent`s.
-- `pipeline/issues.graphql`, `pipeline/analyze-issue.ts`: the issue page's
-  labels and the waiting-on-you prompt.
-- `app/data.ts` (in review, waiting external, blocked or paused, waiting on
-  you) and `app/actions/report-page.tsx`: from the PR's and its issue's
-  labels, which `app/watch.ts`'s probes and the collect fill in.
+- `pipeline/project.ts` lists the project's open items (`items(query:
+  "is:open")`, a few pages of 100, with each Status and when it was set)
+  into `<data>/project.json`. `app/sync.ts` runs it every two minutes with
+  the watch, since moving a card changes no repository: a PR whose Status,
+  or whose issue's, moved is reloaded on the pages, and an issue's move
+  re-reads the waiting issues.
+- `app/data.ts` lays `project.json` over a collected PR's labels and its
+  issue's on load (in review, waiting external, blocked or paused, waiting
+  on you), and over the waiting issues' labels.
+- `pipeline/issues.ts`: a search can't filter by a project field, so it
+  reads the project's Needs decision, Needs input and Waiting external
+  issues by id (no linked PR), besides the label search for issues not in
+  the project, and stores every issue's labels laid over. The move to its
+  Status shows in its timeline.
+- `pipeline/statusboard.ts` lays each item's Status over its labels, and its
+  move there over its label events (how long it has sat in its status).
 
 ## Known gaps
 

@@ -1,4 +1,6 @@
-query ($q: String!, $after: String) {
+# The issues waiting on the owner (pipeline/issues.ts): a search by label
+# (Search), and the issues the Factory project says wait (Nodes, by id).
+query Search($q: String!, $after: String) {
   search(query: $q, type: ISSUE, first: 100, after: $after) {
     pageInfo {
       hasNextPage
@@ -6,102 +8,119 @@ query ($q: String!, $after: String) {
     }
     issueCount
     nodes {
-      ... on Issue {
-        number
-        title
-        url
-        createdAt
-        updatedAt
-        body
-        repository {
-          nameWithOwner
-        }
-        author {
-          login
-        }
-        labels(first: 20) {
-          nodes {
-            name
-            color
-          }
-        }
-        comments(last: 100) {
-          totalCount
-          nodes {
-            author {
-              login
-            }
-            body
-            createdAt
-          }
-        }
-        timelineItems(
-          last: 100
-          itemTypes: [
-            LABELED_EVENT
-            UNLABELED_EVENT
-            RENAMED_TITLE_EVENT
-            CROSS_REFERENCED_EVENT
-            CLOSED_EVENT
-            REOPENED_EVENT
-          ]
-        ) {
-          nodes {
-            __typename
-            ... on LabeledEvent {
-              createdAt
-              actor {
-                login
-              }
-              label {
-                name
-                color
-              }
-            }
-            ... on UnlabeledEvent {
-              createdAt
-              actor {
-                login
-              }
-              label {
-                name
-                color
-              }
-            }
-            ... on RenamedTitleEvent {
-              createdAt
-              actor {
-                login
-              }
-              previousTitle
-              currentTitle
-            }
-            ... on CrossReferencedEvent {
-              createdAt
-              actor {
-                login
-              }
-              source {
-                __typename
-                ... on PullRequest {
-                  number
-                  title
-                  url
-                }
-                ... on Issue {
-                  number
-                  title
-                  url
-                }
-              }
-            }
-          }
-        }
-      }
+      ...Waiting
     }
   }
   rateLimit {
     cost
     remaining
+  }
+}
+
+query Nodes($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ...Waiting
+  }
+  rateLimit {
+    cost
+    remaining
+  }
+}
+
+fragment Waiting on Issue {
+  id
+  state
+  closedByPullRequestsReferences(first: 1) {
+    totalCount
+  }
+  number
+  title
+  url
+  createdAt
+  updatedAt
+  body
+  repository {
+    nameWithOwner
+  }
+  author {
+    login
+  }
+  labels(first: 20) {
+    nodes {
+      name
+      color
+    }
+  }
+  comments(last: 100) {
+    totalCount
+    nodes {
+      author {
+        login
+      }
+      body
+      createdAt
+    }
+  }
+  timelineItems(
+    last: 100
+    itemTypes: [
+      LABELED_EVENT
+      UNLABELED_EVENT
+      RENAMED_TITLE_EVENT
+      CROSS_REFERENCED_EVENT
+      CLOSED_EVENT
+      REOPENED_EVENT
+    ]
+  ) {
+    nodes {
+      __typename
+      ... on LabeledEvent {
+        createdAt
+        actor {
+          login
+        }
+        label {
+          name
+          color
+        }
+      }
+      ... on UnlabeledEvent {
+        createdAt
+        actor {
+          login
+        }
+        label {
+          name
+          color
+        }
+      }
+      ... on RenamedTitleEvent {
+        createdAt
+        actor {
+          login
+        }
+        previousTitle
+        currentTitle
+      }
+      ... on CrossReferencedEvent {
+        createdAt
+        actor {
+          login
+        }
+        source {
+          __typename
+          ... on PullRequest {
+            number
+            title
+            url
+          }
+          ... on Issue {
+            number
+            title
+            url
+          }
+        }
+      }
+    }
   }
 }

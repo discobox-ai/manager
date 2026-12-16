@@ -7,6 +7,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 import { botLogin, botLogins, loadConfig } from '../../factory/src/config.ts'
+import { statusSource } from '../../factory/src/status.ts'
 import { discoboxHarnessName, selectAnalysisProvider } from './analysis-provider.ts'
 
 // manager.yaml, read and checked by factory's own parser: a missing or
@@ -28,6 +29,15 @@ export const BOT: string = botLogin(manager)
 // Every login whose comments count as the bot's: the bot and any former bot
 // account still finishing its PRs (manager.yaml github.formerBots).
 export const BOTS: string[] = botLogins(manager)
+
+// The Factory project whose Status is the truth, while manager.yaml
+// `github.project` says `statusSource: project` (manager docs/labels.md,
+// Status in the Factory project); null while the status/* labels are
+// (app/project.ts).
+export const PROJECT: { owner: string; number: number } | null =
+  manager.github.project && statusSource(manager) === 'project'
+    ? { owner: manager.github.project.owner, number: manager.github.project.number }
+    : null
 
 // Where collected PRs, analyses and marks are kept, and the repository
 // checkouts the AI reads. Outside the checkout: the manager launches workers

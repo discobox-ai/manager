@@ -3,8 +3,10 @@
 // various appropriate graphs and status so we can get an overview of the
 // pipeline"). pipeline/statusboard.ts collects every open issue and PR from
 // GitHub into <data>/statusboard.json; this file buckets them, by the
-// factory's status labels (manager docs/labels.md) and, for a PR, by the
-// stage it's at. Pure but for loading and the refresh below.
+// factory's status (manager docs/labels.md) and, for a PR, by the stage it's
+// at. Status is in status/* label names: while the Factory project is the
+// source, the pipeline has already laid each item's project Status over its
+// labels, and its move there over its label events (app/project.ts). Pure but for loading and the refresh below.
 import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
