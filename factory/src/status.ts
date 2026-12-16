@@ -69,11 +69,16 @@ export const statusSource = (c: Pick<Config, 'github'>): 'labels' | 'project' =>
 /** What a GitHub read must fetch from the project: nothing, the items, or the items and their Status changes. */
 export function projectRead(
   c: Pick<Config, 'github'>,
-): { owner: string; number: number; events: boolean } | undefined {
+): { owner: string; number: number; events: boolean; cutoverAt?: string } | undefined {
   const p = c.github.project
   const mode = statusMode(c)
   if (!p || mode === 'labels') return undefined
-  return { owner: p.owner, number: p.number, events: mode === 'project' }
+  return {
+    owner: p.owner,
+    number: p.number,
+    events: mode === 'project',
+    ...(p.cutoverAt ? { cutoverAt: p.cutoverAt } : {}),
+  }
 }
 
 const isStatus = (l: string): boolean => l.startsWith('status/')
@@ -109,6 +114,13 @@ export function statusesIn(source: 'labels' | 'project', i: StatusItem): string[
   return i.labels.filter(isStatus)
 }
 
+/**
+ * A status as a line for the loop or a person names it: the label while the
+ * labels are the source, the project's option (`Ready`) once it is.
+ */
+export const statusWord = (c: Pick<Config, 'github'>, label: string): string =>
+  statusSource(c) === 'project' ? (PROJECT_STATUS[label] ?? label) : label
+
 export const hasStatus = (c: Pick<Config, 'github'>, i: StatusItem, label: string): boolean =>
   statusesOf(c, i).includes(label)
 
@@ -139,7 +151,7 @@ export function projectStatusFor(labels: string[]): string {
  * not in the project yet keeps its label events.
  */
 export const statusEventsOf = (c: Pick<Config, 'github'>, i: EventItem): LabelEvent[] =>
-  statusEventsIn(statusSource(c), i)
+  statusEventsIn(statusSource(c), i, c.github.project?.cutoverAt)
 
 type EventItem = {
   labelEvents?: LabelEvent[]
@@ -147,14 +159,27 @@ type EventItem = {
   projectItemId?: string
 }
 
-/** statusEventsOf, given the source rather than the config. */
-export function statusEventsIn(source: 'labels' | 'project', i: EventItem): LabelEvent[] {
+/**
+ * statusEventsOf, given the source rather than the config. With `cutoverAt`
+ * (manager.yaml github.project), the label events before it come first,
+ * then the project's from it on: what the project showed before the cutover
+ * was the labels, copied by the bot.
+ */
+export function statusEventsIn(
+  source: 'labels' | 'project',
+  i: EventItem,
+  cutoverAt?: string,
+): LabelEvent[] {
   if (source === 'labels' || i.projectItemId === undefined) return i.labelEvents ?? []
-  return (i.statusEvents ?? []).map((e) => ({
-    label: labelOfStatus(e.status) ?? `status/${e.status.toLowerCase().replace(/\s+/g, '-')}`,
-    at: e.at,
-    ...(e.by ? { by: e.by } : {}),
-  }))
+  const project = (i.statusEvents ?? [])
+    .filter((e) => cutoverAt === undefined || e.at >= cutoverAt)
+    .map((e) => ({
+      label: labelOfStatus(e.status) ?? `status/${e.status.toLowerCase().replace(/\s+/g, '-')}`,
+      at: e.at,
+      ...(e.by ? { by: e.by } : {}),
+    }))
+  if (cutoverAt === undefined) return project
+  return [...(i.labelEvents ?? []).filter((e) => e.at < cutoverAt), ...project]
 }
 
 /** What routeStatus knows of an item: its status, its project item, and its node id. */

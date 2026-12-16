@@ -9,7 +9,7 @@
 // waits for blocked-stale and the loop.
 //
 // gates.md row: "A blocked issue's blockers have all closed or merged".
-import { hasStatus } from '../status.ts'
+import { hasStatus, statusWord } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
@@ -50,7 +50,7 @@ function run(w: World): Action[] {
         kind: 'flag',
         rule: RULE,
         subject: ref(repo.name, i.number),
-        what: `status/blocked, and everything its blocking comment names (${names}) has closed or merged: read what it really waits on; if that's done, set it status/ready with a comment, else comment what it still waits on (which also stops this flag)`,
+        what: `${statusWord(w.config, 'status/blocked')}, and everything its blocking comment names (${names}) has closed or merged: read what it really waits on; if that's done, set it ${statusWord(w.config, 'status/ready')} with a comment, else comment what it still waits on (which also stops this flag)`,
         why: 'its named blockers closed',
         gate,
       })

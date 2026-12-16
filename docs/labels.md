@@ -111,8 +111,14 @@ have undone a move to Ready). So:
    `scripts/factory project-sync --apply`, then the dry run again: it must
    print nothing (0 changes).
 3. **Cutover** (`statusSource: project`), pushed at once, with the skills
-   that read Status. The loop and the long-lived boxes (merge-gate,
-   merge-queue, pr-check) re-read their skills.
+   that read Status, and `cutoverAt` set to the time of that push (after
+   the realign). Status changes before `cutoverAt` are read from the
+   labels' events, after it from the project's: the Status the migration
+   and dual write set as the bot only copied the labels, and would
+   otherwise restart every "since" (an owner's answer not yet acted on, a
+   triage verdict, `Waiting external`'s 30 days, `Blocked`'s 3). The loop
+   and the long-lived boxes (merge-gate, merge-queue, pr-check) re-read
+   their skills.
 4. **Clear the labels** after a day of clean running: take every
    `status/*` label off the open issues and PRs, so no one reads a stale
    one. They no longer count; `migrate-labels` still creates them for now.

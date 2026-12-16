@@ -6,7 +6,7 @@
 // judgement is the loop's.
 //
 // gates.md row: "An issue has sat `status/blocked` for 3 days".
-import { hasStatus, statusEventsOf } from '../status.ts'
+import { hasStatus, statusEventsOf, statusWord } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
@@ -38,7 +38,7 @@ function run(w: World): Action[] {
           kind: 'flag',
           rule: RULE,
           subject: ref(repo.name, i.number),
-          what: `status/blocked with nothing since ${new Date(since).toISOString().slice(0, 10)}: read what it waits on; if that is done, set it status/ready (or wake its box), else comment the blocker's state`,
+          what: `${statusWord(w.config, LABEL)} with nothing since ${new Date(since).toISOString().slice(0, 10)}: read what it waits on; if that is done, set it ${statusWord(w.config, 'status/ready')} (or wake its box), else comment the blocker's state`,
           why: 'blocked for 3 days',
           gate: GATES.blockedStale,
         },

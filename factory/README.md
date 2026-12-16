@@ -79,7 +79,13 @@ status labels into a `setStatus` at cutover. A closed issue gets Done.
 (`addProjectV2ItemById`) and sets its Status (`updateProjectV2ItemFieldValue`),
 with the project's field and option ids looked up once a run, by name. The
 reads ask for the project's items, and at cutover its Status changes, only
-while the project is on: off, every query is as it was.
+while the project is on: off, every query is as it was. With
+`github.project.cutoverAt`, an item's status changes before that time are
+its label events and after it its project Status changes, so the bot's
+copies during the migration restart no "since". The sponsor reads both
+(`src/sponsor.ts`): a sponsorship given with the label before the cutover
+still counts. `statusWord` names a status in a rule's line as the source
+does (`status/ready`, or `Ready`).
 
 ## Launch
 

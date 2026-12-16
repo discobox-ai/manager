@@ -74,6 +74,14 @@ export type ProjectConfig = {
   number: number
   statusWrite: boolean
   statusSource: 'labels' | 'project'
+  /**
+   * When the project became the source (ISO time). Status changes before it
+   * are read from the labels' events, after it from the project's: the
+   * Status the migration and dual write set as the bot only copied the
+   * labels, and would otherwise restart every "since" (waiting-external's
+   * 30 days, an owner's answer, a verdict). Unset: the project's alone.
+   */
+  cutoverAt?: string
 }
 
 /** The repository root: two levels above factory/src. */
@@ -135,7 +143,18 @@ function projectConfig(v: unknown): ProjectConfig {
     number: num(p, 'number', 'github.project'),
     statusWrite: p.statusWrite === undefined ? false : bool(p, 'statusWrite', 'github.project'),
     statusSource: source,
+    ...cutoverAt(p),
   }
+}
+
+function cutoverAt(p: Record<string, unknown>): { cutoverAt?: string } {
+  if (p.cutoverAt === undefined) return {}
+  const at = str(p, 'cutoverAt', 'github.project')
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(at) || Number.isNaN(Date.parse(at)))
+    throw new ConfigError(
+      'manager.yaml: github.project.cutoverAt must be a UTC time like "2026-12-16T21:00:00Z"',
+    )
+  return { cutoverAt: at }
 }
 
 export function parseConfig(text: string): Config {

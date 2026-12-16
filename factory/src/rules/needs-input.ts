@@ -14,7 +14,7 @@
 //   is the bot's asks the owner on the issue itself: no flag.
 // - A running box whose agent shows a dialog (`blocked`) and has no tag: the
 //   loop reads its screen (a question, or a mechanical prompt it answers).
-import { hasStatus, statusesOf } from '../status.ts'
+import { hasStatus, statusesOf, statusSource, statusWord } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
@@ -111,8 +111,8 @@ function run(w: World): Action[] {
       flag(
         ref(repo.name, i.number),
         live.length > 0
-          ? `status/needs-input, but ${live.map((b) => `discobox:///${b.id}`).join(', ')} isn't tagged: read its screen; tag it, or put the issue back to status/in-progress`
-          : 'status/needs-input with no live box: the question has nowhere to be answered; relabel it',
+          ? `${statusWord(w.config, LABEL)}, but ${live.map((b) => `discobox:///${b.id}`).join(', ')} isn't tagged: read its screen; tag it, or put the issue back to ${statusWord(w.config, 'status/in-progress')}`
+          : `${statusWord(w.config, LABEL)} with no live box: the question has nowhere to be answered; ${statusSource(w.config) === 'project' ? 'move it on' : 'relabel it'}`,
         'label and tag disagree',
       )
     }

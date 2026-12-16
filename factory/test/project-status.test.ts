@@ -29,9 +29,11 @@ import {
   projectRead,
   projectStatusFor,
   routeStatus,
+  statusEventsIn,
   statusEventsOf,
   statusMode,
   statusNamed,
+  statusWord,
   statusesOf,
   statusView,
 } from '../src/status.ts'
@@ -719,4 +721,79 @@ test('at cutover, a sponsorship given with the label before it still counts; the
     unsponsored({ ...i, labelEvents: [] }, 'the-bot', 'project') ?? '',
     /not moved to Ready by one of its assignees/,
   )
+})
+
+// --------------------------------------------------------------- cutoverAt
+
+test('cutoverAt: label events before it, the project from it on; a bad one fails', () => {
+  const i = {
+    projectItemId: 'PVTI_1',
+    labelEvents: [
+      { label: 'status/needs-decision', at: '2026-12-01T00:00:00Z', by: 'the-bot' },
+      { label: 'status/needs-input', at: '2026-12-18T00:00:00Z', by: 'a-dev' },
+    ],
+    statusEvents: [
+      // The migration copied the label as the bot.
+      { status: 'Needs decision', previous: '', at: '2026-12-16T19:30:00Z', by: 'the-bot' },
+      { status: 'Ready', previous: 'Needs decision', at: '2026-12-20T00:00:00Z', by: 'a-dev' },
+    ],
+  }
+  assert.deepEqual(
+    statusEventsIn('project', i).map((e) => e.at),
+    ['2026-12-16T19:30:00Z', '2026-12-20T00:00:00Z'],
+  )
+  assert.deepEqual(
+    statusEventsIn('project', i, '2026-12-17T00:00:00Z').map((e) => [e.label, e.at]),
+    [
+      ['status/needs-decision', '2026-12-01T00:00:00Z'],
+      ['status/ready', '2026-12-20T00:00:00Z'],
+    ],
+  )
+  // Labels the source, or not in the project: the labels, whatever cutoverAt says.
+  assert.equal(statusEventsIn('labels', i, '2026-12-17T00:00:00Z').length, 2)
+  const yaml = (at: string) =>
+    readFixture('manager.yaml').replace(
+      /^github:\n/m,
+      `github:\n  project:\n    owner: o\n    number: 5\n    statusWrite: true\n    statusSource: project\n    cutoverAt: ${at}\n`,
+    )
+  const c = parseConfig(yaml('"2026-12-17T00:00:00Z"'))
+  assert.equal(c.github.project?.cutoverAt, '2026-12-17T00:00:00Z')
+  assert.equal(projectRead(c)?.cutoverAt, '2026-12-17T00:00:00Z')
+  assert.throws(() => parseConfig(yaml('"yesterday"')), ConfigError)
+})
+
+test('cutoverAt: an owner answer from before the migration copy is still flagged', () => {
+  const at = (cutoverAt?: string) =>
+    config((c) => {
+      c.github.project = {
+        owner: 'example-org',
+        number: 5,
+        statusWrite: true,
+        statusSource: 'project',
+        ...(cutoverAt ? { cutoverAt } : {}),
+      }
+    })
+  const i = issue({
+    number: 3,
+    labels: ['status/needs-decision'],
+    labelEvents: [{ label: 'status/needs-decision', at: '2026-12-01T00:00:00Z' }],
+    projectItemId: 'PVTI_3',
+    projectStatus: 'Needs decision',
+    statusEvents: [
+      { status: 'Needs decision', previous: '', at: '2026-12-16T19:30:00Z', by: 'the-bot' },
+    ],
+    comments: [{ author: config().owner, at: '2026-12-10T00:00:00Z' }],
+  })
+  const rule = RULES.find((r) => r.name === 'owner-answer')!
+  const flags = (c: Config) => rule.run(world({ config: c, repo: { issues: [i] } })).length
+  // Without it, the migration's copy hides the answer; with it, it's seen.
+  assert.equal(flags(at()), 0)
+  assert.equal(flags(at('2026-12-17T00:00:00Z')), 1)
+})
+
+test('statusWord: the label with labels the source, the option at cutover', () => {
+  assert.equal(statusWord(DUAL, 'status/ready'), 'status/ready')
+  assert.equal(statusWord(CUT, 'status/ready'), 'Ready')
+  assert.equal(statusWord(CUT, 'status/needs-input'), 'Needs input')
+  assert.equal(statusWord(CUT, 'type/bug'), 'type/bug')
 })

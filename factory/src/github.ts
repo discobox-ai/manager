@@ -238,7 +238,9 @@ export interface LabelAdmin {
 const API = 'https://api.github.com'
 
 /** What a read fetches from the Factory project (src/status.ts projectRead); undefined: nothing. */
-export type ProjectRead = { owner: string; number: number; events: boolean } | undefined
+export type ProjectRead =
+  | { owner: string; number: number; events: boolean; cutoverAt?: string }
+  | undefined
 
 /**
  * An issue's or PR's node id and project items (any project: GraphQL can't
@@ -884,7 +886,9 @@ export class FetchGitHub
           : []
     }
     const wanted = verdicts
-      ? verdictCandidates(state.issues, verdicts, statuses, (i) => statusEventsIn(src, i))
+      ? verdictCandidates(state.issues, verdicts, statuses, (i) =>
+          statusEventsIn(src, i, p?.cutoverAt),
+        )
       : []
     if (wanted.length > 0) {
       const found = parseVerdicts(await this.graphql(verdictQuery(wanted), { owner, name }))

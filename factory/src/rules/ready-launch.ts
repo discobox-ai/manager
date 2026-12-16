@@ -10,7 +10,7 @@
 //
 // gates.md rows: "`Ready` and a free slot"; "New issue, Status `New`,
 // in a migrated repository" (`launch next` routes it to triage-issue).
-import { hasAnyStatus, hasStatus, statusSource } from '../status.ts'
+import { hasAnyStatus, hasStatus, statusSource, statusWord } from '../status.ts'
 import { GATES } from '../gates.ts'
 import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
@@ -57,7 +57,9 @@ function run(w: World): Action[] {
         issue: i.number,
         argv: ['next', '--repo', repo.name, '--issue', String(i.number)],
         once,
-        why: ready ? `status/ready with no box` : 'new, with no status label: triage',
+        why: ready
+          ? `${statusWord(w.config, 'status/ready')} with no box`
+          : `new, with no status${statusSource(w.config) === 'project' ? '' : ' label'}: triage`,
         gate: ready ? GATES.readySlot : GATES.newIssue,
       })
     }

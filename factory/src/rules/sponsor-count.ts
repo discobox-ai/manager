@@ -45,7 +45,7 @@ function run(w: World): Action[] {
     {
       kind: 'notify',
       rule: RULE,
-      text: `*Waiting for a sponsor:* ${n} triaged issue${n === 1 ? '' : 's'}. An assignee puts \`status/ready\` on one to start it.`,
+      text: `*Waiting for a sponsor:* ${n} triaged issue${n === 1 ? '' : 's'}. ${statusSource(w.config) === 'project' ? 'An assignee moves one to Ready in the Factory project to start it.' : 'An assignee puts \`status/ready\` on one to start it.'}`,
       once,
       why: 'once a day',
       gate: GATES.sponsorCount,

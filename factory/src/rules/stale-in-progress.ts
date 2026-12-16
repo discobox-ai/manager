@@ -13,7 +13,7 @@
 //
 // A live box is one not archived. Only boxes tagged with a repo, an issue
 // and a job count. Closed issues' boxes are the finished rule's.
-import { statusSource, statusesOf } from '../status.ts'
+import { statusesOf, statusSource, statusWord } from '../status.ts'
 import { TRACKING } from '../labels.ts'
 import { botLogins } from '../config.ts'
 import { unsponsored } from '../sponsor.ts'
@@ -77,7 +77,7 @@ function run(w: World): Action[] {
       ) {
         flag(
           name,
-          `in progress with ${all.length ? 'only an archived box' : 'no box ever'}: relaunch its job, or put it back to status/ready and say why (platform workers' jobs hold no box: check scripts/factory queue list first)`,
+          `in progress with ${all.length ? 'only an archived box' : 'no box ever'}: relaunch its job, or put it back to ${statusWord(w.config, 'status/ready')} and say why (platform workers' jobs hold no box: check scripts/factory queue list first)`,
           'in progress means a box',
           GATES.inProgressNoBox,
         )
