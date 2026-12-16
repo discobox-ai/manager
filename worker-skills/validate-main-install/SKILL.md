@@ -55,11 +55,17 @@ Each is PASS or FAIL, with the evidence:
 
 1. **It installed:** the installer exited 0, and `discobox --version` names
    `TAG` (the newest main build, not a tagged release).
-2. **It starts:** `discobox admin server status` (or the release's health
-   command) answers, with the server reporting the same version, within 5
-   minutes. Record how long it took, and the host's 1-minute load
-   (`/proc/loadavg`) beside it.
-3. **Nothing pulled from the wrong place:** the installer and the server
+2. **It stages:** run `discobox admin server stage` first, before any server
+   start, and record how long it took and the host's 1-minute load beside
+   it. It downloads the images the first start needs, so it has no time
+   limit: a slow stage is reported, never a FAIL, unless it errors (owner,
+   2026-12-16, #2531: "Run admin server stage first, record its time
+   without a limit, then hold the server start to five minutes").
+3. **It starts:** after the stage, `discobox admin server status` (or the
+   release's health command) answers, with the server reporting the same
+   version, within 5 minutes. Record how long it took, and the host's
+   1-minute load (`/proc/loadavg`) beside it.
+4. **Nothing pulled from the wrong place:** the installer and the server
    fetched from discobox-ai/discobox-main and the images the main manifest
    names, not from a tagged release (`discobox server manifest`, or the
    installer's output).
@@ -70,7 +76,7 @@ validations' job.
 ## 3. Report
 
 - **All PASS:** say nothing on GitHub. Write one line to the box screen,
-  `main install OK: <TAG>, server up in <s>s (load <L>)`, tag the box
+  `main install OK: <TAG>, staged in <s>s, server up in <s>s (load <L>)`, tag the box
   `ready`, and stop. The manager records it.
 - **Any FAIL:** file one discobox issue (`github` worker rules: the triage
   role can file), titled `main build <TAG> doesn't install: <what failed>`,
