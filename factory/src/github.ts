@@ -4,7 +4,13 @@
 // project (src/status.ts), the only mutations the manager's role
 // (roles/github-manager.json) allows.
 import type { Box } from './discobox.ts'
-import type { ProjectItem, ProjectItemsReader, ProjectWriter } from './status.ts'
+import type {
+  ItemStatus,
+  ItemStatusReader,
+  ProjectItem,
+  ProjectItemsReader,
+  ProjectWriter,
+} from './status.ts'
 import { statusEventsIn, statusesIn } from './status.ts'
 
 export type CheckState = 'SUCCESS' | 'FAILURE' | 'ERROR' | 'PENDING' | 'EXPECTED' | 'NONE'
@@ -765,7 +771,14 @@ export function retryable(e: unknown): boolean {
 }
 
 export class FetchGitHub
-  implements GitHub, IssueReader, SnapshotReader, LabelAdmin, ProjectWriter, ProjectItemsReader
+  implements
+    GitHub,
+    IssueReader,
+    SnapshotReader,
+    LabelAdmin,
+    ProjectWriter,
+    ProjectItemsReader,
+    ItemStatusReader
 {
   private readonly token: string
   /** What reads fetch from the Factory project (src/status.ts projectRead); unset, nothing. */
@@ -1044,6 +1057,27 @@ export class FetchGitHub
       after = items?.pageInfo?.hasNextPage ? (items.pageInfo.endCursor as string) : null
     } while (after)
     return out
+  }
+
+  async itemStatus(
+    repo: string,
+    number: number,
+    p: { owner: string; number: number },
+  ): Promise<ItemStatus> {
+    const [owner, name] = repo.split('/')
+    const f = `labels(first:100){nodes{name}}${projectFields({ ...p, events: false })}`
+    const d = await this.graphql(
+      `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){issueOrPullRequest(number:$n){... on Issue{${f}} ... on PullRequest{${f}}}}}`,
+      { owner, name, n: number },
+    )
+    const n = d.repository?.issueOrPullRequest
+    if (typeof n?.id !== 'string') throw new Error(`${repo}#${number}: no such issue or PR`)
+    const { projectItemId, projectStatus } = parseProject(n, p)
+    return {
+      nodeId: n.id as string,
+      labels: ((n.labels?.nodes ?? []) as J[]).map((l) => l.name as string),
+      ...(projectItemId ? { itemId: projectItemId, status: projectStatus ?? '' } : {}),
+    }
   }
 
   async contentId(repo: string, number: number): Promise<string> {

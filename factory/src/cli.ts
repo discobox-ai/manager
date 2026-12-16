@@ -6,6 +6,7 @@ import { accessEnv, token } from './access.ts'
 import { FetchGitHub } from './github.ts'
 import { projectRead, projectWriterFor } from './status.ts'
 import { projectSync, syncConfig } from './commands/project-sync.ts'
+import { itemStatus } from './commands/item-status.ts'
 import { heartbeat } from './commands/heartbeat.ts'
 import {
   LaunchHold,
@@ -86,6 +87,10 @@ const USAGE = `usage: factory <command> [--apply]
   assign <owner/repo#N> <login> [--apply]
       assign someone to an issue or PR, only when an owner or co-owner asks
       (docs/labels.md, Assigned only when asked).
+  item-status <owner/repo#N> [<Status>] [--apply]
+      an issue's or PR's Status in the Factory project; with a Status (an
+      option, or the status/* label it was), set it there, adding the item
+      first. No status label is written.
   project-sync [--apply]
       put every open issue and PR in the Factory project with the Status its
       labels say, and closed ones at Done (docs/labels.md, Status in the
@@ -500,6 +505,16 @@ async function main(argv: string[]): Promise<number> {
         printErr,
       })
     }
+    case 'item-status':
+      return itemStatus({
+        config,
+        gh: new FetchGitHub(await token()),
+        ref: positionals[1],
+        status: positionals.slice(2).join(' ') || undefined,
+        apply: values.apply,
+        print,
+        printErr,
+      })
     case 'project-sync':
       return projectSync({
         config,

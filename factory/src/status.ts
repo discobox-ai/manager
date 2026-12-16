@@ -302,6 +302,38 @@ export interface ProjectItemsReader {
   listProjectItems(owner: string, number: number): Promise<ProjectItem[]>
 }
 
+/** One issue's or PR's Status in a project, and its labels (`factory item-status`). */
+export type ItemStatus = {
+  nodeId: string
+  labels: string[]
+  /** Its item in the project; undefined: not in it. */
+  itemId?: string
+  /** Its Status there; '' for none. */
+  status?: string
+}
+
+export interface ItemStatusReader {
+  itemStatus(
+    repo: string,
+    number: number,
+    p: { owner: string; number: number },
+  ): Promise<ItemStatus>
+}
+
+/**
+ * The Status option a word names: an option itself ("In review", any case),
+ * or a status label (`status/in-review`); undefined for anything else.
+ */
+export function statusNamed(word: string): string | undefined {
+  const w = word.trim().toLowerCase()
+  const all = [NEW, ...Object.values(PROJECT_STATUS), DONE]
+  return (
+    all.find((o) => o.toLowerCase() === w) ??
+    PROJECT_STATUS[w] ??
+    all.find((o) => o.toLowerCase().replace(/\s+/g, '-') === w)
+  )
+}
+
 /**
  * Sets items' Status in the configured project. The project's field and
  * option ids are looked up once, by name, on the first write.

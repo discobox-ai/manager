@@ -8,6 +8,7 @@ import type { Config } from '../src/config.ts'
 import { ConfigError, parseConfig } from '../src/config.ts'
 import { heartbeat, plan } from '../src/commands/heartbeat.ts'
 import { doneActions, syncConfig } from '../src/commands/project-sync.ts'
+import { itemStatus } from '../src/commands/item-status.ts'
 import {
   FetchGitHub,
   parseProject,
@@ -22,7 +23,7 @@ import { RULES } from '../src/rules/index.ts'
 import { syncActions } from '../src/rules/project-sync.ts'
 import { sponsorOf, unsponsored } from '../src/sponsor.ts'
 import { MemoryWakeLog } from '../src/state.ts'
-import type { ProjectWriter } from '../src/status.ts'
+import type { ItemStatus, ItemStatusReader, ProjectWriter } from '../src/status.ts'
 import {
   ProjectStatus,
   projectRead,
@@ -30,6 +31,7 @@ import {
   routeStatus,
   statusEventsOf,
   statusMode,
+  statusNamed,
   statusesOf,
   statusView,
 } from '../src/status.ts'
@@ -601,4 +603,90 @@ test('a cutover read: the waiting issues are the ones the project shows Waiting 
     [[1, ['status/waiting-external']]],
   )
   assert.equal(r.issues.find((i) => i.number === 2)?.projectStatus, 'Ready')
+})
+
+// ------------------------------------------------------------- item-status
+
+test('statusNamed: an option in any case, its label, or its dashed form', () => {
+  assert.equal(statusNamed('In review'), 'In review')
+  assert.equal(statusNamed('in review'), 'In review')
+  assert.equal(statusNamed('status/in-review'), 'In review')
+  assert.equal(statusNamed('needs-decision'), 'Needs decision')
+  assert.equal(statusNamed('done'), 'Done')
+  assert.equal(statusNamed('New'), 'New')
+  assert.equal(statusNamed('status/new'), undefined)
+  assert.equal(statusNamed('bogus'), undefined)
+})
+
+class FakeItems extends FakeProject implements ItemStatusReader {
+  private readonly items: Record<string, ItemStatus>
+  constructor(items: Record<string, ItemStatus>) {
+    super()
+    this.items = items
+  }
+  itemStatus(repo: string, number: number) {
+    return Promise.resolve(this.items[`${repo}#${number}`]!)
+  }
+}
+
+const runItemStatus = async (
+  c: Config,
+  gh: FakeItems,
+  ref: string,
+  status: string | undefined,
+  apply: boolean,
+) => {
+  const out: string[] = []
+  const code = await itemStatus({
+    config: c,
+    gh,
+    ref,
+    status,
+    apply,
+    print: (l) => out.push(l),
+    printErr: (l) => out.push(`ERR ${l}`),
+  })
+  return { code, out }
+}
+
+test('item-status reads, dry-runs and sets one item; a missing one is added first', async () => {
+  const gh = new FakeItems({
+    'example-org/app#1': {
+      nodeId: 'C_1',
+      labels: ['status/triaged'],
+      itemId: 'I_1',
+      status: 'Triaged',
+    },
+    'example-org/app#2': { nodeId: 'C_2', labels: ['status/ready', 'type/bug'] },
+  })
+  let r = await runItemStatus(CUT, gh, 'example-org/app#1', undefined, false)
+  assert.deepEqual(r.out, ['example-org/app#1: "Triaged"'])
+  r = await runItemStatus(CUT, gh, 'example-org/app#2', undefined, false)
+  assert.deepEqual(r.out, ['example-org/app#2: not in the project (labels: status/ready)'])
+  r = await runItemStatus(CUT, gh, 'example-org/app#1', 'ready', false)
+  assert.deepEqual(r.out, ['example-org/app#1: Status "Triaged" -> "Ready"'])
+  assert.deepEqual(gh.calls, [])
+  r = await runItemStatus(CUT, gh, 'example-org/app#1', 'Ready', true)
+  assert.equal(r.code, 0)
+  assert.deepEqual(gh.calls.at(-1), ['set', 'PVT_1', 'I_1', 'F_status', 'o-ready'])
+  r = await runItemStatus(CUT, gh, 'example-org/app#2', 'status/in-review', true)
+  assert.deepEqual(gh.calls.slice(-2), [
+    ['add', 'PVT_1', 'C_2'],
+    ['set', 'PVT_1', 'I_C_2', 'F_status', 'o-rev'],
+  ])
+})
+
+test('item-status: already there, a bad Status, a bad ref, and the project off', async () => {
+  const gh = new FakeItems({
+    'example-org/app#1': { nodeId: 'C_1', labels: [], itemId: 'I_1', status: 'Ready' },
+  })
+  assert.deepEqual((await runItemStatus(CUT, gh, 'example-org/app#1', 'Ready', true)).out, [
+    'example-org/app#1: already "Ready"',
+  ])
+  assert.equal((await runItemStatus(CUT, gh, 'example-org/app#1', 'Soon', true)).code, 2)
+  assert.equal((await runItemStatus(CUT, gh, 'app#1', 'Ready', true)).code, 2)
+  const off = await runItemStatus(OFF, gh, 'example-org/app#1', 'In review', true)
+  assert.equal(off.code, 1)
+  assert.match(off.out.at(-1)!, /not applied/)
+  assert.deepEqual(gh.calls, [])
 })
