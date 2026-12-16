@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Person } from '../src/slack.ts'
-import { addReaction, postMessage, readFrame, splitForSlack } from '../src/slack.ts'
+import { addReaction, linkify, postMessage, readFrame, splitForSlack } from '../src/slack.ts'
 
 const OWNER = 'U0OWNER'
 const PEOPLE: Person[] = [
@@ -196,4 +196,21 @@ test("every message in the owner's channel is kept, mention or not; another chan
     readFrame(msg('CHOME', 'U0STRANGER'), PEOPLE, new Set(), now, 'CHOME').message,
     undefined,
   )
+})
+
+test('linkify: issue and PR references become links (co-owner, 2026-12-16)', () => {
+  const repos = ['discobox-ai/discobox', 'discobox-ai/vm']
+  const l = (t: string) => linkify(t, repos, 'discobox-ai/discobox')
+  assert.equal(l('see #2538'), 'see <https://github.com/discobox-ai/discobox/issues/2538|#2538>')
+  assert.equal(l('vm#357 merged'), '<https://github.com/discobox-ai/vm/issues/357|vm#357> merged')
+  assert.equal(
+    l('(discobox-ai/tour#3)'),
+    '(<https://github.com/discobox-ai/tour/issues/3|discobox-ai/tour#3>)',
+  )
+  // Unknown short names, code, existing links and mid-word hashes stay as they are.
+  assert.equal(l('foo#12'), 'foo#12')
+  assert.equal(l('`#12` and ```\n#13\n```'), '`#12` and ```\n#13\n```')
+  assert.equal(l('<https://x/1|#14>'), '<https://x/1|#14>')
+  assert.equal(l('a#15b'), 'a#15b')
+  assert.equal(l('*#16*'), '*<https://github.com/discobox-ai/discobox/issues/16|#16>*')
 })

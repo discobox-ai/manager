@@ -34,7 +34,14 @@ import { checkoutBlocks, readSkills } from './skills.ts'
 import { repoRoot } from './config.ts'
 import { runOk } from './exec.ts'
 import { join } from 'node:path'
-import { addReaction, listen, postMessage, readSlackConfig, rememberThread } from './slack.ts'
+import {
+  addReaction,
+  linkify,
+  listen,
+  postMessage,
+  readSlackConfig,
+  rememberThread,
+} from './slack.ts'
 import {
   parseDelegable,
   providerOf,
@@ -226,7 +233,13 @@ async function main(argv: string[]): Promise<number> {
       return 2
     }
     const channel = where ?? readSlackConfig().channel
-    const ts = await postMessage(token, channel, text, thread)
+    const repos = loadConfig().repos.map((r) => r.name)
+    const ts = await postMessage(
+      token,
+      channel,
+      linkify(text, repos, 'discobox-ai/discobox'),
+      thread,
+    )
     // A thread it posts in is one it's in: replies there reach it unmentioned.
     rememberThread(thread ?? ts)
     print(ts)
@@ -338,7 +351,12 @@ async function main(argv: string[]): Promise<number> {
             printErr('check: no SLACK_BOT_TOKEN: the daily sponsor count waits for a run with one')
             return false
           }
-          await postMessage(t, readSlackConfig().channel, text)
+          const repos = loadConfig().repos.map((r) => r.name)
+          await postMessage(
+            t,
+            readSlackConfig().channel,
+            linkify(text, repos, 'discobox-ai/discobox'),
+          )
           return true
         },
         skills: {

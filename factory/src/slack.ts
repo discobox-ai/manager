@@ -108,6 +108,42 @@ export function splitForSlack(text: string, max = 3500): string[] {
   return parts
 }
 
+/**
+ * Issue and PR references made into links (co-owner, 2026-12-16: "Make this
+ * adjustment", on a request to have them "be links in slack responses"):
+ * `owner/repo#N`, `repo#N` for a watched repository, and a bare `#N`, which is
+ * `defaultRepo`'s. Code (fenced or inline) and existing `<...>` links are left
+ * alone. GitHub's /issues/N redirects to /pull/N for a PR.
+ */
+export function linkify(text: string, repos: readonly string[], defaultRepo: string): string {
+  const short = new Map(repos.map((r) => [r.split('/')[1]!, r]))
+  const ref = /(^|[\s(\[,;:*_])((?:([\w.-]+)\/)?([\w.-]+))?#(\d+)\b/g
+  const link = (seg: string): string =>
+    seg.replace(
+      ref,
+      (
+        m,
+        pre: string,
+        name: string | undefined,
+        owner: string | undefined,
+        r: string | undefined,
+        n: string,
+      ) => {
+        let full: string | undefined
+        if (!name) full = defaultRepo
+        else if (owner) full = `${owner}/${r}`
+        else full = short.get(r!)
+        if (!full) return m
+        return `${pre}<https://github.com/${full}/issues/${n}|${name ?? ''}#${n}>`
+      },
+    )
+  // Split out fenced blocks, inline code and existing links; link the rest.
+  return text
+    .split(/(```[\s\S]*?```|`[^`\n]*`|<[^>\n]*>)/)
+    .map((seg, i) => (i % 2 === 1 ? seg : link(seg)))
+    .join('')
+}
+
 /** Posts to the channel (in a thread with `thread`); returns the first message's ts. */
 export async function postMessage(
   token: string,
