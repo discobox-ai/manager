@@ -276,7 +276,7 @@ github:
     # dual write don't restart every "since" (an owner's answer, a verdict,
     # waiting-external's 30 days). Set it to the time this is pushed, after
     # the realign (docs/labels.md, The cutover, in order).
-    cutoverAt: "2026-12-16T20:06:00Z"
+    cutoverAt: "2026-12-16T20:12:18Z"
 
 # GitHub access: the manager asks for its own and its workers' in one request,
 # roles/manager-request.json (roles/README.md).
