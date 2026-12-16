@@ -13,11 +13,12 @@
 //   room (disk.minFreeGiB, disk.maxLoad; none when the host wasn't read).
 //   The rest wait for the next heartbeat, counted in one flag.
 // - A box in error can't be woken: flagged.
+import { hasStatus } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { OWNER_JOBS, WORKER_JOBS, capacity, isLive, issueOf, mayWake, statusOf } from '../world.ts'
+import { OWNER_JOBS, WORKER_JOBS, capacity, isLive, issueOf, mayWake } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'liveness'
@@ -56,7 +57,7 @@ function run(w: World): Action[] {
     if (!repo || !n) continue
     const issue = issueOf(w, repo.name, n)
     // A closed issue's box is the finished rule's; another status says the work isn't on.
-    if (!issue || !statusOf(issue.labels).includes('status/in-progress')) continue
+    if (!issue || !hasStatus(w.config, issue, 'status/in-progress')) continue
     // A box whose PR is open has handed its work over: the PR rules wake it.
     if (t.pr !== undefined && repo.prs.some((p) => String(p.number) === t.pr)) continue
     const asleep = b.state === 'stopped' || b.state === 'suspended'

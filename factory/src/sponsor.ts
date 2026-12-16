@@ -10,22 +10,35 @@
 // that is already being actively worked on can continue"): callers skip
 // this check for an issue with a live box.
 import { loginIn } from './config.ts'
-import type { LabelEvent } from './github.ts'
+import type { LabelEvent, StatusEvent } from './github.ts'
+import { statusEventsIn } from './status.ts'
 
 export const TEST_ONLY = 'test-only'
 /** A flaky test's fix needs no sponsor either (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through"). */
 export const FLAKE = 'type/flake'
 
-type Sponsorable = { labels: string[]; assignees?: string[]; labelEvents?: LabelEvent[] }
+type Sponsorable = {
+  labels: string[]
+  assignees?: string[]
+  labelEvents?: LabelEvent[]
+  /** Its Status changes in the Factory project, read once status comes from it. */
+  statusEvents?: StatusEvent[]
+  projectItemId?: string
+}
 
 /**
  * The assignee who put status/ready on, or undefined: the newest person (not
  * the bot) to put it on, among the label events read. The bot putting it
  * back on (a box retired mid-job) keeps the person's sponsorship; the bot
- * alone never sponsors.
+ * alone never sponsors. With status from the Factory project (`source`
+ * project), it's whoever last moved it to Ready there.
  */
-export function sponsorOf(i: Sponsorable, bot: string | readonly string[]): string | undefined {
-  const last = (i.labelEvents ?? [])
+export function sponsorOf(
+  i: Sponsorable,
+  bot: string | readonly string[],
+  source: 'labels' | 'project' = 'labels',
+): string | undefined {
+  const last = statusEventsIn(source, i)
     .filter((e) => e.label === 'status/ready' && !!e.by && !loginIn(bot, e.by))
     .at(-1)
   if (!last?.by) return undefined
@@ -33,9 +46,13 @@ export function sponsorOf(i: Sponsorable, bot: string | readonly string[]): stri
 }
 
 /** Why a status/ready issue may not be picked up, or undefined when it may. */
-export function unsponsored(i: Sponsorable, bot: string | readonly string[]): string | undefined {
+export function unsponsored(
+  i: Sponsorable,
+  bot: string | readonly string[],
+  source: 'labels' | 'project' = 'labels',
+): string | undefined {
   if (i.labels.includes(TEST_ONLY) || i.labels.includes(FLAKE)) return undefined
-  if (sponsorOf(i, bot)) return undefined
+  if (sponsorOf(i, bot, source)) return undefined
   return (i.assignees ?? []).length === 0
     ? 'no one is assigned: an assignee puts status/ready on it to start work'
     : 'status/ready was not put on by one of its assignees'

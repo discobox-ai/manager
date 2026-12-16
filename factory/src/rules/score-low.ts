@@ -9,6 +9,7 @@
 // worker, or one down on a closed Default pool, is a flag to launch one.
 //
 // gates.md row: "A PR's Merge score is below 90".
+import { statusesOf } from '../status.ts'
 import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
@@ -56,7 +57,12 @@ function run(w: World): Action[] {
       // the score until the owner answers (2026-12-14: #2474 flagged every
       // heartbeat while its box waited on three decisions).
       const waiting = ['status/paused', 'status/needs-decision', 'status/needs-input']
-      if (pr.isDraft || !isBot(w, pr.author) || pr.labels.some((l) => waiting.includes(l))) continue
+      if (
+        pr.isDraft ||
+        !isBot(w, pr.author) ||
+        statusesOf(w.config, pr).some((l) => waiting.includes(l))
+      )
+        continue
       const score = scoreAtHead(pr, bot)
       if (score === undefined || score >= THRESHOLD || answered(pr, bot) || atImpasse(pr, bot))
         continue

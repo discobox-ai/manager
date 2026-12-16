@@ -15,6 +15,7 @@
 //
 // Not a `status/paused` PR. One wake of a rebase worker per PR per base:
 // factory-wakes.json records `conflict:<repo>#<pr>@<head>:<base head>`.
+import { hasStatus } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
@@ -41,7 +42,7 @@ function run(w: World): Action[] {
         !isBot(w, pr.author)
       )
         continue
-      if (pr.labels.includes('status/paused')) continue
+      if (hasStatus(w.config, pr, 'status/paused')) continue
       // An ADR PR is rebased once it's approved: by its sponsor, an assignee
       // of its issue, or an owner (owner, 2026-12-11).
       if (

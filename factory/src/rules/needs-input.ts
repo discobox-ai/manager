@@ -14,19 +14,12 @@
 //   is the bot's asks the owner on the issue itself: no flag.
 // - A running box whose agent shows a dialog (`blocked`) and has no tag: the
 //   loop reads its screen (a question, or a mechanical prompt it answers).
+import { hasStatus, statusesOf } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import {
-  OWNER_JOBS,
-  boxesForIssue,
-  isBot,
-  isLive,
-  isLongLived,
-  issueOf,
-  statusOf,
-} from '../world.ts'
+import { OWNER_JOBS, boxesForIssue, isBot, isLive, isLongLived, issueOf } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'needs-input'
@@ -50,8 +43,8 @@ function run(w: World): Action[] {
       // f69b833): the tag and that label agree.
       if (
         !issue ||
-        issue.labels.includes(LABEL) ||
-        issue.labels.includes('status/needs-decision') ||
+        hasStatus(w.config, issue, LABEL) ||
+        hasStatus(w.config, issue, 'status/needs-decision') ||
         labelled.has(`${repo}#${n}`)
       )
         continue
@@ -64,7 +57,7 @@ function run(w: World): Action[] {
         )
         continue
       }
-      const status = statusOf(issue.labels)
+      const status = statusesOf(w.config, issue)
       // Only a worker's own states give way to needs-input; a decision,
       // block or pause the manager set stays, and the loop looks.
       if (
@@ -106,7 +99,7 @@ function run(w: World): Action[] {
   }
   for (const repo of w.repos.values()) {
     for (const i of repo.issues) {
-      if (!i.labels.includes(LABEL)) continue
+      if (!hasStatus(w.config, i, LABEL)) continue
       const live = boxesForIssue(w, repo.name, i.number).filter(isLive)
       if (live.some((b) => 'needs-input' in b.tags)) continue
       // No box, and the bot spoke last: the question is asked on the issue

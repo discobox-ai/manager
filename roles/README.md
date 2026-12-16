@@ -19,7 +19,7 @@ are the source.
 | (none) | `cut-release` boxes | Bound nothing: the box asks the owner for a credential that can create one tag (`POST git/tags`, `git/refs`), since the bot has Triage |
 | (none) | `merge-track` boxes | Bound nothing: the box asks the owner for a credential that reaches one feature track branch's ref (`PATCH git/refs/heads/<branch>`, fast-forward only) and reads, for 30 days |
 | (none) | `merge-gate`, `merge-queue` and `norm` boxes | Bound nothing: each asks the owner for the credential its skill names; the manager never approves it |
-| `github-manager` | The manager itself, once per watched repository | Read; file, comment on, label, assign and close issues (assignees: owner, 2026-11-24); git fetch, never push (`git-upload-pack` only), for the dashboard's read-only checkouts (owner, 2026-12-03). No PRs. Its re-run-failed-jobs route is refused: GitHub wants admin rights, and the bot has Triage |
+| `github-manager` | The manager itself, once per watched repository | Read; file, comment on, label, assign and close issues (assignees: owner, 2026-11-24); git fetch, never push (`git-upload-pack` only), for the dashboard's read-only checkouts (owner, 2026-12-03); two GraphQL mutations, `addProjectV2ItemById` and `updateProjectV2ItemFieldValue`, to set an item's Status in the Factory project (owner, 2026-12-16; Project Status, below). No PRs. Its re-run-failed-jobs route is refused: GitHub wants admin rights, and the bot has Triage |
 | `github-push` | The manager itself, for discobox-ai/manager only | Git fetch and push |
 
 No role allows a merge (there is no merge route), a workflow dispatch, or any
@@ -33,6 +33,26 @@ delegation is checked route by route, so delegating `github-deliver` alone
 for a repository covers a triage worker there too. To stay within the
 32-policy limit (below), `manager-request.json` delegates only
 `github-deliver` for tour, x, vz, repostd, github-admin, disco, site and hooks.
+
+## Project Status
+
+Status moves from the `status/*` labels to the Status field of the org-wide
+Factory project (owner, 2026-12-16; docs/labels.md, Status in the Factory
+project). The factory sets it with two GraphQL mutations,
+`addProjectV2ItemById` and `updateProjectV2ItemFieldValue`, in a route of
+`github-manager.json`: a field route in each of its 13 policies, so
+`manager-request.json` stays at 32.
+
+A GraphQL route narrows the mutation's name, never its target. Both take
+node IDs (a project, an item, a field), not a repository, so these routes
+reach **any project the bot can write**, in any organization. That's why
+the bot is a writer on the Factory project only, and must stay so: making
+it a writer on another project gives the factory that project too.
+
+No worker sets a status label itself: the manager applies them all, and the
+one role with label writes, `github-labels` (`migrate-labels`), isn't
+delegated (every repository is migrated). So no worker role gets the
+mutations.
 
 ## Binding a worker at launch
 

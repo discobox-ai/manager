@@ -13,7 +13,9 @@ import type { WakeLog } from '../state.ts'
 import type { World } from '../world.ts'
 import { selfId } from '../discobox.ts'
 import type { Host } from '../world.ts'
-import { capacity, readWorld } from '../world.ts'
+import { capacity, itemOf, readWorld } from '../world.ts'
+import type { ProjectStatus, StatusItem } from '../status.ts'
+import { projectStatusFor, routeStatus, statusSource, statusesOf } from '../status.ts'
 import type { AliveLog } from './alive.ts'
 
 export type Outcome = {
@@ -49,7 +51,11 @@ export function runningCounts(
   return { runningWorkers: c.workers, runningTriage: c.triage }
 }
 
-/** The world with the label changes these actions make, for the late rules. */
+/**
+ * The world with the label changes these actions make, for the late rules;
+ * with status from the project, its status label changes as the Status they
+ * set (src/status.ts).
+ */
 export function withLabels(w: World, actions: Action[]): World {
   const changed = new Map<string, { add: string[]; remove: string[] }>()
   for (const a of actions) {
@@ -61,11 +67,18 @@ export function withLabels(w: World, actions: Action[]): World {
     changed.set(k, c)
   }
   if (changed.size === 0) return w
-  const relabel = <T extends { repo: string; number: number; labels: string[] }>(x: T): T => {
+  const project = statusSource(w.config) === 'project'
+  const relabel = <T extends { repo: string; number: number } & StatusItem>(x: T): T => {
     const c = changed.get(`${x.repo}#${x.number}`)
     if (!c) return x
     const labels = [...x.labels.filter((l) => !c.remove.includes(l)), ...c.add]
-    return { ...x, labels: [...new Set(labels)] }
+    if (!project || x.projectItemId === undefined) return { ...x, labels: [...new Set(labels)] }
+    const before = statusesOf(w.config, x)
+    const after = [
+      ...before.filter((l) => !c.remove.includes(l)),
+      ...c.add.filter((l) => l.startsWith('status/')),
+    ]
+    return { ...x, labels: [...new Set(labels)], projectStatus: projectStatusFor(after) }
   }
   const repos = new Map(
     [...w.repos].map(([n, r]) => [
@@ -84,7 +97,9 @@ export function plan(
 ): { actions: Action[]; refused: Refusal[] } {
   const early = rules.filter((r) => !r.late).flatMap((r) => r.run(w))
   const late = rules.filter((r) => r.late).flatMap((r) => r.run(withLabels(w, early)))
-  const all = dedupe([...early, ...late])
+  // Status label changes go to the Factory project too, or instead (src/status.ts).
+  const routed = routeStatus([...early, ...late], w.config, (repo, n) => itemOf(w, repo, n))
+  const all = dedupe(routed)
   const { kept, refused } = enforceGates(all, { config: w.config, ...runningCounts(w, self) })
   return { actions: kept, refused }
 }
@@ -113,6 +128,8 @@ export async function heartbeat(opts: {
   enqueueLaunch?: (argv: string[], key: string) => void
   /** Posts to the owner's Slack channel; false when it couldn't. Unset: nothing posts. */
   notify?: (text: string) => Promise<boolean>
+  /** Sets project Status, while manager.yaml github.project writes it (src/status.ts). */
+  projects?: ProjectStatus
 }): Promise<Outcome> {
   const print = opts.print ?? ((l: string) => console.log(l))
   const rules = selectRules(opts.only)
@@ -148,6 +165,7 @@ export async function heartbeat(opts: {
         skillsDir,
         enqueueLaunch: opts.enqueueLaunch,
         notify: opts.notify,
+        projects: opts.projects,
         ...opts.timing,
       })
     : []

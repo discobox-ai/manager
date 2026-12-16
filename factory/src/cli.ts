@@ -4,6 +4,8 @@ import { loadConfig } from './config.ts'
 import { CliDiscobox, selfId } from './discobox.ts'
 import { accessEnv, token } from './access.ts'
 import { FetchGitHub } from './github.ts'
+import { projectRead, projectWriterFor } from './status.ts'
+import { projectSync, syncConfig } from './commands/project-sync.ts'
 import { heartbeat } from './commands/heartbeat.ts'
 import {
   LaunchHold,
@@ -84,6 +86,10 @@ const USAGE = `usage: factory <command> [--apply]
   assign <owner/repo#N> <login> [--apply]
       assign someone to an issue or PR, only when an owner or co-owner asks
       (docs/labels.md, Assigned only when asked).
+  project-sync [--apply]
+      put every open issue and PR in the Factory project with the Status its
+      labels say, and closed ones at Done (docs/labels.md, Status in the
+      Factory project); --apply needs github.project.statusWrite.
   labels [--apply] (--all | <repo>...)
       create or update the label set (docs/labels.md) as the owner.
   queue add|list|done|drop ...
@@ -112,10 +118,13 @@ async function launchCommand(argv: string[]): Promise<number> {
     }
     throw e
   }
+  const config = loadConfig()
+  const gh = new FetchGitHub(await token(), projectRead(config))
   const deps: LaunchDeps = {
-    config: loadConfig(),
+    config,
     dbx: new CliDiscobox(),
-    gh: new FetchGitHub(await token()),
+    gh,
+    projects: projectWriterFor(config, gh),
     sys: realSystem(selfId()),
     print: (l) => console.log(l),
     printErr: (l) => console.error(l),
@@ -330,9 +339,11 @@ async function main(argv: string[]): Promise<number> {
         ?.split(',')
         .map((s) => s.trim())
         .filter(Boolean)
+      const gh = new FetchGitHub(await token(), projectRead(config))
       const out = await heartbeat({
         config,
-        gh: new FetchGitHub(await token()),
+        gh,
+        projects: projectWriterFor(config, gh),
         dbx,
         wakes,
         only,
@@ -427,8 +438,9 @@ async function main(argv: string[]): Promise<number> {
         printErr('usage: factory triage apply <repo> <n> [--apply]')
         return 2
       }
+      const gh = new FetchGitHub(await token(), projectRead(config))
       return triageApply(
-        { config, gh: new FetchGitHub(await token()), dbx, wakes, print, printErr },
+        { config, gh, dbx, wakes, print, printErr, projects: projectWriterFor(config, gh) },
         repo,
         Number(n),
         values.apply,
@@ -488,6 +500,16 @@ async function main(argv: string[]): Promise<number> {
         printErr,
       })
     }
+    case 'project-sync':
+      return projectSync({
+        config,
+        gh: new FetchGitHub(await token(), projectRead(syncConfig(config))),
+        dbx,
+        wakes,
+        apply: values.apply,
+        print,
+        printErr,
+      })
     case 'refresh-skills':
       return refreshSkills({
         dbx,

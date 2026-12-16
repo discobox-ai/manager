@@ -12,6 +12,7 @@
 // computing, is left alone: only a draft, a failed check, a conflict or a
 // head without a Process check takes the label off. Only open PRs are read,
 // so a merged PR is never touched (github skill, Closing).
+import { statusesOf } from '../status.ts'
 import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
@@ -158,13 +159,18 @@ export function atImpasse(pr: OpenPr, bot: string | readonly string[]): boolean 
  * 90 or we get to an impass"). Below that, the worker addresses the review
  * (score-low) and a new review follows (pr-review).
  */
-export function wantInReview(pr: OpenPr, bot: string | readonly string[]): Want {
+export function wantInReview(
+  pr: OpenPr,
+  bot: string | readonly string[],
+  /** Its status (src/status.ts statusesOf); its labels by default. */
+  status: string[] = pr.labels,
+): Want {
   const ready = readyForReview(pr, bot)
   if (ready.want !== true) return ready
   // A question to the owner is still open on it (the pr-status rule mirrors
   // its issue's): the owner answers that first, and the PR may change
   // (2026-12-14: ADR #2448 put in review at 92 with its journal question open).
-  if (pr.labels.some((l) => l === 'status/needs-decision' || l === 'status/needs-input'))
+  if (status.some((l) => l === 'status/needs-decision' || l === 'status/needs-input'))
     return { want: false, why: 'a question to the owner is still open on it', gate: ready.gate }
   const score = scoreAtHead(pr, bot)
   if (score !== undefined && score >= REVIEW_BAR)
@@ -172,7 +178,7 @@ export function wantInReview(pr: OpenPr, bot: string | readonly string[]): Want 
   // A PR held on purpose (blocked or paused) isn't stuck: its flat scores
   // are the hold, not an impasse (2026-12-12: ADR #2451 held until #2447
   // reached 90 was put in review as one).
-  const held = pr.labels.some((l) => l === 'status/blocked' || l === 'status/paused')
+  const held = status.some((l) => l === 'status/blocked' || l === 'status/paused')
   if (!held && atImpasse(pr, bot))
     return {
       want: true,
@@ -215,8 +221,9 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
-      const { want, why, gate } = wantInReview(pr, botLogins(w.config))
-      const has = pr.labels.includes(LABEL)
+      const status = statusesOf(w.config, pr)
+      const { want, why, gate } = wantInReview(pr, botLogins(w.config), status)
+      const has = status.includes(LABEL)
       if (want === true && !has) {
         out.push({
           kind: 'label',

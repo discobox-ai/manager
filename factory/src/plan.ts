@@ -13,6 +13,8 @@ import { sleep } from './exec.ts'
 import type { Gate } from './gates.ts'
 import type { GitHub, OpenPr } from './github.ts'
 import { copySkills } from './skills.ts'
+import type { ProjectStatus, StatusFind } from './status.ts'
+import { routeStatus } from './status.ts'
 import type { WakeLog } from './state.ts'
 import { LONG_LIVED_JOBS, NORM_JOB, OWNER_JOBS } from './world.ts'
 
@@ -43,6 +45,22 @@ type Base = { rule: string; why: string; gate: Gate }
 export type Action = Base &
   (
     | { kind: 'label'; target: LabelTarget; add: string[]; remove: string[] }
+    /**
+     * Set an issue's or PR's Status in the Factory project, adding it to the
+     * project first when it isn't in it (src/status.ts). Rules say a status
+     * change as a `label` action; routeStatus makes this from it, per
+     * manager.yaml github.project. Only the project-sync rule builds one.
+     */
+    | {
+        kind: 'setStatus'
+        target: LabelTarget
+        /** The project Status option, by name ("In progress"). */
+        status: string
+        /** The item, when it's in the project already. */
+        itemId?: string
+        /** The issue's or PR's node id, when read. */
+        contentId?: string
+      }
     | { kind: 'comment'; repo: string; number: number; body: string }
     | {
         kind: 'closeIssue'
@@ -139,6 +157,9 @@ export function describe(a: Action): string {
       what = `label ${a.target.type === 'pr' ? 'PR ' : ''}${ref(a.target.repo, a.target.number)} ${ch}`
       break
     }
+    case 'setStatus':
+      what = `status ${a.target.type === 'pr' ? 'PR ' : ''}${ref(a.target.repo, a.target.number)} ${JSON.stringify(a.status)}${a.itemId ? '' : ', adding it to the project'}`
+      break
     case 'comment':
       what = `comment on ${ref(a.repo, a.number)}: ${JSON.stringify(a.body)}`
       break
@@ -262,7 +283,7 @@ export function enforceGates(
       continue
     }
     if (
-      (a.kind === 'label' || a.kind === 'setMilestone') &&
+      (a.kind === 'label' || a.kind === 'setMilestone' || a.kind === 'setStatus') &&
       a.target.type === 'pr' &&
       a.target.state !== 'OPEN'
     ) {
@@ -345,6 +366,8 @@ export type Deps = {
    * token), so the `once` key isn't spent. Unset: nothing is posted.
    */
   notify?: (text: string) => Promise<boolean>
+  /** Sets project Status (src/status.ts); unset, a setStatus fails. */
+  projects?: ProjectStatus
 }
 
 export type Failure = { action: Action; error: string }
@@ -354,6 +377,10 @@ export async function execute(a: Action, deps: Deps): Promise<void> {
     case 'label':
       if (a.add.length > 0) await deps.gh.addLabels(a.target.repo, a.target.number, a.add)
       for (const l of a.remove) await deps.gh.removeLabel(a.target.repo, a.target.number, l)
+      return
+    case 'setStatus':
+      if (!deps.projects) throw new Error('no project writer: github.project is off, or not read')
+      await deps.projects.set(a.target, a.status, { itemId: a.itemId, contentId: a.contentId })
       return
     case 'comment':
       return deps.gh.comment(a.repo, a.number, a.body)
@@ -458,9 +485,12 @@ export async function carryOut(
     deps: Deps
     print: (line: string) => void
     printErr: (line: string) => void
+    /** The items' current status, for routing status changes to the project. */
+    find?: StatusFind
   },
 ): Promise<{ kept: Action[]; refused: Refusal[]; failures: Failure[] }> {
-  const { kept, refused } = enforceGates(dedupe(actions), opts.guard)
+  const routed = routeStatus(actions, opts.guard.config, opts.find)
+  const { kept, refused } = enforceGates(dedupe(routed), opts.guard)
   for (const a of kept) opts.print(describe(a))
   for (const r of refused) opts.print(`refused ${describe(r.action)}: ${r.reason}`)
   if (!opts.apply) {

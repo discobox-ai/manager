@@ -23,6 +23,7 @@
 // couldn't be woken).
 //
 // gates.md row: "A PR is ready for review".
+import { statusesOf } from '../status.ts'
 import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
@@ -45,8 +46,13 @@ export const JOB = 'pr-review'
  * (due since the head's commit) or the worker's Response to merge score came
  * after the latest one (due since that Response), short of an impasse.
  */
-export function reviewDueSince(pr: OpenPr, bot: string | readonly string[]): number | undefined {
-  if (pr.labels.includes(LABEL)) return undefined
+export function reviewDueSince(
+  pr: OpenPr,
+  bot: string | readonly string[],
+  /** Its status (src/status.ts statusesOf); its status labels by default. */
+  status: string[] = pr.labels,
+): number | undefined {
+  if (status.includes(LABEL)) return undefined
   // An outside contributor's PR is community-review's: a Merge score beside
   // its recommendation gives the author two verdicts and no worker of ours
   // to answer it (2026-12-16: #2537 got 89 after "merge it").
@@ -119,7 +125,7 @@ function run(w: World): Action[] {
             why: `a newer review of ${ref(repo.name, pr.number)} is done (discobox:///${newest.id})`,
             gate: GATES.prInReviewReview,
           })
-      const t = reviewDueSince(pr, bot)
+      const t = reviewDueSince(pr, bot, statusesOf(w.config, pr))
       if (t === undefined) continue
       if (newest && isUp(newest) && newest.agent === 'working') continue
       if (mine.some((b) => Date.parse(b.createdAt) >= t)) continue

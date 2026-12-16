@@ -24,6 +24,7 @@
 import { GATES } from '../gates.ts'
 import type { OpenIssue, VerdictComment } from '../github.ts'
 import { statusSince } from '../github.ts'
+import { statusEventsOf, statusView } from '../status.ts'
 import { STATUS_LABELS, TYPE_LABELS } from '../labels.ts'
 import type { Action, BoxRef } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
@@ -179,9 +180,10 @@ function run(w: World): Action[] {
         ...verdictActions({
           config: w.config,
           repo: repo.name,
-          issue: i,
+          // Its status as the source has it (labels, or the project).
+          issue: { ...i, labels: statusView(w.config, i) },
           verdict: i.verdict,
-          statusAt: statusSince(i),
+          statusAt: statusSince(i, statusEventsOf(w.config, i)),
           repoLabels: repo.labels,
           boxes: w.boxes,
         }),

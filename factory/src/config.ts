@@ -57,7 +57,23 @@ export type Config = {
    * are accounts that were the bot: what they wrote still counts as the bot's
    * while their open PRs finish (owner, 2026-12-16).
    */
-  github: { forkOwner: string; formerBots: string[] }
+  github: { forkOwner: string; formerBots: string[]; project?: ProjectConfig }
+}
+
+/**
+ * Where an issue's or PR's status lives (owner, 2026-12-16: the org-wide
+ * Factory project's Status field, one-to-one with the status/* labels;
+ * docs/labels.md, Status in the Factory project). `statusWrite` also sets
+ * the project's Status wherever a status label is set (labels stay the
+ * truth); `statusSource: project` reads status from the project and writes
+ * it only there.
+ */
+export type ProjectConfig = {
+  /** The organization that owns the project. */
+  owner: string
+  number: number
+  statusWrite: boolean
+  statusSource: 'labels' | 'project'
 }
 
 /** The repository root: two levels above factory/src. */
@@ -107,6 +123,19 @@ function strList(o: Obj, key: string, path: string): string[] {
       throw new ConfigError(`manager.yaml: ${path}.${key}[${i}] must be a string`)
     return x
   })
+}
+
+function projectConfig(v: unknown): ProjectConfig {
+  const p = obj(v, 'github.project')
+  const source = p.statusSource === undefined ? 'labels' : str(p, 'statusSource', 'github.project')
+  if (source !== 'labels' && source !== 'project')
+    throw new ConfigError('manager.yaml: github.project.statusSource must be labels or project')
+  return {
+    owner: str(p, 'owner', 'github.project'),
+    number: num(p, 'number', 'github.project'),
+    statusWrite: p.statusWrite === undefined ? false : bool(p, 'statusWrite', 'github.project'),
+    statusSource: source,
+  }
 }
 
 export function parseConfig(text: string): Config {
@@ -192,6 +221,7 @@ export function parseConfig(text: string): Config {
     github: {
       forkOwner: str(gh, 'forkOwner', 'github'),
       formerBots: gh.formerBots === undefined ? [] : strList(gh, 'formerBots', 'github'),
+      ...(gh.project === undefined ? {} : { project: projectConfig(gh.project) }),
     },
   }
 }

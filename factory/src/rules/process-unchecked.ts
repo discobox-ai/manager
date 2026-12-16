@@ -6,6 +6,7 @@
 // no pr-check box). Flags it for the loop: rescan, or launch the box.
 //
 // gates.md row: "A ready PR has had no Process check for its head for 2 hours".
+import { hasStatus } from '../status.ts'
 import { botLogins, loginIn } from '../config.ts'
 import { GATES } from '../gates.ts'
 import type { OpenPr } from '../github.ts'
@@ -35,7 +36,7 @@ function run(w: World): Action[] {
       (b) => b.tags.job === 'pr-check' && b.tags.repo === repo.name && b.state !== '',
     )
     for (const pr of repo.prs) {
-      if (pr.isDraft || !isBot(w, pr.author) || pr.labels.includes('status/paused')) continue
+      if (pr.isDraft || !isBot(w, pr.author) || hasStatus(w.config, pr, 'status/paused')) continue
       if (pr.ci !== 'SUCCESS' || pr.mergeable !== 'MERGEABLE' || isAdrPr(pr)) continue
       if (checkedAtHead(pr, bot)) continue
       const since = Date.parse(pr.headCommittedAt || pr.updatedAt)

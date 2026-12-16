@@ -33,6 +33,7 @@ export const GATES = {
   assign: 'docs/labels.md, Assigned only when asked',
   ownerAnswer: 'docs/labels.md, The owner answers by commenting',
   ciApproval: 'github, Community PRs, No CI approval',
+  projectStatus: 'docs/labels.md, Status in the Factory project',
 } as const
 
 export type Gate = (typeof GATES)[keyof typeof GATES]

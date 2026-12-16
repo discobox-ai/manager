@@ -13,6 +13,7 @@
 // gates.md row: "An event for a sleeping worker's PR or ADR (review,
 // comment, failing check, a rebase it's due)". While workers.paused, only a
 // pausedExcept issue's box is woken (the gates guard refuses the rest).
+import { hasStatus } from '../status.ts'
 import { GATES } from '../gates.ts'
 import { blockersOf } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -34,7 +35,7 @@ function run(w: World): Action[] {
       if (!pr.isDraft || !['SUCCESS', 'FAILURE', 'ERROR'].includes(pr.ci)) continue
       // Waiting on an outside party (a community PR's contributor): their
       // push or reply wakes the box, never a CI-done nudge (2026-12-04).
-      if (pr.labels.includes('status/waiting-external')) continue
+      if (hasStatus(w.config, pr, 'status/waiting-external')) continue
       // Only the bot's own drafts: a contributor's draft can't be marked
       // ready by its community reviewer, who was nudged every heartbeat
       // (2026-12-08, PR #2163).

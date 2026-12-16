@@ -13,6 +13,7 @@
 // gate** at …`): such machine comments aren't the owner speaking.
 //
 // gates.md row: "An event for a sleeping worker's PR or ADR".
+import { hasStatus } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Comment, OpenPr } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -54,7 +55,7 @@ function run(w: World): Action[] {
   const bot = botLogins(w.config)
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
-      if (pr.labels.includes('status/paused')) continue
+      if (hasStatus(w.config, pr, 'status/paused')) continue
       // The issue's sponsors speak for it too: they review and approve its
       // PR (owner, 2026-12-11), so a change they ask for on it is acted on
       // (2026-12-14: a sponsor asked whether a PR comment would reach the box).

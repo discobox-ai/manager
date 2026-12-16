@@ -6,6 +6,7 @@
 // status/in-review stays the pr-in-review rule's.
 //
 // gates.md row: "An issue's waiting status changes and it has an open PR".
+import { hasStatus, statusesOf } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { prTarget } from '../plan.ts'
@@ -39,8 +40,8 @@ function run(w: World): Action[] {
       const nums = new Set(prIssues({ ...pr, repo: repo.name }))
       const issues = repo.issues.filter((i) => nums.has(i.number))
       // The first issue's waiting status, in MIRRORED's order.
-      const want = MIRRORED.find((s) => issues.some((i) => i.labels.includes(s)))
-      const has = pr.labels.filter((l) => mirrored.includes(l))
+      const want = MIRRORED.find((s) => issues.some((i) => hasStatus(w.config, i, s)))
+      const has = statusesOf(w.config, pr).filter((l) => mirrored.includes(l))
       const add = want && !has.includes(want) ? [want] : []
       // A PR paused on its own is paused on purpose (its comment says why):
       // only a copy of its issue's status comes off (2026-12-12, #2280).

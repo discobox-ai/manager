@@ -173,6 +173,29 @@ alone and ADR ids aren't linked.
 
 `pnpm run ci` at the repository root checks and tests it with the factory.
 
+## Status from the Factory project
+
+The dashboard reads status from the `status/*` labels only. That holds while
+`manager.yaml` `github.project` is off or in dual write (labels are the
+truth then; `docs/labels.md`, Status in the Factory project). Before
+`statusSource: project`, these need to read the project's Status instead,
+through `factory/src/status.ts` (`statusesOf`, `statusView`), with the
+project's items asked for as `factory/src/github.ts` `projectFields` does:
+
+- `pipeline/issues.ts`: the issue search filters by
+  `label:status/needs-decision,status/needs-input,status/waiting-external`.
+  A search can't filter by a project field, so it becomes a read of the
+  project's items with those Statuses, or of every open issue.
+- `pipeline/statusboard.ts` and `app/statusboard.ts` (`statusOf`,
+  `statusSince`): the board's columns and how long each issue has been in
+  one, from labels and label events; the project gives the Status and its
+  `ProjectV2ItemStatusChangedEvent`s.
+- `pipeline/issues.graphql`, `pipeline/analyze-issue.ts`: the issue page's
+  labels and the waiting-on-you prompt.
+- `app/data.ts` (in review, waiting external, blocked or paused, waiting on
+  you) and `app/actions/report-page.tsx`: from the PR's and its issue's
+  labels, which `app/watch.ts`'s probes and the collect fill in.
+
 ## Known gaps
 
 - One shared set of reviewed marks and snoozes, not one per person; neither

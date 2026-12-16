@@ -16,6 +16,8 @@ import type { Candidate } from '../next.ts'
 import { blocked, missingLabels, rank, route } from '../next.ts'
 import { stateDir } from '../state.ts'
 import { capacity } from '../world.ts'
+import type { ProjectStatus } from '../status.ts'
+import { PROJECT_STATUS, statusView } from '../status.ts'
 import { LAUNCH_BOX_UNFINISHED, LAUNCH_POOL_DOWN, LaunchHold } from '../launchqueue.ts'
 
 export const LAUNCH_USAGE = `factory launch <skill> --repo OWNER/NAME [--issue N] [--pr N] [--job JOB] [-p PROMPT]
@@ -51,6 +53,8 @@ export type LaunchDeps = {
   sys: System
   print: (line: string) => void
   printErr: (line: string) => void
+  /** Sets project Status, while manager.yaml github.project writes it (src/status.ts). */
+  projects?: ProjectStatus
 }
 
 const LAST_LOCAL = () => join(stateDir(), 'last-local-launch')
@@ -370,9 +374,22 @@ export async function executeLaunch(
   if (p.relabel && a.issue !== undefined) {
     // In progress always names its box (owner, 2026-11-16): the label is set
     // only here, after the box exists, and the issue says which box it is.
+    // With the Factory project on (src/status.ts), its Status is set too, or
+    // instead once status comes from the project.
+    const mode = p.relabel.project ?? 'labels'
     try {
-      for (const l of p.relabel.remove) await deps.gh.removeLabel(a.repo, a.issue, l)
-      await deps.gh.addLabels(a.repo, a.issue, ['status/in-progress'])
+      if (mode !== 'project') {
+        for (const l of p.relabel.remove) await deps.gh.removeLabel(a.repo, a.issue, l)
+        await deps.gh.addLabels(a.repo, a.issue, ['status/in-progress'])
+      }
+      if (mode !== 'labels') {
+        if (!deps.projects) throw new Error('no project writer for github.project')
+        await deps.projects.set(
+          { repo: a.repo, number: a.issue },
+          PROJECT_STATUS['status/in-progress']!,
+          { itemId: p.relabel.itemId, contentId: p.relabel.contentId },
+        )
+      }
       await deps.gh.comment(a.repo, a.issue, inProgressComment(p.job, id))
     } catch (e) {
       ok = false
@@ -417,7 +434,9 @@ export async function pickNext(deps: LaunchDeps, only?: Only): Promise<Pick | un
   for (const f of failed) deps.printErr(f)
   for (const q of queues) {
     const missing = missingLabels(q)
-    const untriaged = q.issues.filter((i) => !i.labels.some((l) => l.startsWith('status/')))
+    const untriaged = q.issues.filter(
+      (i) => !statusView(config, i).some((l) => l.startsWith('status/')),
+    )
     if (missing.length > 0 && untriaged.length > 0)
       deps.printErr(
         `${q.repo} is not migrated (no ${missing.join(', ')}): ${untriaged.length} untriaged issues wait for a migrate-labels worker`,
@@ -479,7 +498,11 @@ export async function pickNext(deps: LaunchDeps, only?: Only): Promise<Pick | un
     const i = q?.issues.find((x) => x.number === only.issue)
     deps.printErr(
       i
-        ? `${only.repo}#${only.issue} not started: it's ${i.labels.filter((l) => l.startsWith('status/')).join(', ') || 'unlabelled'}, and only status/ready (or status/triaged with --owner-go) starts`
+        ? `${only.repo}#${only.issue} not started: it's ${
+            statusView(config, i)
+              .filter((l) => l.startsWith('status/'))
+              .join(', ') || 'unlabelled'
+          }, and only status/ready (or status/triaged with --owner-go) starts`
         : `${only.repo}#${only.issue} not started: not an open issue in the queue`,
     )
   }

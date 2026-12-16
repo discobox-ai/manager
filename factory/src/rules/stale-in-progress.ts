@@ -13,6 +13,7 @@
 //
 // A live box is one not archived. Only boxes tagged with a repo, an issue
 // and a job count. Closed issues' boxes are the finished rule's.
+import { statusSource, statusesOf } from '../status.ts'
 import { TRACKING } from '../labels.ts'
 import { botLogins } from '../config.ts'
 import { unsponsored } from '../sponsor.ts'
@@ -21,7 +22,7 @@ import type { Box } from '../discobox.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { isBot, isLive, statusOf } from '../world.ts'
+import { isBot, isLive } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'stale-in-progress'
@@ -41,7 +42,7 @@ function run(w: World): Action[] {
     const openPrs = new Set(repo.prs.map((p) => String(p.number)))
     for (const i of [...repo.issues].sort((a, b) => b.number - a.number)) {
       const name = ref(repo.name, i.number)
-      const status = statusOf(i.labels)
+      const status = statusesOf(w.config, i)
       const all = byIssue.get(`${repo.name}#${i.number}`) ?? []
       const live = all.filter(isLive)
       // A tracking issue (a release status issue, an epic) gets no worker.
@@ -59,7 +60,7 @@ function run(w: World): Action[] {
         live.length === 0 &&
         !tracking &&
         // Unsponsored, it waits for a person, not a slot (owner, 2026-12-11).
-        !unsponsored(i, botLogins(w.config))
+        !unsponsored(i, botLogins(w.config), statusSource(w.config))
       ) {
         flag(
           name,

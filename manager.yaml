@@ -256,6 +256,18 @@ github:
   forkOwner: discobox-bot
   formerBots:
     - ibuildthecloud-bot
+  # The org-wide Factory project (owner, 2026-12-16: "Org wide, one-to-one,
+  # those labels are fine, turn off all automations and let the factory do
+  # it, a new one"): its Status field takes over from the status/* labels,
+  # in three steps (docs/labels.md, Status in the Factory project).
+  # statusWrite: true sets the project's Status wherever a status label is
+  # set, labels still the truth. statusSource: project reads status from the
+  # project and stops writing status labels. Both off: nothing changes.
+  project:
+    owner: discobox-ai
+    number: 5
+    statusWrite: false
+    statusSource: labels
 
 # GitHub access: the manager asks for its own and its workers' in one request,
 # roles/manager-request.json (roles/README.md).

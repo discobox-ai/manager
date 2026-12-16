@@ -15,7 +15,8 @@
 //     2026-11-24).
 //   - otherwise it waits; nothing to print.
 import { GATES } from '../gates.ts'
-import type { WaitingIssue } from '../github.ts'
+import type { LabelEvent, WaitingIssue } from '../github.ts'
+import { statusEventsOf } from '../status.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
@@ -40,8 +41,10 @@ export function judge(
   owner: string | string[],
   bot: string | readonly string[],
   now: Date,
+  /** Its status changes (src/status.ts statusEventsOf); its label events by default. */
+  events: LabelEvent[] = i.labelEvents,
 ): Verdict | undefined {
-  const since = i.labelEvents
+  const since = events
     .filter((e) => e.label === LABEL)
     .map((e) => e.at)
     .sort()
@@ -73,7 +76,7 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const i of repo.waiting) {
-      const v = judge(i, owners(w.config), botLogins(w.config), w.now)
+      const v = judge(i, owners(w.config), botLogins(w.config), w.now, statusEventsOf(w.config, i))
       if (!v) continue
       const name = ref(repo.name, i.number)
       const gate = GATES.waitingExternal

@@ -6,6 +6,7 @@
 // judgement is the loop's.
 //
 // gates.md row: "An issue has sat `status/blocked` for 3 days".
+import { hasStatus, statusEventsOf } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
@@ -23,8 +24,8 @@ function run(w: World): Action[] {
   const now = w.now.getTime()
   for (const repo of w.repos.values()) {
     for (const i of repo.issues) {
-      if (!i.labels.includes(LABEL)) continue
-      const set = i.labelEvents
+      if (!hasStatus(w.config, i, LABEL)) continue
+      const set = statusEventsOf(w.config, i)
         .filter((e) => e.label === LABEL)
         .map((e) => Date.parse(e.at))
         .sort((a, b) => b - a)[0]

@@ -163,11 +163,21 @@ export function prWorker(w: World, pr: OpenPr): Box | undefined {
 export const boxesForIssue = (w: World, repo: string, n: number): Box[] =>
   w.boxes.filter((b) => b.tags.repo === repo && b.tags.issue === String(n))
 
+/**
+ * The status/* labels in a label list. Rules read an item's status with
+ * src/status.ts statusesOf, which follows manager.yaml github.project.
+ */
 export const statusOf = (labels: string[]): string[] =>
   labels.filter((l) => l.startsWith('status/'))
 
 /** Whether a login is the bot's, now or formerly (manager.yaml github.formerBots). */
 export const isBot = (w: World, login: string): boolean => isBotLogin(w.config, login)
+
+/** An open issue or PR the world read, by repository and number. */
+export function itemOf(w: World, repo: string, n: number): OpenIssue | OpenPr | undefined {
+  const r = w.repos.get(repo)
+  return r?.issues.find((i) => i.number === n) ?? r?.prs.find((p) => p.number === n)
+}
 
 export function issueOf(w: World, repo: string, n: number): OpenIssue | undefined {
   return w.repos.get(repo)?.issues.find((i) => i.number === n)

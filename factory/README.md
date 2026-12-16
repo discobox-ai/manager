@@ -23,6 +23,7 @@ TypeScript run directly by node 25 (type stripping), with no build step.
 | `factory triage apply <repo> <n> [--apply]` | One issue's last triage verdict, applied by hand whatever label came since, and its triage box retired (the `triage-verdict` rule does it on its own). |
 | `factory norm send [--apply]` | Norm's snapshot (`workers`, long-lived.md): none 01:00–16:00 UTC; the :35–:49 slot always sends and moves `norm-last`; other slots send only on change. Types only the snapshot line. |
 | `factory norm snapshot [--since ISO]` | Prints the snapshot Markdown Norm's skill reads. Read-only. |
+| `factory project-sync [--apply]` | Puts every open issue and PR of the watched repositories in the Factory project with the Status its labels say (New for none), sets back one that differs while labels are the truth, and sets closed and merged items Done: the migration to project Status (`docs/labels.md`, Status in the Factory project). A dry run works with the project off; `--apply` needs `github.project.statusWrite`. |
 | `factory labels [--apply] (--all \| <repo>...)` | Creates or updates the label set (`src/labels.ts`; `docs/labels.md`) as the owner (`GH_TOKEN=$(gh auth token)`): the bot can't. Never deletes. |
 | `factory queue add\|list\|done\|drop ...` | The loop's to-do list (`start-loop`), in `queue.jsonl` as before. |
 | `factory wake <box> <text> [--apply]` | Starts a box if it sleeps, waits for its prompt, types one line. Refuses the owner's boxes, Norm, and a box with a dialog open (the bottom 15 lines of its live screen). |
@@ -52,6 +53,7 @@ it's unset.
 | `owner-answer` | Flags every open issue labelled `status/needs-decision` or `status/needs-input` with a comment by the owner newer than its status label and than the bot's last comment: their answer, in any words, for the loop to read and act on. Repeats until a new status label or a bot comment shows it was. | (`docs/labels.md`, The owner answers by commenting) |
 | `waiting-external` | A reply from the outside party takes the label off; 30 days with none closes the issue as not planned; nobody @-mentioned is a `check`. | (`docs/labels.md`, status/waiting-external) |
 | `stale-in-progress` | `check` lines only: in progress with no box, ready or untriaged with no box (start them with `factory launch next`), unanswered comments (a worker asleep mid-job is `liveness`'s). | An issue is `status/in-progress` but no box of yours holds it; New issue...; `status/ready` and a free slot |
+| `project-sync` | Only while `github.project` writes the project: adds an open issue or PR missing from the Factory project with the Status its labels say (New for none), and, while labels are the truth, sets back a Status that differs from them; 25 a run (`factory project-sync` does them all). Runs last: a status another rule sets this run wins. | (`docs/labels.md`, Status in the Factory project) |
 | `liveness` | Wakes an in-progress issue's worker that is stopped, suspended, or idle at its prompt for an hour (discobox's reported time), with no `ready`, `blocked`, `needs-input` or `held` tag and no open PR, with the carry-on line. Once an hour per box; after 3 wakes in 6 hours, a `check`. A stopped box starts only within `workers.max`, and on this host only within `workers.localMax` and while disk and load allow; the rest are counted in one `check`. A box in error is a `check`. Reads the boxes, so it runs when events go quiet (owner, 2026-12-02). | A worker stops or sits idle mid-job with no state tag |
 
 Left to the loop's judgement (printed as `check`, never acted on): anything
@@ -61,6 +63,22 @@ makes it), or a choice between two readings of the state.
 **Already woken.** `conflict` and `ci-failed` wake once per event. Each
 records its wake in `~/.local/state/discobox-manager/factory-wakes.json` (a
 cache, kept 30 days), keyed by the PR and its head or base.
+
+## Status
+
+Rules read an item's status through `src/status.ts` (`statusesOf`,
+`hasStatus`, `statusEventsOf`), never its labels: the `status/*` labels, or
+the Factory project's Status field, as `manager.yaml` `github.project`
+says (`docs/labels.md`, Status in the Factory project). They still say a
+status change as a `label` action with `status/*` labels; `routeStatus`
+(run by the heartbeat's plan and by `carryOut`) keeps it as it is with the
+project off, adds a `setStatus` after it in dual write, and turns its
+status labels into a `setStatus` at cutover. A closed issue gets Done.
+`setStatus` adds the item to the project when it isn't in it
+(`addProjectV2ItemById`) and sets its Status (`updateProjectV2ItemFieldValue`),
+with the project's field and option ids looked up once a run, by name. The
+reads ask for the project's items, and at cutover its Status changes, only
+while the project is on: off, every query is as it was.
 
 ## Launch
 
@@ -108,7 +126,7 @@ whose ADR PR is still open; otherwise `deliver-issue`.
 ## The Action model
 
 Every command computes a list of typed actions first (`src/plan.ts`):
-`label`, `comment`, `closeIssue`, `setMilestone`, `assign`, `retireBox`, `wakeBox`,
+`label`, `setStatus`, `comment`, `closeIssue`, `setMilestone`, `assign`, `retireBox`, `wakeBox`,
 `startBox`, `refreshSkills`, `sendSnapshot` (Norm's one line, built by the
 executor), `launch`, `flag` (printed as `check`: for the loop) and `tellOwner` (for
 `manager-chat` to relay). Each prints one line: what, why, and the gates.md

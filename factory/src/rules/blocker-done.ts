@@ -9,6 +9,7 @@
 // waits for blocked-stale and the loop.
 //
 // gates.md row: "A blocked issue's blockers have all closed or merged".
+import { hasStatus } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
@@ -29,7 +30,7 @@ function run(w: World): Action[] {
     const open = new Set([...repo.issues.map((i) => i.number), ...repo.prs.map((p) => p.number)])
     for (const i of repo.issues) {
       if (out.length >= BATCH) return out
-      if (!i.labels.includes('status/blocked') || !i.blockers?.length) continue
+      if (!hasStatus(w.config, i, 'status/blocked') || !i.blockers?.length) continue
       // The issue's own PR isn't a blocker, though its blocking comment often
       // names it ("its PR #2381 stays a draft until #2270 merges"): counting it
       // kept #2362 quiet after #2270 closed (2026-12-12).

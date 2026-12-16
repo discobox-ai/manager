@@ -1,8 +1,11 @@
 // GitHub over fetch with GH_TOKEN. Reads are GraphQL, one query per
 // repository per run (plus a page per further 100 open issues); writes are
-// REST, because the manager's role (roles/github-manager.json) allows
-// GraphQL queries only, never mutations.
+// REST, except the two project mutations that set a Status in the Factory
+// project (src/status.ts), the only mutations the manager's role
+// (roles/github-manager.json) allows.
 import type { Box } from './discobox.ts'
+import type { ProjectItem, ProjectItemsReader, ProjectWriter } from './status.ts'
+import { statusEventsIn, statusesIn } from './status.ts'
 
 export type CheckState = 'SUCCESS' | 'FAILURE' | 'ERROR' | 'PENDING' | 'EXPECTED' | 'NONE'
 export type Mergeable = 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
@@ -11,8 +14,27 @@ export type Comment = { author: string; at: string; body: string }
 /** A label put on an issue or PR, and who put it on, when GitHub said. */
 export type LabelEvent = { label: string; at: string; by?: string }
 
+/** A Status change on an item in the Factory project (ProjectV2ItemStatusChangedEvent). */
+export type StatusEvent = { status: string; previous: string; at: string; by?: string }
+
+/**
+ * What an issue or PR carries from the Factory project (manager.yaml
+ * github.project), read only while it's on (src/status.ts): undefined
+ * otherwise.
+ */
+export type ProjectFields = {
+  /** The issue's or PR's node id. */
+  nodeId?: string
+  /** Its item in the project; undefined when it isn't in it. */
+  projectItemId?: string
+  /** Its Status there; '' when it has none. */
+  projectStatus?: string
+  /** Its Status changes in the project, oldest first (read once status comes from it). */
+  statusEvents?: StatusEvent[]
+}
+
 /** An open pull request. Only open ones are ever labelled (github skill, Closing). */
-export type OpenPr = {
+export type OpenPr = ProjectFields & {
   state: 'OPEN'
   repo: string
   number: number
@@ -50,7 +72,7 @@ export type OpenPr = {
 
 export type Milestone = { number: number; title: string }
 
-export type OpenIssue = {
+export type OpenIssue = ProjectFields & {
   repo: string
   number: number
   title: string
@@ -92,7 +114,7 @@ export type Lookup =
   | { kind: 'pr'; number: number; state: 'OPEN' | 'CLOSED' | 'MERGED'; body: string }
 
 /** An open issue labelled status/waiting-external, with what the rule needs. */
-export type WaitingIssue = {
+export type WaitingIssue = ProjectFields & {
   repo: string
   number: number
   author: string
@@ -149,7 +171,7 @@ export type IssueRef = {
 }
 
 /** One issue, read whole for a launch: its body, verdict comments and PRs. */
-export type IssueDetail = {
+export type IssueDetail = ProjectFields & {
   repo: string
   number: number
   title: string
@@ -167,7 +189,7 @@ export type IssueDetail = {
 }
 
 /** An open issue as `factory launch next` ranks it. */
-export type QueueIssue = {
+export type QueueIssue = ProjectFields & {
   repo: string
   number: number
   title: string
@@ -209,6 +231,25 @@ export interface LabelAdmin {
 
 const API = 'https://api.github.com'
 
+/** What a read fetches from the Factory project (src/status.ts projectRead); undefined: nothing. */
+export type ProjectRead = { owner: string; number: number; events: boolean } | undefined
+
+/**
+ * An issue's or PR's node id and project items (any project: GraphQL can't
+ * filter them, so parseProject keeps the one configured), and, once status
+ * is read from the project, its Status changes. Nothing when the project is
+ * off, so the queries are as they were.
+ */
+export function projectFields(p: ProjectRead): string {
+  if (!p) return ''
+  const owner = `owner{... on Organization{login} ... on User{login}}`
+  const items = `id projectItems(first:10){nodes{id project{number ${owner}} fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}}}`
+  if (!p.events) return ` ${items}`
+  return ` ${items} statusEvents: timelineItems(last:20,itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]){nodes{... on ProjectV2ItemStatusChangedEvent{createdAt status previousStatus actor{login} project{number ${owner}}}}}`
+}
+
+const prFields = (p: ProjectRead): string => `${PR_FIELDS}${projectFields(p)}`
+
 const PR_FIELDS = `
   number title body author{login} isDraft headRefOid baseRefName mergeable changedFiles updatedAt
   milestone{number title} assignees(first:10){nodes{login}}
@@ -225,15 +266,17 @@ const PR_FIELDS = `
 // (502 on discobox-ai/discobox at 123 open PRs, 2026-12-04).
 export const PR_PAGE_SIZE = 20
 
-const PR_PAGE = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
-  pullRequests(states:OPEN,first:${PR_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS}}}}}`
+const prPage = (
+  p: ProjectRead,
+) => `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+  pullRequests(states:OPEN,first:${PR_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{${prFields(p)}}}}}`
 
-const ISSUES = (after: boolean) => `
+const ISSUES = (after: boolean, p?: ProjectRead) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
     nodes{number title author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
-      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}}}`
+      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}${projectFields(p)}}}`
 
-export function repoQuery(lookups: number[]): string {
+export function repoQuery(lookups: number[], p?: ProjectRead): string {
   const look = lookups
     .map(
       (n) => `n${n}: issueOrPullRequest(number:${n}){__typename
@@ -245,8 +288,8 @@ export function repoQuery(lookups: number[]): string {
   repository(owner:$owner,name:$name){
     labels(first:100){pageInfo{hasNextPage endCursor} nodes{name}}
     defaultBranchRef{target{oid ... on Commit{statusCheckRollup{state}}}}
-    pullRequests(states:OPEN,first:${PR_PAGE_SIZE}){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS}}}
-    ${ISSUES(false)}
+    pullRequests(states:OPEN,first:${PR_PAGE_SIZE}){pageInfo{hasNextPage endCursor} nodes{${prFields(p)}}}
+    ${ISSUES(false, p)}
     ${look}
   }
   waiting: search(query:$q,type:ISSUE,first:100){nodes{... on Issue{
@@ -270,24 +313,47 @@ export function verdictQuery(numbers: number[]): string {
   return `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){${look}}}`
 }
 
-const ISSUE_PAGE = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){${ISSUES(true)}}}`
+const issuePage = (p: ProjectRead) =>
+  `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){${ISSUES(true, p)}}}`
+
+/**
+ * Once status comes from the project: the issues it shows Waiting external,
+ * read as the waiting-external rule needs them (the label search can't find
+ * them).
+ */
+export function waitingQuery(numbers: number[], p: ProjectRead): string {
+  const look = numbers
+    .map(
+      (n) => `w${n}: issue(number:${n}){number author{login}
+    timelineItems(last:50,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}
+    comments(last:30){nodes{createdAt author{login} body}}${projectFields(p)}}`,
+    )
+    .join('\n')
+  return `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){${look}}}`
+}
 
 type J = Record<string, any> // raw GraphQL JSON
 
-export const ISSUE_QUERY = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){
+export const issueQuery = (
+  p?: ProjectRead,
+) => `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){
   labels(first:100){nodes{name}}
   issue(number:$n){number title state body createdAt author{login} milestone{title}
     labels(first:50){nodes{name}}
     comments(last:100){nodes{body createdAt author{login}}}
     timelineItems(last:50,itemTypes:[CROSS_REFERENCED_EVENT]){nodes{... on CrossReferencedEvent{
-      source{... on PullRequest{number state body repository{nameWithOwner} files(first:50){nodes{path}}}}}}}}}}`
+      source{... on PullRequest{number state body repository{nameWithOwner} files(first:50){nodes{path}}}}}}}${projectFields(p)}}}}`
+export const ISSUE_QUERY = issueQuery()
 
-export const QUEUE_QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+export const queueQuery = (
+  p?: ProjectRead,
+) => `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
   labels(first:100){nodes{name}}
   issues(states:OPEN,first:100,after:$after){pageInfo{hasNextPage endCursor}
     nodes{number title body createdAt author{login} milestone{title} labels(first:50){nodes{name}}
       assignees(first:10){nodes{login}}
-      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}}}}}`
+      timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}${projectFields(p)}}}}}`
+export const QUEUE_QUERY = queueQuery()
 
 const login = (a: J | null | undefined): string => (a && typeof a.login === 'string' ? a.login : '')
 const names = (c: J | null | undefined): string[] =>
@@ -304,7 +370,43 @@ const events = (c: J | null | undefined): LabelEvent[] =>
       return { label: n.label.name as string, at: n.createdAt as string, ...(by ? { by } : {}) }
     })
 
-export function parsePr(repo: string, noCI: boolean, n: J): OpenPr {
+/** Whether a project in an answer is the configured one. */
+const isProject = (x: J | null | undefined, p: { owner: string; number: number }): boolean =>
+  !!x && x.number === p.number && (x.owner?.login ?? p.owner) === p.owner
+
+/**
+ * The project fields of an issue or PR node, for the configured project:
+ * none when the project wasn't read (no `id` in the node) or `p` is unset.
+ */
+export function parseProject(n: J, p?: { owner: string; number: number }): ProjectFields {
+  if (!p || typeof n?.id !== 'string') return {}
+  const item = ((n.projectItems?.nodes ?? []) as J[]).find((i) => isProject(i?.project, p))
+  const out: ProjectFields = { nodeId: n.id }
+  if (item) {
+    out.projectItemId = item.id as string
+    out.projectStatus = (item.fieldValueByName?.name as string | undefined) ?? ''
+  }
+  if (n.statusEvents)
+    out.statusEvents = ((n.statusEvents.nodes ?? []) as J[])
+      .filter((e) => e && typeof e.status === 'string' && isProject(e.project, p))
+      .map((e) => {
+        const by = login(e.actor)
+        return {
+          status: e.status as string,
+          previous: (e.previousStatus as string) ?? '',
+          at: e.createdAt as string,
+          ...(by ? { by } : {}),
+        }
+      })
+  return out
+}
+
+export function parsePr(
+  repo: string,
+  noCI: boolean,
+  n: J,
+  p?: { owner: string; number: number },
+): OpenPr {
   const commit = n.commits?.nodes?.[0]?.commit
   const rollup = commit?.statusCheckRollup?.state as CheckState | undefined
   const reviews: Record<string, string> = {}
@@ -343,10 +445,11 @@ export function parsePr(repo: string, noCI: boolean, n: J): OpenPr {
     reviews,
     milestone: milestoneOf(n.milestone),
     assignees: logins(n.assignees),
+    ...parseProject(n, p),
   }
 }
 
-const parseIssue = (repo: string, n: J): OpenIssue => ({
+const parseIssue = (repo: string, n: J, p?: { owner: string; number: number }): OpenIssue => ({
   repo,
   number: n.number,
   title: n.title ?? '',
@@ -356,18 +459,29 @@ const parseIssue = (repo: string, n: J): OpenIssue => ({
   labelEvents: events(n.timelineItems),
   milestone: milestoneOf(n.milestone),
   assignees: logins(n.assignees),
+  ...parseProject(n, p),
 })
 
-/** The latest time a status/* label went on, or '' when none did (in the events read). */
-export const statusSince = (i: OpenIssue): string =>
-  i.labelEvents
+/**
+ * The latest time a status/* label went on, or '' when none did (in the
+ * events read). `events` is the issue's status changes as statusEventsOf
+ * gives them, once the project is the source; its label events otherwise.
+ */
+export const statusSince = (i: OpenIssue, events: LabelEvent[] = i.labelEvents): string =>
+  events
     .filter((e) => e.label.startsWith('status/'))
     .map((e) => e.at)
     .sort()
     .at(-1) ?? ''
 
 /** The issues whose verdict the triage-verdict rule needs (VerdictScope). */
-export function verdictCandidates(issues: OpenIssue[], scope: VerdictScope): number[] {
+export function verdictCandidates(
+  issues: OpenIssue[],
+  scope: VerdictScope,
+  /** Status as the source has it (src/status.ts statusesOf); the labels by default. */
+  statuses: (i: OpenIssue) => string[] = (i) => i.labels.filter((l) => l.startsWith('status/')),
+  events: (i: OpenIssue) => LabelEvent[] = (i) => i.labelEvents,
+): number[] {
   return issues
     .filter((i) => {
       if (scope.issues.includes(i.number)) return true
@@ -375,10 +489,11 @@ export function verdictCandidates(issues: OpenIssue[], scope: VerdictScope): num
       // no type yet: a triage box marks it in progress, and once that box
       // is gone its verdict would otherwise never be read (2026-12-12:
       // seven verdicts posted, none applied).
+      const st = statuses(i)
       const untyped = !i.labels.some((l) => l.startsWith('type/'))
-      const triaging = untyped && i.labels.includes('status/in-progress')
-      if (!triaging && i.labels.some((l) => l.startsWith('status/'))) return false
-      const since = statusSince(i)
+      const triaging = untyped && st.includes('status/in-progress')
+      if (!triaging && st.length > 0) return false
+      const since = statusSince(i, events(i))
       return i.comments.some((c) => scope.authors.includes(c.author) && c.at > since)
     })
     .map((i) => i.number)
@@ -474,6 +589,7 @@ export function parseRepo(
   issuePages: J[] = [],
   labelPages: J[] = [],
   prPages: J[] = [],
+  project?: { owner: string; number: number },
 ): RepoState {
   const r = data.repository
   if (!r) throw new Error(`${repo}: no repository in the GraphQL answer`)
@@ -489,7 +605,7 @@ export function parseRepo(
   }
   const issues = [r.issues, ...issuePages.map((p) => p.repository?.issues)]
     .flatMap((c: J | undefined) => c?.nodes ?? [])
-    .map((n: J) => parseIssue(repo, n))
+    .map((n: J) => parseIssue(repo, n, project))
   const truncated: string[] = []
   const prConns = [r.pullRequests, ...prPages.map((p) => p.repository?.pullRequests)]
   if (prConns.at(-1)?.pageInfo?.hasNextPage)
@@ -504,7 +620,7 @@ export function parseRepo(
     baseHead: r.defaultBranchRef?.target?.oid ?? '',
     prs: prConns
       .flatMap((c: J | undefined) => c?.nodes ?? [])
-      .map((n: J) => parsePr(repo, noCI, n)),
+      .map((n: J) => parsePr(repo, noCI, n, project)),
     issues,
     lookups,
     waiting: (data.waiting?.nodes ?? [])
@@ -524,7 +640,36 @@ export function parseRepo(
   }
 }
 
-export function parseIssueDetail(repo: string, data: J): IssueDetail {
+/** The waiting issues in a waitingQuery answer. */
+export function parseWaiting(
+  repo: string,
+  data: J,
+  p?: { owner: string; number: number },
+): WaitingIssue[] {
+  return Object.entries((data.repository ?? {}) as J)
+    .filter(([k, v]) => k.startsWith('w') && v && typeof (v as J).number === 'number')
+    .map(([, v]) => {
+      const n = v as J
+      return {
+        repo,
+        number: n.number as number,
+        author: login(n.author),
+        labelEvents: events(n.timelineItems),
+        comments: (n.comments?.nodes ?? []).map((c: J) => ({
+          author: login(c.author),
+          at: c.createdAt,
+          body: c.body ?? '',
+        })),
+        ...parseProject(n, p),
+      }
+    })
+}
+
+export function parseIssueDetail(
+  repo: string,
+  data: J,
+  p?: { owner: string; number: number },
+): IssueDetail {
   const i = data.repository?.issue
   if (!i) throw new Error(`${repo}: no such issue`)
   const refs: IssueRef[] = []
@@ -556,10 +701,11 @@ export function parseIssueDetail(repo: string, data: J): IssueDetail {
     })),
     refs,
     ...(data.repository.labels ? { repoLabels: names(data.repository.labels) } : {}),
+    ...parseProject(i, p),
   }
 }
 
-export function parseQueue(repo: string, pages: J[]): Queue {
+export function parseQueue(repo: string, pages: J[], p?: { owner: string; number: number }): Queue {
   const first = pages[0]?.repository
   if (!first) throw new Error(`${repo}: no repository in the GraphQL answer`)
   return {
@@ -578,6 +724,7 @@ export function parseQueue(repo: string, pages: J[]): Queue {
         body: n.body ?? '',
         assignees: logins(n.assignees),
         labelEvents: events(n.timelineItems),
+        ...parseProject(n, p),
       })),
   }
 }
@@ -617,15 +764,20 @@ export function retryable(e: unknown): boolean {
   return name === 'TimeoutError' || name === 'AbortError' || e instanceof TypeError
 }
 
-export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAdmin {
+export class FetchGitHub
+  implements GitHub, IssueReader, SnapshotReader, LabelAdmin, ProjectWriter, ProjectItemsReader
+{
   private readonly token: string
-  constructor(token: string) {
+  /** What reads fetch from the Factory project (src/status.ts projectRead); unset, nothing. */
+  private readonly project: ProjectRead
+  constructor(token: string, project?: ProjectRead) {
     if (!token) throw new Error('GH_TOKEN is empty: run eval "$(discobox-access env)"')
     this.token = token
+    this.project = project
   }
 
   /**
-   * A read (a GET, or a GraphQL query: this file sends no mutations) that
+   * A read (a GET, or a GraphQL query: a mutation goes through mutate) that
    * times out, is cut off, or gets a 5xx is tried again, up to READ_TRIES in
    * all: through the egress proxy GitHub sometimes takes over a minute or
    * resets the connection, and one failed page used to lose the whole
@@ -680,12 +832,13 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
 
   async readRepo(repo: string, lookups: number[], verdicts?: VerdictScope): Promise<RepoState> {
     const [owner, name] = repo.split('/')
+    const p = this.project
     const q = `repo:${repo} is:issue is:open label:status/waiting-external`
-    const first = await this.graphql(repoQuery(lookups), { owner, name, q })
+    const first = await this.graphql(repoQuery(lookups, p), { owner, name, q })
     const pages: J[] = []
     let info = first.repository?.issues?.pageInfo
     while (info?.hasNextPage) {
-      const page = await this.graphql(ISSUE_PAGE, { owner, name, after: info.endCursor })
+      const page = await this.graphql(issuePage(p), { owner, name, after: info.endCursor })
       pages.push(page)
       info = page.repository?.issues?.pageInfo
     }
@@ -699,12 +852,27 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
     const prPages: J[] = []
     let pi = first.repository?.pullRequests?.pageInfo
     while (pi?.hasNextPage) {
-      const page = await this.graphql(PR_PAGE, { owner, name, after: pi.endCursor })
+      const page = await this.graphql(prPage(p), { owner, name, after: pi.endCursor })
       prPages.push(page)
       pi = page.repository?.pullRequests?.pageInfo
     }
-    const state = parseRepo(repo, first, pages, labelPages, prPages)
-    const wanted = verdicts ? verdictCandidates(state.issues, verdicts) : []
+    const state = parseRepo(repo, first, pages, labelPages, prPages, p)
+    // Status from the project: what the rules read is its Status, and the
+    // waiting-external issues are the ones it shows so (src/status.ts).
+    const src = p?.events ? 'project' : 'labels'
+    const statuses = (i: OpenIssue) => statusesIn(src, i)
+    if (p?.events) {
+      const waiting = state.issues
+        .filter((i) => statuses(i).includes('status/waiting-external'))
+        .map((i) => i.number)
+      state.waiting =
+        waiting.length > 0
+          ? parseWaiting(repo, await this.graphql(waitingQuery(waiting, p), { owner, name }), p)
+          : []
+    }
+    const wanted = verdicts
+      ? verdictCandidates(state.issues, verdicts, statuses, (i) => statusEventsIn(src, i))
+      : []
     if (wanted.length > 0) {
       const found = parseVerdicts(await this.graphql(verdictQuery(wanted), { owner, name }))
       for (const i of state.issues) {
@@ -714,7 +882,7 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
     }
     // What each blocked issue waits on, from its comments (2026-12-10: Rex
     // phase 2 sat blocked 16 hours after phase 1 merged).
-    const blocked = state.issues.filter((i) => i.labels.includes('status/blocked'))
+    const blocked = state.issues.filter((i) => statuses(i).includes('status/blocked'))
     if (blocked.length > 0) {
       const data = await this.graphql(verdictQuery(blocked.map((i) => i.number)), { owner, name })
       const found = parseBlockers(data, repo)
@@ -728,7 +896,11 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
 
   async readIssue(repo: string, number: number): Promise<IssueDetail> {
     const [owner, name] = repo.split('/')
-    return parseIssueDetail(repo, await this.graphql(ISSUE_QUERY, { owner, name, n: number }))
+    return parseIssueDetail(
+      repo,
+      await this.graphql(issueQuery(this.project), { owner, name, n: number }),
+      this.project,
+    )
   }
 
   async readQueue(repo: string): Promise<Queue> {
@@ -736,12 +908,12 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
     const pages: J[] = []
     let after: string | null = null
     do {
-      const page = await this.graphql(QUEUE_QUERY, { owner, name, after })
+      const page = await this.graphql(queueQuery(this.project), { owner, name, after })
       pages.push(page)
       const info = page.repository?.issues?.pageInfo
       after = info?.hasNextPage ? (info.endCursor as string) : null
     } while (after)
-    return parseQueue(repo, pages)
+    return parseQueue(repo, pages, this.project)
   }
 
   async searchAll(query: string, q: string): Promise<J[]> {
@@ -827,4 +999,93 @@ export class FetchGitHub implements GitHub, IssueReader, SnapshotReader, LabelAd
       state_reason: reason,
     })
   }
+
+  /** A GraphQL mutation, sent once (never retried, like any write). */
+  private async mutate(query: string, variables: Record<string, unknown>): Promise<J> {
+    const out = await this.send('POST', '/graphql', { query, variables })
+    const errors = (out.errors ?? []) as J[]
+    if (errors.length > 0 || !out.data)
+      throw new Error(`GraphQL: ${errors.map((e) => e.message).join('; ') || 'no data'}`)
+    return out.data
+  }
+
+  async projectStatusField(
+    owner: string,
+    number: number,
+  ): Promise<{ projectId: string; fieldId: string; options: Record<string, string> }> {
+    const d = await this.graphql(PROJECT_FIELD_QUERY, { owner, number })
+    const proj = d.organization?.projectV2
+    if (!proj?.id) throw new Error(`no project ${owner}#${number} the token can see`)
+    const f = proj.field
+    if (!f?.id || !Array.isArray(f.options))
+      throw new Error(`project ${owner}#${number} has no single-select Status field`)
+    const options: Record<string, string> = {}
+    for (const o of f.options as J[]) options[o.name as string] = o.id as string
+    return { projectId: proj.id as string, fieldId: f.id as string, options }
+  }
+
+  async listProjectItems(owner: string, number: number): Promise<ProjectItem[]> {
+    const out: ProjectItem[] = []
+    let after: string | null = null
+    do {
+      const d = await this.graphql(PROJECT_ITEMS_QUERY, { owner, number, after })
+      const items = d.organization?.projectV2?.items
+      for (const n of (items?.nodes ?? []) as J[]) {
+        const c = n?.content
+        if (!c || typeof c.number !== 'number') continue
+        out.push({
+          id: n.id as string,
+          status: (n.fieldValueByName?.name as string | undefined) ?? '',
+          repo: (c.repository?.nameWithOwner as string | undefined) ?? '',
+          number: c.number as number,
+          state: c.state as ProjectItem['state'],
+        })
+      }
+      after = items?.pageInfo?.hasNextPage ? (items.pageInfo.endCursor as string) : null
+    } while (after)
+    return out
+  }
+
+  async contentId(repo: string, number: number): Promise<string> {
+    const [owner, name] = repo.split('/')
+    const d = await this.graphql(
+      `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){issueOrPullRequest(number:$n){... on Issue{id} ... on PullRequest{id}}}}`,
+      { owner, name, n: number },
+    )
+    const id = d.repository?.issueOrPullRequest?.id
+    if (typeof id !== 'string') throw new Error(`${repo}#${number}: no such issue or PR`)
+    return id
+  }
+
+  async addProjectItem(projectId: string, contentId: string): Promise<string> {
+    const d = await this.mutate(
+      `mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}`,
+      { p: projectId, c: contentId },
+    )
+    const id = d.addProjectV2ItemById?.item?.id
+    if (typeof id !== 'string') throw new Error('addProjectV2ItemById returned no item')
+    return id
+  }
+
+  async setProjectItemStatus(
+    projectId: string,
+    itemId: string,
+    fieldId: string,
+    optionId: string,
+  ): Promise<void> {
+    await this.mutate(
+      `mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}}`,
+      { p: projectId, i: itemId, f: fieldId, o: optionId },
+    )
+  }
 }
+
+/** The project's id and its Status field, with every option. */
+export const PROJECT_FIELD_QUERY = `query($owner:String!,$number:Int!){organization(login:$owner){projectV2(number:$number){id
+  field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}`
+
+/** A page of the project's items: each one's Status, and its issue's or PR's state. */
+export const PROJECT_ITEMS_QUERY = `query($owner:String!,$number:Int!,$after:String){organization(login:$owner){projectV2(number:$number){
+  items(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id
+    fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}
+    content{... on Issue{number state repository{nameWithOwner}} ... on PullRequest{number state repository{nameWithOwner}}}}}}}}`

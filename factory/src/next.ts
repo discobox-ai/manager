@@ -2,6 +2,7 @@
 // (docs/gates.md, "`status/ready` and a free slot" and "New issue, no
 // `status/*` label, in a migrated repository"; docs/labels.md, Next up).
 // Pure: it ranks what commands/launch.ts read, and says why for each pick.
+import { statusSource, statusesOf } from './status.ts'
 import type { Config } from './config.ts'
 import { botLogins } from './config.ts'
 import type { Box } from './discobox.ts'
@@ -76,8 +77,6 @@ export type Candidate = {
   why: string
 }
 
-const status = (i: QueueIssue): string[] => i.labels.filter((l) => l.startsWith('status/'))
-
 /**
  * Every issue that could start, best first:
  *
@@ -109,7 +108,7 @@ export function rank(
     for (const i of q.issues) {
       // An umbrella issue: no worker can deliver it (owner, 2026-11-30).
       if (i.labels.includes(TRACKING)) continue
-      const st = status(i)
+      const st = statusesOf(c, i)
       const prio = priorityRank(i.labels)
       const age = Date.parse(i.createdAt) || 0
       const go =
@@ -167,7 +166,7 @@ export function blocked(
   // A person sponsors each piece of work (owner, 2026-12-11; src/sponsor.ts),
   // or the owner or a co-owner said this one goes (`launch next --owner-go`).
   if (cand.kind === 'ready' && !opts.ownerGo) {
-    const why = unsponsored(i, botLogins(opts.config))
+    const why = unsponsored(i, botLogins(opts.config), statusSource(opts.config))
     if (why) return why
   }
   return undefined

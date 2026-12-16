@@ -8,6 +8,7 @@
 // every heartbeat. If it can't make it green it says so (tagging itself
 // blocked or needs-input), and the owner's "Look at it" is the loop's to
 // relay. A box tagged blocked or needs-input is not woken.
+import { hasStatus } from '../status.ts'
 import { GATES } from '../gates.ts'
 import type { Action } from '../plan.ts'
 import { boxRef, ref } from '../plan.ts'
@@ -25,7 +26,7 @@ function run(w: World): Action[] {
   for (const repo of w.repos.values()) {
     for (const pr of repo.prs) {
       if (pr.isDraft || !isBot(w, pr.author) || (pr.ci !== 'FAILURE' && pr.ci !== 'ERROR')) continue
-      if (pr.labels.includes('status/paused')) continue
+      if (hasStatus(w.config, pr, 'status/paused')) continue
       const key = `ci-failed:${repo.name}#${pr.number}@${pr.headOid}`
       if (w.wakes.has(key)) continue
       const b = prWorker(w, pr)

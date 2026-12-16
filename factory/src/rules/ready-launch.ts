@@ -10,6 +10,7 @@
 //
 // gates.md rows: "`status/ready` and a free slot"; "New issue, no `status/*`
 // label, in a migrated repository" (`launch next` routes it to triage-issue).
+import { hasAnyStatus, hasStatus, statusSource } from '../status.ts'
 import { GATES } from '../gates.ts'
 import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
@@ -33,9 +34,8 @@ function run(w: World): Action[] {
       // Ready, or new: no status label, no triage verdict waiting to be
       // applied, not a tracking issue (2026-12-09: #2287 and #2288 sat
       // untriaged; gates.md says a new issue gets its triage worker).
-      const ready = i.labels.includes('status/ready')
-      const untriaged =
-        !i.labels.some((l) => l.startsWith('status/')) && !i.verdict && !i.labels.includes(TRACKING)
+      const ready = hasStatus(w.config, i, 'status/ready')
+      const untriaged = !hasAnyStatus(w.config, i) && !i.verdict && !i.labels.includes(TRACKING)
       if (!ready && !untriaged) continue
       // A `Flaky: ` report is triaged like anything else, and its fix then
       // needs no sponsor (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
@@ -43,7 +43,7 @@ function run(w: World): Action[] {
       // Only work a person sponsors starts (owner, 2026-12-11: "One of the
       // people assigned has put the status/ready label on the issue"), or
       // test-only or flake work. An issue with a live box carries on (above).
-      if (ready && unsponsored(i, botLogins(w.config))) continue
+      if (ready && unsponsored(i, botLogins(w.config), statusSource(w.config))) continue
       // Triage and delivery are separate launches of one issue: a key per
       // stage, or the triage's key holds its delivery for six hours
       // (2026-12-09, vm#294 and vm#295).

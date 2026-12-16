@@ -5,6 +5,7 @@
 // status/triaged issues, and status/ready ones no assignee readied and no
 // box holds. Posted by the first heartbeat after 16:00 UTC; the day's key
 // is recorded only once it's posted.
+import { hasStatus, statusSource } from '../status.ts'
 import { GATES } from '../gates.ts'
 import { botLogins } from '../config.ts'
 import { TRACKING } from '../labels.ts'
@@ -24,10 +25,10 @@ export function waitingForSponsor(w: World): number {
   for (const repo of w.repos.values())
     for (const i of repo.issues) {
       if (i.labels.includes(TRACKING)) continue
-      if (i.labels.includes('status/triaged')) n++
+      if (hasStatus(w.config, i, 'status/triaged')) n++
       else if (
-        i.labels.includes('status/ready') &&
-        unsponsored(i, bot) &&
+        hasStatus(w.config, i, 'status/ready') &&
+        unsponsored(i, bot, statusSource(w.config)) &&
         !boxesForIssue(w, repo.name, i.number).some(isLive)
       )
         n++

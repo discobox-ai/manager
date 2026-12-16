@@ -37,6 +37,41 @@ the reason changes, comment again; when it clears, swap the label and say so.
 An issue or PR that waits on another one also links it in its body where the
 template has room (`Depends on #N`).
 
+## Status in the Factory project
+
+Status is moving from these labels to the Status field of one org-wide
+GitHub Project, discobox-ai's **Factory** (#5) (owner, 2026-12-16: "Org
+wide, one-to-one, those labels are fine, turn off all automations and let
+the factory do it, a new one"). It is one to one: no label is New,
+`status/triaged` is Triaged, `status/ready` Ready, `status/in-progress` In
+progress, `status/in-review` In review, `status/needs-input` Needs input,
+`status/needs-decision` Needs decision, `status/waiting-external` Waiting
+external, `status/blocked` Blocked, `status/paused` Paused; closed or merged
+is Done. The project has no workflows: the factory alone sets it. `type/*`,
+`priority/*` and `area/*` stay labels.
+
+It goes in three steps, each a switch in `manager.yaml` `github.project`:
+
+1. **Off** (`statusWrite: false`, `statusSource: labels`): the labels, as
+   above. Nothing reads or writes the project.
+2. **Dual write** (`statusWrite: true`): the labels are still the truth.
+   Every status label the factory sets also sets the item's Status, adding
+   it to the project first; closing an issue sets Done. The heartbeat's
+   `project-sync` rule adds any open issue or PR missing from the project and
+   sets back a Status that differs from its labels (a label put on by hand).
+   `scripts/factory project-sync --apply` does every item at once, and sets
+   closed and merged ones Done: the migration.
+3. **Cutover** (`statusSource: project`): status is read from the project.
+   The factory writes it there only, never a status label; an item not in
+   the project yet is read from its labels until `project-sync` adds it. A
+   sponsor is whoever last moved the issue to Ready (its timeline's
+   project Status changes), not who put `status/ready` on.
+
+When an item had two status labels (a PR paused on its own beside its
+issue's copy), the project shows the most telling one: Paused, Blocked,
+Needs decision, Needs input, Waiting external, In review, In progress,
+Ready, Triaged.
+
 ## Assigned only when asked
 
 **The manager assigns no one unless an owner, a co-owner or a member of

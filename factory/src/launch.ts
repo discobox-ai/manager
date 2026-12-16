@@ -6,6 +6,7 @@
 // facts and, with --apply, runs it.
 //
 // Ported from scripts/launch; the comments that record incidents came with it.
+import { statusMode, statusView } from './status.ts'
 import type { Config } from './config.ts'
 import type { Box } from './discobox.ts'
 import type { Gate } from './gates.ts'
@@ -157,7 +158,14 @@ export type LaunchPlan = {
   tags: Record<string, string>
   description: string
   /** A deliver or ADR issue moves to status/in-progress, and these come off. */
-  relabel?: { remove: string[] }
+  relabel?: {
+    remove: string[]
+    /** Where its status goes, when not the labels alone (src/status.ts): both, or the project only. */
+    project?: 'dual' | 'project'
+    /** Its item in the Factory project, and its node id, when read. */
+    itemId?: string
+    contentId?: string
+  }
 }
 
 const JOBS: Record<string, string> = {
@@ -561,10 +569,19 @@ export function planLaunch(
   // (docs/labels.md): every other one comes off.
   let relabel: LaunchPlan['relabel']
   if (a.issue !== undefined && !a.noLabel && (job === 'deliver' || job === 'adr')) {
-    const others = (f.issue?.labels ?? []).filter(
+    // Its status as the source has it (labels, or the project; src/status.ts).
+    const others = (f.issue ? statusView(f.config, f.issue) : []).filter(
       (l) => l.startsWith('status/') && l !== 'status/in-progress',
     )
     relabel = { remove: others.includes('status/ready') ? others : ['status/ready', ...others] }
+    const mode = statusMode(f.config)
+    if (mode !== 'labels')
+      relabel = {
+        ...relabel,
+        project: mode,
+        ...(f.issue?.projectItemId ? { itemId: f.issue.projectItemId } : {}),
+        ...(f.issue?.nodeId ? { contentId: f.issue.nodeId } : {}),
+      }
   }
 
   return {
@@ -607,7 +624,9 @@ export function describePlan(p: LaunchPlan): string[] {
   ]
   if (p.relabel && a.issue !== undefined)
     lines.push(
-      `then: label ${a.repo}#${a.issue} +status/in-progress ${p.relabel.remove.map((l) => `-${l}`).join(' ')}, and comment naming the box`,
+      p.relabel.project === 'project'
+        ? `then: status ${a.repo}#${a.issue} "In progress" in the Factory project, and comment naming the box`
+        : `then: label ${a.repo}#${a.issue} +status/in-progress ${p.relabel.remove.map((l) => `-${l}`).join(' ')}${p.relabel.project === 'dual' ? ', set its project Status "In progress"' : ''}, and comment naming the box`,
     )
   return lines
 }

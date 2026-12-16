@@ -13,6 +13,7 @@ import { prInReview } from './pr-in-review.ts'
 import { prMilestone } from './pr-milestone.ts'
 import { prReview } from './pr-review.ts'
 import { prStatus } from './pr-status.ts'
+import { projectSync } from './project-sync.ts'
 import { readyLaunch } from './ready-launch.ts'
 import { processMissing } from './process-missing.ts'
 import { processUnchecked } from './process-unchecked.ts'
@@ -55,6 +56,8 @@ export const RULES: readonly Rule[] = [
   blockedStale,
   sponsorCount,
   liveness,
+  // A status another rule sets this run wins over its sync (routeStatus).
+  projectSync,
 ]
 
 export type { Rule } from './rule.ts'

@@ -13,6 +13,7 @@
 //
 // It only tells: what the comment means (a decision, an answer for the
 // worker's box, a question back) is the loop's to read and act on.
+import { hasStatus, statusEventsOf } from '../status.ts'
 import { GATES } from '../gates.ts'
 import { statusSince } from '../github.ts'
 import type { Action } from '../plan.ts'
@@ -28,10 +29,10 @@ function run(w: World): Action[] {
   const out: Action[] = []
   for (const repo of w.repos.values()) {
     for (const i of repo.issues) {
-      const label = LABELS.find((l) => i.labels.includes(l))
+      const label = LABELS.find((l) => hasStatus(w.config, i, l))
       if (!label) continue
       const bot = i.comments.filter((c) => isBotLogin(w.config, c.author)).at(-1)?.at ?? ''
-      const since = [statusSince(i), bot].sort().at(-1) ?? ''
+      const since = [statusSince(i, statusEventsOf(w.config, i)), bot].sort().at(-1) ?? ''
       const answer = i.comments
         .filter((c) => owners(w.config).includes(c.author) && c.at > since)
         .at(-1)
