@@ -55,8 +55,8 @@ lives in a file, not in your context:
   slots) with nothing on GitHub to show it, any check to make later:
   `scripts/factory queue add "<what>" --ref <issue or box> --owner-words "<their
   words>" --after "<condition>"`. Quote the owner's own words.
-- **GitHub is already the queue for issues:** an issue labelled
-  `status/ready` waiting for a slot needs no entry.
+- **GitHub is already the queue for issues:** an issue whose Status is
+  `Ready` waiting for a slot needs no entry.
 - **Work it:** at start (§4), on every heartbeat (`watch`) and whenever a
   hold lifts, run `scripts/factory queue list` and act on what's open, oldest first.
   Mark each `scripts/factory queue done ID "<what happened>"`, or `drop ID "<why>"`.
@@ -87,14 +87,17 @@ gh api "repos/<repo>/labels?per_page=100" --paginate --jq '.[].name' | grep -c '
 ```
 
 A repository is migrated when it has every `status/*` and `type/*` label
-(`docs/labels.md`). **In one that isn't, every open issue looks new, and
+(`docs/labels.md`; the status labels are still created, though Status
+lives in the Factory project). **In one that isn't, every open issue looks new, and
 none is.** Start no triage there.
 
 ## 3. Rebuild the state
 
 From GitHub, for each repository:
 
-- open issues and their `status/*`, `type/*`, `priority/*` labels;
+- open issues, their `type/*` and `priority/*` labels, and their Status in
+  the Factory project (`github`, Labels follow; an issue not in the project
+  yet is read from its `status/*` labels);
 - open PRs, their checks on the head commit, their mergeable state, and the
   issue each names (`Closes #N` / `Part of #N`);
 
@@ -107,7 +110,7 @@ Match them up by `repo` and `issue`. Then:
 - **A box of yours on an issue:** its state tag says where it stands.
 - **A box of yours showing a question without its tag:** tag it now
   (`workers`, A question without its tag).
-- **An issue `status/in-progress` with no box of yours:** someone else's
+- **An issue `In progress` with no box of yours:** someone else's
   worker has it. Start nothing for it.
 - **A community PR:** the community review lane (`docs/gates.md`; `github`,
   Closing): `scripts/factory launch community-review --repo R -p
@@ -131,12 +134,12 @@ Handle the events from §1 and `scripts/factory queue list`, then work through
    (`workers`, Launch). Its plan comes to the owner in its box.
 2. **What's waiting on a worker you hold:** rebase, fix CI, answer
    mechanical prompts.
-3. **`status/ready` issues** with a free slot.
+3. **`Ready` issues** with a free slot.
 4. **New issues** in migrated repositories: triage (`triage-intake`).
 
 After every event you handle:
 
-- An open issue with no `status/*` label and no triage box gets one now.
+- An open `New` issue (no Status) with no triage box gets one now.
 - Read the screen of every worker that went idle without a PR: a question
   can arrive as an idle "done" event (2026-11-07: a worker sat on one for
   two hours). It gets its `needs-input` tag (`workers`), or your answer if

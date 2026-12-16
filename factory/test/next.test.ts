@@ -1,5 +1,5 @@
 // factory launch next: the Next up order (docs/labels.md), the skill each
-// issue gets (docs/gates.md, `status/ready` and a free slot), and what
+// issue gets (docs/gates.md, `Ready` and a free slot), and what
 // holds a candidate back.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

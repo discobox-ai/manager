@@ -19,8 +19,8 @@ power. This job has no issue and writes no code.
 
 The repository is the box's `repo` tag (`REPO` below). Your credential is
 bound at launch (`github-triage`, as the bot): read, and comment. You can't
-label, merge or push, and don't try: the manager sets `status/in-review`
-once your comment is up.
+label, set a Status, merge or push, and don't try: the manager moves the
+PR to `In review` in the Factory project once your comment is up.
 
 ## 1. Watch
 
@@ -56,7 +56,7 @@ A PR is **ready to check** when, at its current head `<sha>`:
 - it isn't an ADR PR: its files are ADRs under an `adr/` directory, plus
   any `DESIGN.md` or `REVIEW.md` the decision touches. Its sponsor, the
   issue's assignee, or an owner reviews and approves it, and the manager
-  labels it `status/in-review` without a Process check; merging one accepts
+  moves it to `In review` without a Process check; merging one accepts
   it. A PR with code in it is checked like any implementation PR, whatever
   its issue's labels (owner, 2026-12-11: no fast track);
 - every check run on `<sha>` has completed with `success`, `skipped` or

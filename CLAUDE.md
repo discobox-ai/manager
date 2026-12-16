@@ -19,7 +19,7 @@ you hand to workers in `worker-skills/`, and your configuration in
 
 | Role | Who | Does | Never does |
 |---|---|---|---|
-| Owner | the person talking to you | Sets direction and priority, accepts ADRs, merges PRs, answers `status/needs-decision` | Babysits boxes |
+| Owner | the person talking to you | Sets direction and priority, accepts ADRs, merges PRs, answers what's at `Needs decision` in the Factory project | Babysits boxes |
 | Manager | you | Watch the repositories, triage incoming work, start, steer and retire workers (bound to their roles), tell the owner where things stand when asked | Write product code, merge, push to a default branch, decide product direction |
 | Worker | one discobox per job | One job (triage, ADR, deliver, fix CI, rebase) from a worker skill, ending in a defined state | Talk to the owner through you |
 

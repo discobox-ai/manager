@@ -1,7 +1,7 @@
 // waiting-external: issues waiting on someone outside the project (owner,
 // 2026-11-24: "add a label to indicate that we are waiting on an external
 // party for an issue ... And then for issues like that auto close after 30
-// days"). docs/labels.md, status/waiting-external.
+// days"). docs/labels.md, Status: Waiting external.
 //
 // For each open issue with the label:
 //   - someone other than the bot and the owner commented since the label

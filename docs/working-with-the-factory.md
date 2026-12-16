@@ -18,7 +18,7 @@ waiting on an owner: decisions, credentials and PRs to approve (owner, 2026-12-1
 
 Team members (the org's `triage` team) can also ask it, on Slack, for
 triage work on issues (owner, 2026-12-12): file an issue, sponsor one
-themselves ("I'll sponsor 2415"), assign people and set labels, close one
+themselves ("I'll sponsor 2415"), assign people, set labels and move cards in the Factory project, close one
 as a duplicate or not planned, and answer a worker's question on an issue
 they sponsor. The same team has the Triage role on GitHub, so they can do
 all of that there too. They can't change the factory itself (this
@@ -33,10 +33,12 @@ decide, and the factory passes the request on.
 1. Someone files an issue in a watched repository.
 2. A triage worker starts on it automatically. It finds the code, reproduces
    the problem, proposes labels and says whether it needs a design. The issue
-   ends at `status/triaged`.
+   ends at `Triaged` in the Factory project (the org's project #5, where
+   every issue's Status lives; it used to be the `status/*` labels).
 3. Nothing more happens until a person sponsors it. A sponsor is someone
-   assigned to the issue who puts `status/ready` on it, on GitHub or by
-   telling Norm "I'll sponsor N". The factory doesn't assign people unless
+   assigned to the issue who moves its card to `Ready` in the Factory
+   project, or tells Norm "I'll sponsor N". The factory doesn't read a
+   `status/*` label any more: move the card. The factory doesn't assign people unless
    they, the owner or a co-owner ask it to. An issue whose
    fix changes only test code is the one exception: triage marks it
    `test-only`, and it starts without a sponsor.
@@ -55,7 +57,7 @@ waiting for a sponsor.
 ## Writing an ADR yourself
 
 You don't have to let a worker write the ADR. Leave the issue at
-`status/triaged` while you work it out with your own agent. Then open a PR
+`Triaged` while you work it out with your own agent. Then open a PR
 that adds the ADR under `docs/adr/` and says `Part of #N` in its description.
 From then on the factory won't start its own ADR worker for that issue. It
 doesn't matter who opened the PR. As with any ADR, the issue's assignee

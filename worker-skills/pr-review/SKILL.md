@@ -16,7 +16,7 @@ check) and has no review yet. You review the change as a second reader for
 the owner, post your review, findings included, as one comment on the PR,
 and power off. Below 90 its worker addresses your review, and the manager
 wakes you for a follow-up review (§9) of the new head or the worker's
-Response. A PR goes to the owner (`status/in-review`) once a review at its
+Response. A PR goes to the owner (Status `In review`) once a review at its
 head scores 90 or more, or at an impasse: the worker declares one, or the PR
 has had three reviews, whatever the scores (owner, 2026-12-15: "yeah 3
 rounds"). The review lives in the comment, not in this box (co-owner,

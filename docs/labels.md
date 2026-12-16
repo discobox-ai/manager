@@ -1,45 +1,57 @@
 # Labels
 
-Every open issue in a watched repository has exactly one `status/*` label (or
-none, which means new). The other groups describe it.
+Every open issue and PR in a watched repository has one **Status**: the
+Status field of its item in the org-wide Factory project (discobox-ai,
+project #5; Status in the Factory project, below). No Status, or `New`,
+means new. Labels describe it: `type/*`, `priority/*`, `area/*` and the
+others below stay labels. The `status/*` labels were the status until the
+cutover (owner, 2026-12-16: "Can we just switch completely to project
+mode?", then "Do it."); an item not in the project yet is still read from
+them until the `project-sync` rule adds it.
 
-## status/* — where it is
+## Status — where it is
 
-| Label | Means | Set by |
+The manager sets an item's Status through `scripts/factory` (its rules,
+`launch`, and `item-status <owner/repo#N> "<Status>" --apply` by hand);
+people move cards in the project. Each option was a `status/*` label,
+shown beside it.
+
+| Status (was) | Means | Set by |
 |---|---|---|
-| (none) | New; triage starts | – |
-| `status/triaged` | Scoped and labelled, waiting for priority or a slot | triage worker's verdict, applied by the manager |
-| `status/needs-decision` | The owner has to decide something before work starts; the issue says what | manager |
-| `status/needs-input` | Its worker is waiting on the owner in the box (a question on its screen) | manager, from the box's `needs-input` tag or its screen |
-| `status/ready` | Go: the next free worker takes it, once it has a sponsor: the newest `status/ready` was put on by one of its assignees (owner, 2026-12-11: "The loop should only pickup issues that: 1. Has a person assigned. 2. One of the people assigned has put the status/ready label on the issue."), or it's `test-only` or `type/flake` (Sponsors, below) | an assignee; the bot sets it only for test-only or flake work |
-| `status/in-progress` | A box of ours is working on it: launched, tagged `issue=N`, and named on the issue ("**In progress:** … discobox:///<id>") | manager, only through `scripts/factory launch` |
-| `status/in-review` | Its PR is green, waiting for a person's review. On a PR: ready for review now (an ADR PR by its issue's assignee, the sponsor, or an owner; owner, 2026-12-11), the one label the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20); **and** its PR review at the head scored 90 or more, or the review is at an impasse (owner, 2026-12-09): the worker declared one, or it has had three reviews (owner, 2026-12-15). Kept by `scripts/factory heartbeat --apply` (`pr-in-review`) | manager |
-| `status/blocked` | Waiting on something specific that isn't done: another issue or PR (linked), an owner action, an outside fix. A comment says what | manager or worker |
-| `status/waiting-external` | Waiting on someone outside the project: a reporter's details, a vendor, an upstream fix. A comment **addresses them by @-mention** with the questions ("@login, could you …"), never only about them in the third person (owner, 2026-11-24). A reply from them takes it off and back to triage; 30 days with none closes the issue as not planned (owner, 2026-11-24). Kept by `scripts/factory heartbeat --apply` (`waiting-external`) | manager, when triage's `Next` is "needs … from the reporter" and the reporter is outside (the owner's, a co-owner's or the bot's own issue gets `status/needs-input`), or the owner says so |
-| `status/paused` | Parked on purpose: nothing wrong, just not now (its milestone isn't being worked, the owner deferred it). A comment says why and what resumes it | manager |
+| `New` (no label) | New; triage starts | – |
+| `Triaged` (`status/triaged`) | Scoped and labelled, waiting for priority or a slot | triage worker's verdict, applied by the manager |
+| `Needs decision` (`status/needs-decision`) | The owner has to decide something before work starts; the issue says what | manager |
+| `Needs input` (`status/needs-input`) | Its worker is waiting on the owner in the box (a question on its screen) | manager, from the box's `needs-input` tag or its screen |
+| `Ready` (`status/ready`) | Go: the next free worker takes it, once it has a sponsor: the newest move to `Ready` was made by one of its assignees (owner, 2026-12-11: "The loop should only pickup issues that: 1. Has a person assigned. 2. One of the people assigned has put the status/ready label on the issue."; the label is now the project's Ready), or it's `test-only` or `type/flake` (Sponsors, below) | an assignee, moving the card; the bot sets it only for test-only or flake work |
+| `In progress` (`status/in-progress`) | A box of ours is working on it: launched, tagged `issue=N`, and named on the issue ("**In progress:** … discobox:///<id>") | manager, only through `scripts/factory launch` |
+| `In review` (`status/in-review`) | Its PR is green, waiting for a person's review. On a PR: ready for review now (an ADR PR by its issue's assignee, the sponsor, or an owner; owner, 2026-12-11), the one status the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20); **and** its PR review at the head scored 90 or more, or the review is at an impasse (owner, 2026-12-09): the worker declared one, or it has had three reviews (owner, 2026-12-15). Kept by `scripts/factory heartbeat --apply` (`pr-in-review`) | manager |
+| `Blocked` (`status/blocked`) | Waiting on something specific that isn't done: another issue or PR (linked), an owner action, an outside fix. A comment says what | manager (a worker asks the manager) |
+| `Waiting external` (`status/waiting-external`) | Waiting on someone outside the project: a reporter's details, a vendor, an upstream fix. A comment **addresses them by @-mention** with the questions ("@login, could you …"), never only about them in the third person (owner, 2026-11-24). A reply from them moves it back to triage; 30 days with none closes the issue as not planned (owner, 2026-11-24). Kept by `scripts/factory heartbeat --apply` (`waiting-external`) | manager, when triage's `Next` is "needs … from the reporter" and the reporter is outside (the owner's, a co-owner's or the bot's own issue goes to `Needs input`), or the owner says so |
+| `Paused` (`status/paused`) | Parked on purpose: nothing wrong, just not now (its milestone isn't being worked, the owner deferred it). A comment says why and what resumes it | manager |
+| `Done` (closed) | Closed or merged. The factory sets it when it closes an issue, and `project-sync` sets any closed item left behind; the project has no workflow that does it | manager |
 
 **In progress means a box, always** (owner, 2026-11-16). `scripts/factory launch`
 sets it, only after the box exists, with a comment naming the box. Never set
 it by hand: not when a decision unblocks an issue, not when you reopen one,
 not while you mean to start a worker soon. Until the box is up, it's
-`status/ready`. When the box is retired or archived without the issue done,
-the label goes back to what the issue now is (`ready`, `blocked`, `paused`,
-`in-review` if its PR is green), in the same step. A worker that takes over a box (`submit`,
+`Ready`. When the box is retired or archived without the issue done, the
+Status goes back to what the issue now is (`Ready`, `Blocked`, `Paused`,
+`In review` if its PR is green), in the same step. A worker that takes over a box (`submit`,
 adoption, a platform worker's job) gets the same comment naming where the
 work is happening. The heartbeat's `stale-in-progress` rule lists any
 in-progress issue with no live box of ours (`watch`).
 
-**A blocked or paused label never stands alone** (owner, 2026-11-09): when you
+**A Blocked or Paused Status never stands alone** (owner, 2026-11-09): when you
 set either one, post a comment in the same step that says what it waits on,
 with a link (`Blocked on discobox-ai/discobox#865` / `Paused: v0.20 work; the
 owner is working v0.19.x only (2026-11-07). Resumes when v0.20 starts.`). When
-the reason changes, comment again; when it clears, swap the label and say so.
+the reason changes, comment again; when it clears, move it on and say so.
 An issue or PR that waits on another one also links it in its body where the
 template has room (`Depends on #N`).
 
 ## Status in the Factory project
 
-Status is moving from these labels to the Status field of one org-wide
+Status moved from the `status/*` labels to the Status field of one org-wide
 GitHub Project, discobox-ai's **Factory** (#5) (owner, 2026-12-16: "Org
 wide, one-to-one, those labels are fine, turn off all automations and let
 the factory do it, a new one"). It is one to one: no label is New,
@@ -47,13 +59,13 @@ the factory do it, a new one"). It is one to one: no label is New,
 progress, `status/in-review` In review, `status/needs-input` Needs input,
 `status/needs-decision` Needs decision, `status/waiting-external` Waiting
 external, `status/blocked` Blocked, `status/paused` Paused; closed or merged
-is Done. The project has no workflows: the factory alone sets it. `type/*`,
-`priority/*` and `area/*` stay labels.
+is Done. The project has no workflows: the factory alone sets it, and people
+move cards. `type/*`, `priority/*` and `area/*` stay labels.
 
-It goes in three steps, each a switch in `manager.yaml` `github.project`:
+It went in three steps, each a switch in `manager.yaml` `github.project`:
 
-1. **Off** (`statusWrite: false`, `statusSource: labels`): the labels, as
-   above. Nothing reads or writes the project.
+1. **Off** (`statusWrite: false`, `statusSource: labels`): the labels.
+   Nothing reads or writes the project.
 2. **Dual write** (`statusWrite: true`): the labels are still the truth.
    Every status label the factory sets also sets the item's Status, adding
    it to the project first; closing an issue sets Done. The heartbeat's
@@ -61,16 +73,51 @@ It goes in three steps, each a switch in `manager.yaml` `github.project`:
    sets back a Status that differs from its labels (a label put on by hand).
    `scripts/factory project-sync --apply` does every item at once, and sets
    closed and merged ones Done: the migration.
-3. **Cutover** (`statusSource: project`): status is read from the project.
-   The factory writes it there only, never a status label; an item not in
-   the project yet is read from its labels until `project-sync` adds it. A
-   sponsor is whoever last moved the issue to Ready (its timeline's
-   project Status changes), not who put `status/ready` on.
+3. **Cutover** (`statusSource: project`; owner, 2026-12-16: "Can we just
+   switch completely to project mode?", then "Do it."): now. Status is read
+   from the project. The factory writes it there only, never a status
+   label; an item not in the project yet is read from its labels until
+   `project-sync` adds it with the Status they say. A status label put on
+   or taken off by hand changes nothing for an item in the project. A
+   sponsor is whoever last moved the issue to `Ready` (its timeline's
+   project Status changes; GitHub records the person who moved the card),
+   not who put `status/ready` on.
 
 When an item had two status labels (a PR paused on its own beside its
 issue's copy), the project shows the most telling one: Paused, Blocked,
 Needs decision, Needs input, Waiting external, In review, In progress,
 Ready, Triaged.
+
+**Reading and setting one by hand.** `scripts/factory item-status
+<owner/repo#N>` prints an item's Status (or that it isn't in the project,
+and its labels); `scripts/factory item-status <owner/repo#N> "<Status>"
+--apply` sets it, adding the item first. The Status may be the option
+(`In review`) or the label it was (`status/in-review`). The merge gate,
+which holds the owner's credential, reads Status with its own query
+(`worker-skills/merge-gate`, Reading an item's Status).
+
+### The cutover, in order
+
+Dual write must not run for long: with the labels the truth, `project-sync`
+sets back any card a person moved (02eea9b turned it off when it would
+have undone a move to Ready). So:
+
+1. **Before turning dual write on**, run `scripts/factory project-sync`
+   (a dry run, which works with the project off). Each "the project shows
+   X, its labels Y" line will be set back to Y. Where X is a move a person
+   made and the factory hasn't acted on yet (a card moved to `Ready` with
+   no box on it), put the matching label on first, so the labels agree.
+2. **Dual write on** (`statusWrite: true`, alone), pushed. Run
+   `scripts/factory project-sync --apply`, then the dry run again: it must
+   print nothing (0 changes).
+3. **Cutover** (`statusSource: project`), pushed at once, with the skills
+   that read Status. The loop and the long-lived boxes (merge-gate,
+   merge-queue, pr-check) re-read their skills.
+4. **Clear the labels** after a day of clean running: take every
+   `status/*` label off the open issues and PRs, so no one reads a stale
+   one. They no longer count; `migrate-labels` still creates them for now.
+   TODO: `scripts/factory project-sync --clear-labels [--apply]`, not built
+   yet; until it is, it's a one-off by hand.
 
 ## Assigned only when asked
 
@@ -80,14 +127,16 @@ triage group to talk to you to do triage work"; owner,
 2026-12-11: "You should not assign anyone to an issue unless you are asked
 to. For example, an owner or co-owner could ask you to assign a specific
 issue to someone."). Assignment means ownership: the assignee sponsors the
-work by putting `status/ready` on it (Sponsors, below). A team member's
-"I'll sponsor N" is a request to assign them and add `status/ready`. When
-one of them asks, `scripts/factory assign <owner/repo#N> <login>` does it; no
+work by moving it to `Ready` in the Factory project (Sponsors, below). A
+team member's "I'll sponsor N" is a request to assign them and move it to
+`Ready`; since the bot's own move sponsors nothing, the loop starts it with
+`--owner-go` (the `start` skill, triage role). Moving the card themselves
+sponsors it with nothing more. When one of them asks, `scripts/factory assign <owner/repo#N> <login>` does it; no
 heartbeat rule assigns or unassigns anyone.
 
-What waits on the owner is its label, not an assignment: `status/in-review`
-(review and merge), `status/needs-input` (answer the worker in its box) and
-`status/needs-decision` (the decision the issue states), with a line in
+What waits on the owner is its Status, not an assignment: `In review`
+(review and merge), `Needs input` (answer the worker in its box) and
+`Needs decision` (the decision the issue states), with a line in
 #factory. (Until 2026-12-11 the `owner-attention` rule
 assigned the owner to everything carrying one of those; its old
 assignments were left in place.)
@@ -95,14 +144,14 @@ assignments were left in place.)
 **The owner answers by commenting** (owner, 2026-12-01: "how else would I
 answer something that needs decision or input? I'm just going to add a
 comment ... the comment needs to be read and understood"). A comment by the
-owner on an issue labelled `status/needs-decision` or `status/needs-input`,
+owner on an issue at `Needs decision` or `Needs input`,
 in GitHub or from their own UI, in any words, is their answer. Read it and
 act on it as if they'd said it in chat: a decision moves the issue to the
 status it implies, with one comment saying what happens next; an answer to
 a worker's question is typed into the worker's box, which is woken; a
 question back gets answered. Never ask them to restate it in another form.
 The heartbeat's `owner-answer` rule flags any such comment until you act:
-until the issue's status label or a comment by the bot is newer than it. So
+until the issue's last Status change or a comment by the bot is newer than it. So
 when the answer leaves the status as it is (relayed to a worker, which asks
 something new), say so in a comment. A worker's report posted under the
 owner's account looks like their answer: comment the question it leaves
@@ -121,32 +170,34 @@ them.
 
 Work starts only when a person sponsors it: an issue is picked up for
 delivery or an ADR (`ready-launch`, `scripts/factory launch next`) only when
-the newest `status/ready` on it was put there by one of its current
-assignees, never the bot (`factory/src/sponsor.ts`). The bot doesn't assign
-anyone unless an owner or co-owner asks it to, so a person assigns and
-readies. Triage stays automatic and ends at `status/triaged`.
+the newest move to `Ready` in the Factory project was made by one of its
+current assignees, never the bot (`factory/src/sponsor.ts`, from the
+issue's project Status changes, whose actor GitHub records as the person
+who moved the card). The bot doesn't assign anyone unless an owner or
+co-owner asks it to, so a person assigns and moves the card to `Ready`.
+Triage stays automatic and ends at `Triaged`.
 
 The one exception (owner, 2026-12-11: "the only exception should be 'any
 change that only changes test code'"): an issue labelled `test-only`, which
-only a triage verdict sets, may start with the bot's own `status/ready`.
+only a triage verdict sets, may start with the bot's own move to `Ready`.
 So may a flaky test's fix, `type/flake` (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through"): triage
-sets `status/ready` on a flake that's ready to deliver, and it starts with no
+moves a flake that's ready to deliver to `Ready`, and it starts with no
 sponsor.
 
 The owner's own word stands in for a sponsor on one named issue (owner,
 2026-12-11: "2270 continues"): when the owner or a co-owner says, in their
-own words, that an issue's work goes ahead, the loop puts `status/ready` on
-it and launches it with `scripts/factory launch next --repo R --issue N
---owner-go --apply`, quoting them on the issue. With `--owner-go` an issue at
-`status/triaged` starts too, so the label needn't be set by hand. Nobody else's word does,
+own words, that an issue's work goes ahead, the loop launches it with
+`scripts/factory launch next --repo R --issue N --owner-go --apply`,
+quoting them on the issue. With `--owner-go` an issue at `Triaged` starts
+too, so its Status needn't be set by hand. Nobody else's word does,
 and the heartbeat never uses `--owner-go`.
 
-The bot otherwise sets `status/triaged`, not `status/ready`: triage ends
-there, and so do issues the bot files. It may put `status/ready` back on an
-issue a person already sponsored (its blocker closed, its ADR merged, its
-box retired mid-job): the sponsor is the newest person, not the bot, to put
-it on, so that keeps their sponsorship. On anything else the bot's own
-`status/ready` sponsors nothing, and the issue waits.
+The bot otherwise sets `Triaged`, not `Ready`: triage ends there, and so
+do issues the bot files. It may move an issue a person already sponsored
+back to `Ready` (its blocker closed, its ADR merged, its box retired
+mid-job): the sponsor is the newest person, not the bot, to move it to
+`Ready`, so that keeps their sponsorship. On anything else the bot's own
+move to `Ready` sponsors nothing, and the issue waits.
 
 **The sponsor approves the ADR** (owner, 2026-12-11: "it is the assignee's
 responsibility to review and approve the ADR. An owner approving it is also
@@ -200,7 +251,7 @@ What starts next, in four groups, each by
    owner keeps out of the release (disco-vm drivers).
 
 **The untriaged backlog waits** (owner, 2026-11-04): open issues that were
-never triaged (no `status/*` label, filed before 2026-11-04) are triaged only
+never triaged (Status `New`, filed before 2026-11-04) are triaged only
 when a slot is free with nothing in groups 1-4 ready to start. A newly
 filed issue is still triaged when it arrives (`triage-intake`).
 
@@ -240,7 +291,8 @@ direction change is a comment on it. Each issue in the effort says
 ## Migration
 
 A repository is **migrated** once it has every `status/*` and `type/*` label
-above. Until then the manager starts no triage in it (`gates.md`); a
+above (the `status/*` labels are still created, though Status now lives
+in the project). Until then the manager starts no triage in it (`gates.md`); a
 `migrate-labels` worker plans the migration, the owner approves the plan in
 its box, and it applies it.
 

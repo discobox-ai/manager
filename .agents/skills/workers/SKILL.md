@@ -32,8 +32,8 @@ in this file or one of those.
 **Use `scripts/factory launch`** (owner, 2026-11-04). It reads the harness, server,
 fork owner and default branch from `manager.yaml`, the role from the worker
 skill, and the one delegated GitHub secret. It runs the box, tags it, and
-moves a deliver or ADR issue to `status/in-progress` (every other `status/*`
-comes off), with a comment naming the box. Never type `-H <harness>` or the
+moves a deliver or ADR issue to `In progress` in the Factory project,
+with a comment naming the box. Never type `-H <harness>` or the
 rest of the command by hand: a hand-typed harness matches `manager.yaml`
 only until the owner changes it.
 
@@ -56,7 +56,7 @@ naming its gates row or `manager.yaml` key:
 **The heartbeat launches ready work itself** (owner, 2026-12-09: "yes
 build it, we need to fix this crap"). On `--apply`, its `ready-launch`
 rule queues a `factory launch next --repo R --issue N` for each
-`status/ready` issue, and each new issue with no status label (its
+issue whose Status is `Ready`, and each `New` issue (its
 triage), with no live box (five a run), and its `pr-review` rule queues each first review
 (a follow-up wakes the PR's own review box). A
 background launch runner (`factory launch-runner`, `factory/src/launchqueue.ts`)
@@ -74,9 +74,9 @@ a fix-ci or rebase it flags, a long-lived box.
 
 **What starts next: `scripts/factory launch next`.** It ranks every open
 issue by `docs/labels.md`, Next up (new issues to triage first, flakes
-first; then `status/ready` by group, priority, oldest; then the untriaged
+first; then `Ready` by group, priority, oldest; then the untriaged
 backlog), skips any a live box holds or `pausedExcept` leaves out, picks the
-skill (`docs/gates.md`, `status/ready` and a free slot: `deliver-issue`;
+skill (`docs/gates.md`, `Ready` and a free slot: `deliver-issue`;
 `propose-adr` for an open design question no merged ADR covers, never a
 fast track (owner, 2026-12-11); `triage-issue` when untriaged),
 prints why, and with `--apply` launches it.
@@ -197,8 +197,9 @@ flag for tags):
 `discobox tag <id> repo=<owner>/<name> issue=<N> job=<job> fork=$FORK base=<defaultBranch> --description '<repo>#<N>: <title>'`
 (`fork` only for a role that pushes: deliver, ADR, fix, rebase, ad-hoc).
 The worker reads `repo` and `issue` from its tags, waiting a little for
-them, then names itself for the issue (`worker`, Name the box). Then set the
-issue to `status/in-progress`.
+them, then names itself for the issue (`worker`, Name the box). Then move the
+issue to `In progress` (`scripts/factory item-status <repo>#<N> "In progress"
+--apply`).
 
 ## Ad-hoc boxes
 
@@ -282,8 +283,8 @@ in review, and the owner merges.
    Done when, the PR's description as the design, and what its author
    tested. One issue per independent change. Give it the milestone the
    owner says, else the release the regression is in (say so), with
-   `status/triaged`: the takeover starts once a person sponsors it (an
-   assignee puts `status/ready` on; owner, 2026-12-11), so give the owner
+   Status `Triaged`: the takeover starts once a person sponsors it (an
+   assignee moves it to `Ready`; owner, 2026-12-11), so give the owner
    the issue. Leave the PR's design alone: an ADR in it the owner wrote
    is their decision.
 2. **Comment on the old PR**: `Taken over by the manager: tracked as #<issue>;
@@ -409,14 +410,14 @@ have all closed. Read its screen, wake it, and clear the tag
 
 ## A question without its tag
 
-**Every wait on the owner carries `status/needs-input` on its issue, however
+**Every wait on the owner puts its issue at `Needs input`, however
 it was asked** (owner, 2026-12-12: "why are the labels out of sync?"; six
 PRs sat in the dashboard's Open group while their workers waited on the
 owner, because those asks came as PR comments or credential requests and
 the boxes were tagged `blocked`). When you relay an owner move to
 `manager-chat` (a decision, a credential, a waiver, a review the gate can't
-do), set the issue to `status/needs-input`, or `status/needs-decision` for a
-choice between designs, in the same step, with a one-line comment naming
+do), move the issue to `Needs input`, or `Needs decision` for a
+choice between designs (`scripts/factory item-status`), in the same step, with a one-line comment naming
 the ask, and tag the box `needs-input`, not `blocked`. Put it back when the
 owner answers. The heartbeat's pr-status rule then mirrors it onto the PR.
 
@@ -429,10 +430,10 @@ yourself:
 discobox tag <id> needs-input --rm ready --rm blocked
 ```
 
-and set its issue to `status/needs-input` (`github` skill), with a one-line
+and move its issue to `Needs input` (`github` skill), with a one-line
 comment naming the topic in a few words, not the question. When the dialog
 is gone, drop the tag (`--rm
-needs-input`) and put the issue back to `status/in-progress`. An ad-hoc box
+needs-input`) and move the issue back to `In progress`. An ad-hoc box
 with no issue gets the tag only.
 
 ## Type into a worker
@@ -624,13 +625,13 @@ rebase reruns CI, and the next merge makes most of them conflict again.
   <base>.'`. Say nothing about the PR's draft state: "keep it a draft" once
   made two workers ask for a credential to turn a ready PR back into a draft
   (2026-11-04). The approval survives a rebase with the same patch.
-- **Not** a `status/paused` PR, and **not** a PR that isn't green yet: its
+- **Not** a `Paused` PR, and **not** a PR that isn't green yet: its
   worker rebases as part of its own work.
 - **One rebase per PR per base.** Don't ask again while it's rebasing or its
   CI is running, or for a base it's already rebased onto.
 - **An ADR PR isn't rebased until the owner approves it** (owner,
   2026-11-20). Every ADR merge conflicts the others on `docs/adr/README.md`'s
-  index rows. A green ADR PR is `status/in-review` even with a conflict
+  index rows. A green ADR PR is `In review` even with a conflict
   (the heartbeat's `pr-in-review` rule does it), and its `pr.conflict` wakes
   nothing (the `conflict` rule skips it until the owner approves).
   Once the owner approves it on GitHub (their latest review is APPROVED), or
@@ -777,11 +778,11 @@ stands. It acts on none of them; act on each, within `workers.max` and
 
 | Line | Means | Do |
 |---|---|---|
-| `in progress with … no box` | `status/in-progress`, no live box | relaunch its job, or put it back to `status/ready` and say why on the issue |
+| `in progress with … no box` | `In progress`, no live box | relaunch its job, or move it back to `Ready` and say why on the issue |
 | `asleep mid-job` | a worker box stopped or suspended mid-job: no open PR, not tagged `ready`, `blocked` or `needs-input` | start it and wake it on where it was |
-| `ready, no box` | `status/ready`, a sponsor (`docs/labels.md`, Sponsors), no live box | `scripts/factory launch next --apply` starts the next one (tracking issues with owner steps aren't box jobs: leave them). An unsponsored ready issue isn't listed: it waits for a person |
-| `unanswered` | the newest comment on an open issue isn't the bot's: the owner or a reporter said something and nothing answered (owner, 2026-11-25) | read it and act: apply an owner's decision (labels, a worker started or told); a reporter's reply re-triages it or goes to its box. Then comment, so the issue shows it was seen |
-| `untriaged, no box` | no `status/*` label, no live box | `scripts/factory launch next --apply` (it triages new issues first) |
+| `ready, no box` | `Ready`, a sponsor (`docs/labels.md`, Sponsors), no live box | `scripts/factory launch next --apply` starts the next one (tracking issues with owner steps aren't box jobs: leave them). An unsponsored ready issue isn't listed: it waits for a person |
+| `unanswered` | the newest comment on an open issue isn't the bot's: the owner or a reporter said something and nothing answered (owner, 2026-11-25) | read it and act: apply an owner's decision (its Status or labels, a worker started or told); a reporter's reply re-triages it or goes to its box. Then comment, so the issue shows it was seen |
+| `untriaged, no box` | `New` (no Status), no live box | `scripts/factory launch next --apply` (it triages new issues first) |
 
 A box whose issue closed is the `finished` rule's: it retires it.
 

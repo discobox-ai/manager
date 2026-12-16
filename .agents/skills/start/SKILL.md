@@ -252,10 +252,10 @@ From then on, in this session:
   recommendation (owner, 2026-11-22). The owner answers in the box. Your own
   questions you ask in full.
 - **The owner asks where things stand:** read GitHub and the boxes
-  yourself (their to-do list is the `status/in-review`,
-  `status/needs-input` and `status/needs-decision` labels and the
+  yourself (their to-do list is what the Factory project shows `In
+  review`, `Needs input` and `Needs decision`, and the
   #factory posts, not assignments, owner, 2026-12-11;
-  labels, PR checks, box tags; `needs-input` boxes by
+  Status, labels, PR checks, box tags; `needs-input` boxes by
   box, issue and topic), and answer in a few lines; ask the loop only for what isn't
   there.
 - **The owner has a new move** (the loop tells you, or you see it): tell
@@ -344,12 +344,14 @@ From then on, in this session:
     `triage` team) who may ask for triage work on issues (owner,
     2026-12-12: "allow members of the triage group to talk to you to do
     triage work"): file an issue; sponsor one themselves ("I'll sponsor
-    N": assign *them* and add `status/ready`, and ask the loop to start it
+    N": assign *them* and move it to `Ready` (`scripts/factory
+    item-status <repo>#<N> Ready --apply`), and ask the loop to start it
     with `launch next … --owner-go`, since the intake rule never counts a
-    `status/ready` the bot put on (2026-12-14: #2470 sat ready and
-    unstarted); an issue not yet triaged gets the assignee only, and the
-    loop adds the rest after triage); assign,
-    unassign and label issues; close one as a duplicate or not planned;
+    move to `Ready` the bot made (2026-12-14: #2470 sat ready and
+    unstarted; better still, they move the card to `Ready` themselves,
+    which sponsors it with no `--owner-go`); an issue not yet triaged gets the assignee only, and the
+    loop adds the rest after triage); assign, unassign, label and set
+    the Status of issues; close one as a duplicate or not planned;
     and answer a worker's question on an issue they sponsor. Pass each to
     the loop quoting them, as for the owner. Nothing else: they don't
     change this repository (its process, skills, roles or configuration;

@@ -27,7 +27,7 @@ separate ask.
       `<n>`.
    3. **Bump the pins.** File one discobox issue, "Pin the pool VM guest
       to vm/v<n> and vm-kernel/v<m>" (`type/chore`, `priority/critical`,
-      `status/ready`, in the release's milestone): `## Today` names the old
+      Status `Ready`, in the release's milestone): `## Today` names the old
       pins (`server/providers/guestimage/image.go`'s `DefaultVMImage`,
       `libkrun.DefaultKernelImage`) and the new digests from the runs;
       `## Done when` is the pins at the new digests, with CI green. It's a
@@ -146,8 +146,8 @@ only after step 2 is done and checked.
 ## The release status issue
 
 Each release has one issue in discobox-ai/discobox, titled `v<X.Y> release
-status`, in that release's milestone, labelled `type/chore`,
-`status/in-progress` and `tracking` (owner, 2026-11-07; v0.19's is
+status`, in that release's milestone, labelled `type/chore` and
+`tracking`, with Status `In progress` (owner, 2026-11-07; v0.19's is
 discobox#826; `tracking`: no worker is started for it, 2026-11-30). **Its
 body is the status**: you rewrite the whole body whenever the release's
 state changes (a candidate cut, a validation verdict, a blocker filed or

@@ -49,7 +49,11 @@ The owner takes responsibility for what it merges. `manager.yaml`
 `autoMerge` holds the settings; `enabled: false` stops it at once.
 
 - **It asks the owner for their own credential**, narrowed to merge, label,
-  comment and read in its repositories (its skill's §1).
+  comment and read in its repositories (its skill's §1). It reads each
+  issue's and PR's Status from the Factory project, so the owner's token
+  behind it must read org projects (`read:project`); a gate that can't read
+  the project refuses every merge and tags itself `blocked` saying so:
+  tell the owner.
 - **It merges only test-only PRs** (owner, 2026-12-11: "you can merge a
   PR once a person assigned to the issue has approved (or the owner or a
   co-owner has approved)" and "Test-only is the only exception"). Every
@@ -99,7 +103,7 @@ merge queue and auto-merge are not used.
   "re-approve" comment. Changing the policy means changing that script.
 - **`needs-rebase`:** wake that PR's worker to rebase at once (`workers`,
   Rebases).
-- **`status/blocked`** (a check failed after approval): wake its worker to
+- **Status `Blocked`** (a check failed after approval): wake its worker to
   fix it.
 - **"Merge bot: already on main"** on a PR: its commits landed but GitHub
   left it open (a merge during an outage). Close it with the issues API
@@ -139,8 +143,8 @@ conflict, its Process check) gets one `pr-review` box (`worker-skills/pr-review`
 It posts `**Merge score** at <sha>: **<n>/100 · <verdict>**` and powers
 off. A new head, or its worker's Response to merge score, wakes the same box
 for a follow-up review (owner, 2026-12-15: "we were supposed to continue
-with the same box for follow up reviews"). The PR is labelled
-`status/in-review` only at 90 or more, or at an impasse (owner,
+with the same box for follow up reviews"). The PR moves to
+`In review` only at 90 or more, or at an impasse (owner,
 2026-12-09). The heartbeat launches the first review itself (its
 `pr-review` rule queues `factory launch pr-review --repo R --pr P` for the
 background launch runner; owner, 2026-12-09), wakes the box for each later

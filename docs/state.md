@@ -3,8 +3,10 @@
 The manager keeps no state that only it can read. A new session, or a new
 manager, rebuilds where everything stands from three places:
 
-1. **GitHub.** Each open issue's `status/*` label, its linked PR, and that PR's
-   checks and mergeable state.
+1. **GitHub.** Each open issue's and PR's Status in the Factory project
+   (`docs/labels.md`, Status in the Factory project; its `status/*` labels
+   for one not in the project yet), its linked PR, and that PR's checks and
+   mergeable state.
 2. **Box tags.** Each worker the manager created carries
    `repo=<owner>/<name>`, `issue=<N>`, `job=<…>`, `pr=<P>`, and a state tag:
    `needs-input`, `blocked` or `ready` (defined in the `worker` worker skill).

@@ -36,7 +36,7 @@ for a repository covers a triage worker there too. To stay within the
 
 ## Project Status
 
-Status moves from the `status/*` labels to the Status field of the org-wide
+Status moved from the `status/*` labels to the Status field of the org-wide
 Factory project (owner, 2026-12-16; docs/labels.md, Status in the Factory
 project). The factory sets it with two GraphQL mutations,
 `addProjectV2ItemById` and `updateProjectV2ItemFieldValue`, in a route of
@@ -49,7 +49,7 @@ reach **any project the bot can write**, in any organization. That's why
 the bot is a writer on the Factory project only, and must stay so: making
 it a writer on another project gives the factory that project too.
 
-No worker sets a status label itself: the manager applies them all, and the
+No worker sets a Status (or a status label) itself: the manager sets them all, and the
 one role with label writes, `github-labels` (`migrate-labels`), isn't
 delegated (every repository is migrated). So no worker role gets the
 mutations.

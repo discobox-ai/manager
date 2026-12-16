@@ -61,8 +61,8 @@ discobox-monitor enable discobox-box --name workers -o created-by=me
 discobox-monitor enable command --name disk -o cmd='df -BG --output=avail / | tail -1' -o every=5m
 ```
 
-A `pr-labels` command monitor also keeps `status/in-review` every 5
-minutes between heartbeats:
+A `pr-labels` command monitor (named for the labels it once kept) also
+keeps PRs' `In review` Status every 5 minutes between heartbeats:
 
 ```sh
 discobox-monitor enable command --name pr-labels --update \
@@ -104,11 +104,11 @@ Monitor(
 - A `pr.comment` or `issue.comment` from a worker whose title or body starts
   `**Issue to file**` is a worker handing you an issue: file it (`github`,
   Filing and editing issues).
-- A comment on an issue carrying `status/waiting-external`: run
+- A comment on an issue whose Status is `Waiting external`: run
   `scripts/factory heartbeat --apply --only waiting-external` then, not at
   the heartbeat, and re-triage the issue or wake its box.
-- A comment by the owner on an issue carrying `status/needs-decision` or
-  `status/needs-input`, in any words, is their answer (`docs/labels.md`,
+- A comment by the owner on an issue whose Status is `Needs decision` or
+  `Needs input`, in any words, is their answer (`docs/labels.md`,
   The owner answers by commenting): read it and act on it now. The heartbeat's `owner-answer` rule flags any you
   miss, every run, until the issue's status moves.
 - Only one pop at a time: never run a bare `discobox-monitor pop` while the
@@ -152,7 +152,7 @@ something changed.
      issue closed (owner, 2026-11-15), and closes an issue its PR merged
      without closing.
    - `triage-verdict`: applies a triage verdict newer than the issue's
-     status label (labels and status) and retires the triage
+     last Status change (its labels, and its Status) and retires the triage
      box (`triage-intake`). A decision or a critical is a `tell the owner`
      line; a duplicate or a fix found is a `check`.
    - `stuck-drafts`: wakes the box of a draft PR of ours whose checks have
@@ -163,17 +163,19 @@ something changed.
      `~/.local/state/discobox-manager/factory-wakes.json`.
    - `longlived`: starts each long-lived box that is down, one at a time,
      and types it the re-arm line (2026-11-24: all of them sat stopped
-     after a restart, and nothing reached in-review). Norm is left out: it
+     after a restart, and nothing reached `In review`). Norm is left out: it
      sleeps 01:00–16:00 UTC by itself.
    - `skills`: copies `worker-skills/` into any running long-lived box
      whose skills differ and tells it to re-read them (Norm: copied only).
-   - `pr-in-review`: keeps `status/in-review` on every open PR.
+   - `pr-in-review`: keeps every open PR's Status at `In review` while it
+     qualifies.
    - `pr-milestone`: gives each of our PRs its issue's milestone.
-   - `needs-input`: labels the issue of a box tagged `needs-input`.
+   - `needs-input`: moves the issue of a box tagged `needs-input` to
+     `Needs input`.
    - No rule assigns anyone (owner, 2026-12-11; `docs/labels.md`,
      Assigned only when asked): `owner-attention` is gone.
-   - `waiting-external` (owner, 2026-11-24): takes the label off when the
-     outside party answers, and closes the issue after 30 days with none.
+   - `waiting-external` (owner, 2026-11-24): moves the issue off `Waiting
+     external` when the outside party answers, and closes the issue after 30 days with none.
 
    While `workers.paused`, it wakes only `pausedExcept` issues' boxes;
    while `workers.stopped`, it starts nothing. A `refused` line is

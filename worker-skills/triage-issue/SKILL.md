@@ -178,8 +178,9 @@ $ go test ./internal/pools -run TestSupersededReconcileDoesNotBackOff
 
 `Next` is one of:
 
-- ready to deliver (the manager labels it `status/triaged`: it starts once a
-  person sponsors it by assigning and readying it; owner, 2026-12-11);
+- ready to deliver (the manager moves it to `Triaged`: it starts once a
+  person sponsors it by assigning themselves and moving it to `Ready` in
+  the Factory project; owner, 2026-12-11);
 - ready to deliver, test only: only when the fix changes nothing but test
   code (tests, test data, and a DESIGN.md or REVIEW.md beside a test), as
   for a flaky test whose cause is in the test itself. This is the one kind
@@ -196,8 +197,8 @@ $ go test ./internal/pools -run TestSupersededReconcileDoesNotBackOff
 - needs `<specific info>` from the reporter (version, exact command, output,
   OS; never "more details please"). Ask them in the triage comment by
   @-mention ("@login, could you …"), never only about them in the third
-  person (owner, 2026-11-24). The manager labels the issue
-  `status/waiting-external`; it closes after 30 days with no reply;
+  person (owner, 2026-11-24). The manager moves the issue to
+  `Waiting external`; it closes after 30 days with no reply;
 - needs a macOS / Windows box;
 - duplicate of #M: the same defect or request. Say which one to **keep**:
   the one with a PR or box on it, else the one with the better reproduction

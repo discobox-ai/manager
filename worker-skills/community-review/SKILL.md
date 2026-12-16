@@ -107,7 +107,8 @@ Otherwise, post the findings on the PR as **one** comment for the
 contributor, by @-mention: what's good, what must change (file:line, why),
 what's optional. Plain and specific. Don't paste a reviewer's raw output.
 If there's something to change, tag `ready` with "waiting on the
-contributor": the manager labels it `status/waiting-external`, and you're
+contributor": the manager moves it to `Waiting external` (its Status in
+the Factory project), and you're
 woken when they push or reply. Each new head gets §1's safety read again
 before anything of it runs.
 

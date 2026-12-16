@@ -31,15 +31,20 @@ type Sponsorable = {
  * the bot) to put it on, among the label events read. The bot putting it
  * back on (a box retired mid-job) keeps the person's sponsorship; the bot
  * alone never sponsors. With status from the Factory project (`source`
- * project), it's whoever last moved it to Ready there.
+ * project), it's whoever last moved it to Ready there, or, newer, put the
+ * status/ready label on: a sponsorship given with the label before the
+ * cutover, while dual write moved the card as the bot, still counts.
  */
 export function sponsorOf(
   i: Sponsorable,
   bot: string | readonly string[],
   source: 'labels' | 'project' = 'labels',
 ): string | undefined {
-  const last = statusEventsIn(source, i)
+  const events = [...statusEventsIn(source, i)]
+  if (source === 'project' && i.projectItemId !== undefined) events.push(...(i.labelEvents ?? []))
+  const last = events
     .filter((e) => e.label === 'status/ready' && !!e.by && !loginIn(bot, e.by))
+    .sort((a, b) => a.at.localeCompare(b.at))
     .at(-1)
   if (!last?.by) return undefined
   return (i.assignees ?? []).includes(last.by) ? last.by : undefined
@@ -54,6 +59,10 @@ export function unsponsored(
   if (i.labels.includes(TEST_ONLY) || i.labels.includes(FLAKE)) return undefined
   if (sponsorOf(i, bot, source)) return undefined
   return (i.assignees ?? []).length === 0
-    ? 'no one is assigned: an assignee puts status/ready on it to start work'
-    : 'status/ready was not put on by one of its assignees'
+    ? source === 'project'
+      ? 'no one is assigned: an assignee moves it to Ready to start work'
+      : 'no one is assigned: an assignee puts status/ready on it to start work'
+    : source === 'project'
+      ? 'not moved to Ready by one of its assignees'
+      : 'status/ready was not put on by one of its assignees'
 }

@@ -690,3 +690,33 @@ test('item-status: already there, a bad Status, a bad ref, and the project off',
   assert.match(off.out.at(-1)!, /not applied/)
   assert.deepEqual(gh.calls, [])
 })
+
+test('at cutover, a sponsorship given with the label before it still counts; the newest person wins', () => {
+  const i = {
+    labels: [],
+    assignees: ['a-dev', 'b-dev'],
+    projectItemId: 'PVTI_1',
+    // Dual write moved the card as the bot; the person put the label on.
+    labelEvents: [{ label: 'status/ready', at: '2026-12-10T00:00:00Z', by: 'a-dev' }],
+    statusEvents: [
+      { status: 'Ready', previous: 'Triaged', at: '2026-12-10T00:00:01Z', by: 'the-bot' },
+    ],
+  }
+  assert.equal(sponsorOf(i, 'the-bot', 'project'), 'a-dev')
+  // A later move to Ready by another assignee is newer.
+  const moved = {
+    ...i,
+    statusEvents: [
+      ...i.statusEvents,
+      { status: 'Ready', previous: 'Blocked', at: '2026-12-17T00:00:00Z', by: 'b-dev' },
+    ],
+  }
+  assert.equal(sponsorOf(moved, 'the-bot', 'project'), 'b-dev')
+  // Not in the project yet: its labels, as before.
+  assert.equal(sponsorOf({ ...i, projectItemId: undefined }, 'the-bot', 'project'), 'a-dev')
+  // Nobody but the bot: no sponsor, and the reason speaks of the project.
+  assert.match(
+    unsponsored({ ...i, labelEvents: [] }, 'the-bot', 'project') ?? '',
+    /not moved to Ready by one of its assignees/,
+  )
+})

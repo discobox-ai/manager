@@ -64,21 +64,22 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
   is stopped waiting on the number, type the link into its box. A worker
   asking for a credential to file an issue gets pointed here instead.
 - **A PR says on its face whether it's ready for the owner** (owner,
-  2026-11-09). Every open PR in a watched repository carries exactly one
-  `status/*` label, set by you:
-  - `status/in-review`: **review it now.** Out of draft, every check green,
+  2026-11-09). Every open PR in a watched repository has one Status in the
+  Factory project (`docs/labels.md`, Status in the Factory project), set by
+  you:
+  - `In review`: **review it now.** Out of draft, every check green,
     discobox-review signed off, verify done or its gap stated, and a Process
     check posted for this head (an ADR PR needs none). It's "Review and
     merge" for the owner. The heartbeat's `pr-in-review` rule keeps it
     (`docs/labels.md`).
-  - `status/in-progress`: a worker is still on it (a draft, checks running,
+  - `In progress`: a worker is still on it (a draft, checks running,
     review not finished, a rebase or fix owed), or it's a PR being taken over
     (the bot's PR will supersede it). Nothing for the owner yet.
-  - `status/needs-input` / `status/needs-decision`: waiting on the owner for
+  - `Needs input` / `Needs decision`: waiting on the owner for
     an answer, not a review (say what when you tell the owner).
-  - `status/blocked`: waiting on something specific (another PR or issue,
+  - `Blocked`: waiting on something specific (another PR or issue,
     an owner action).
-  - `status/paused`: parked on purpose (its milestone isn't being worked).
+  - `Paused`: parked on purpose (its milestone isn't being worked).
 
   Either of the last two needs a comment in the same step saying what it
   waits on, with a link (`docs/labels.md`).
@@ -87,20 +88,38 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
   `triage` team member asks (owner, 2026-12-11 and 2026-12-12;
   `docs/labels.md`, Assigned only when asked): then
   `scripts/factory assign <owner/repo#N> <login>`. What waits on the owner
-  is its label, not an assignment.
-  Swap the label whenever that changes (a new push to an `in-review` PR goes
-  back to `in-progress` until its checks and process comment are fresh again).
-  `gh api -X POST repos/<repo>/issues/<PR>/labels -f 'labels[]=status/…'` and
-  `-X DELETE repos/<repo>/issues/<PR>/labels/<old>`. A merged or closed PR
-  drops its status label.
+  is its Status, not an assignment.
+  Move it whenever that changes (a new push to an `In review` PR goes
+  back to `In progress` until its checks and process comment are fresh
+  again): `scripts/factory item-status <repo>#<PR> "<Status>" --apply`. A
+  merged or closed PR is `Done`.
 - **A PR carries its issue's milestone** (owner, 2026-11-07, PR 782): the
   heartbeat's `pr-milestone` rule sets each of our PRs' milestone to its
   issue's (the one it closes, else its `Part of #N`), every heartbeat, so
   a milestone moved on the issue follows. It never clears one; issues in
   different milestones are a `check`.
-- Labels follow `docs/labels.md`. Changing an issue's `status/*` means
-  removing the old one in the same call:
-  `--remove-label status/ready --add-label status/in-progress`.
+- Labels follow `docs/labels.md`. Status isn't a label any more: an
+  issue's or PR's Status is a field of the Factory project (discobox-ai,
+  project 5; `docs/labels.md`, Status in the Factory project), and an item
+  has one, so setting it replaces the old one.
+  `scripts/factory item-status <owner/repo#N>` prints it, and
+  `scripts/factory item-status <owner/repo#N> "<Status>" --apply` sets it
+  (a dry run without `--apply`), adding the item to the project if it
+  isn't in it. It never writes a label. Never put a `status/*` label on by
+  hand: nothing reads it, except on an item not in the project yet, which
+  is read from its labels until the `project-sync` rule adds it. Reading
+  many at once, list the project's items in one query:
+
+  ```sh
+  gh api graphql --paginate -f query='query($endCursor: String) {
+    organization(login: "discobox-ai") { projectV2(number: 5) {
+      items(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor }
+        nodes { fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+          content { ... on Issue { number state repository { nameWithOwner } }
+                    ... on PullRequest { number state repository { nameWithOwner } } } } } } } }' \
+    --jq '.data.organization.projectV2.items.nodes[] | select(.content.number) |
+      "\(.content.repository.nameWithOwner)#\(.content.number) \(.content.state) \(.fieldValueByName.name // "")"'
+  ```
 
 ## The process comment
 
@@ -113,8 +132,8 @@ check: missing**` comment for the worker. Your part:
 
 - on its Process check (a `pr.comment` by the bot starting `**Process
   check** at`): run `scripts/factory heartbeat --apply --only
-  pr-in-review`, which sets
-  `status/in-review`; it's now "Review and merge" for the owner (tell
+  pr-in-review`, which moves it to
+  `In review`; it's now "Review and merge" for the owner (tell
   `manager-chat`);
 - on its `**Process check: missing**`: wake the PR's worker and type
   "pr-check says the PR is missing: <its lines>. Fix it and update the PR
@@ -170,11 +189,11 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
     or not"): nobody approves a community PR's workflow runs, and its CI
     result plays no part. The box's safety read of each head is what
     decides whether anything of it runs or is taken over.
-  - **Waiting on the contributor:** `status/waiting-external`, as for any
+  - **Waiting on the contributor:** `Waiting external`, as for any
     outside party; their push or reply wakes the box.
   - **Recommendation "merge it":** that comment at the PR's head stands in
     for its Process check (the heartbeat's `pr-in-review` rule reads it), so the PR
-    goes to `status/in-review` (its CI, if GitHub holds it, is the owner's
+    goes to `In review` (its CI, if GitHub holds it, is the owner's
     to run or skip in GitHub; the factory doesn't ask), gets its PR review (a `pr-review` box's Merge score), and the
     owner merges it.
   - **"Take it over":** tell the owner; on their word it's a takeover

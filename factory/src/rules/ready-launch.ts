@@ -8,8 +8,8 @@
 // which routes the skill (triage, ADR, delivery) with all
 // its gates; at most BATCH a run, so a backlog doesn't flood the pool.
 //
-// gates.md rows: "`status/ready` and a free slot"; "New issue, no `status/*`
-// label, in a migrated repository" (`launch next` routes it to triage-issue).
+// gates.md rows: "`Ready` and a free slot"; "New issue, Status `New`,
+// in a migrated repository" (`launch next` routes it to triage-issue).
 import { hasAnyStatus, hasStatus, statusSource } from '../status.ts'
 import { GATES } from '../gates.ts'
 import { TRACKING } from '../labels.ts'

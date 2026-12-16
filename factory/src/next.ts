@@ -1,6 +1,6 @@
 // factory launch next: which issue starts next, and with which worker skill
-// (docs/gates.md, "`status/ready` and a free slot" and "New issue, no
-// `status/*` label, in a migrated repository"; docs/labels.md, Next up).
+// (docs/gates.md, "`Ready` and a free slot" and "New issue, Status
+// `New`, in a migrated repository"; docs/labels.md, Next up).
 // Pure: it ranks what commands/launch.ts read, and says why for each pick.
 import { statusSource, statusesOf } from './status.ts'
 import type { Config } from './config.ts'
@@ -192,8 +192,7 @@ const adrPrs = (d: IssueDetail) =>
   )
 
 /**
- * The worker skill for an issue (gates.md, "`status/ready` and a free
- * slot"): with no design question, or one an accepted ADR covers,
+ * The worker skill for an issue (gates.md, "`Ready` and a free slot"): with no design question, or one an accepted ADR covers,
  * `deliver-issue`; otherwise `propose-adr`, the ADR in its own PR (owner,
  * 2026-12-11: no fast track; a leftover `adr-fast-track` label is ignored).
  * Untriaged: `triage-issue`.

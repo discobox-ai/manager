@@ -5,9 +5,9 @@
 // launch.
 //
 // gates.md rows:
-//   "An issue is `status/in-progress` but no box of yours holds it" (orphan).
-//   "New issue, no `status/*` label, in a migrated repository" (untriaged).
-//   "`status/ready` and a free slot" (ready-idle).
+//   "An issue is `In progress` but no box of yours holds it" (orphan).
+//   "New issue, Status `New`, in a migrated repository" (untriaged).
+//   "`Ready` and a free slot" (ready-idle).
 //   "An event for a sleeping worker's PR or ADR" (unanswered).
 // A worker asleep mid-job is the liveness rule's: it wakes it.
 //
