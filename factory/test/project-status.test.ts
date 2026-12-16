@@ -85,16 +85,14 @@ class FakeProject implements ProjectWriter {
 
 // ------------------------------------------------------------------ config
 
-test('manager.yaml: github.project parses, off by default; a bad statusSource fails', () => {
+test('manager.yaml: github.project parses; a bad statusSource fails', () => {
+  // The real file's switches change with the rollout (2026-12-16: dual
+  // write on), so only its project and the switches' types are checked.
   const real = parseConfig(readFixture('../../../manager.yaml'))
-  assert.deepEqual(real.github.project, {
-    owner: 'discobox-ai',
-    number: 5,
-    statusWrite: false,
-    statusSource: 'labels',
-  })
-  assert.equal(statusMode(real), 'labels')
-  assert.equal(projectRead(real), undefined)
+  assert.equal(real.github.project?.owner, 'discobox-ai')
+  assert.equal(real.github.project?.number, 5)
+  assert.equal(typeof real.github.project?.statusWrite, 'boolean')
+  assert.ok(['labels', 'project'].includes(real.github.project?.statusSource ?? ''))
   assert.equal(statusMode(config()), 'labels')
   assert.equal(statusMode(DUAL), 'dual')
   assert.equal(statusMode(CUT), 'project')
