@@ -55,6 +55,23 @@ export type SecretRequest = {
 export const providerOf = (r: SecretRequest): Provider | undefined =>
   PROVIDERS.find((p) => r.envName === p.env)
 
+/**
+ * Whether a request's reason says it needs the raw value now. A sentence
+ * that only says it may ask later ("If the run fails with the stand-in, I
+ * will ask for the raw value") doesn't count (2026-12-16: #2536's use-only
+ * boxd and archil requests were refused for that sentence).
+ */
+export function needsRaw(justification: string): boolean {
+  return justification
+    .split(/(?<=[.!?;])\s+|\n+/)
+    .some(
+      (s) =>
+        /\braw\b/i.test(s) &&
+        !/^\s*(if|should|in case|unless)\b/i.test(s) &&
+        !/\bif\b[^.]*\bfails?\b/i.test(s),
+    )
+}
+
 /** Why a request isn't one to approve here, or undefined when it is. */
 export function providerRefusal(r: SecretRequest, boxes: Box[]): string | undefined {
   if (r.status !== 'pending') return 'not pending'
@@ -64,7 +81,7 @@ export function providerRefusal(r: SecretRequest, boxes: Box[]): string | undefi
   // A request can't ask for the raw value (only the approver chooses it), so
   // one whose reason says it needs it is left for the owner, who alone
   // grants raw (2026-12-11: #2240's was answered with a stand-in it can't use).
-  if (/\braw\b/i.test(r.justification ?? '')) return 'says it needs the raw value'
+  if (needsRaw(r.justification ?? '')) return 'says it needs the raw value'
   const hosts = (r.use?.routes ?? []).flatMap((x) => x.hosts ?? [])
   if (hosts.length === 0 || !hosts.every(p.host)) return `a route outside ${p.name}`
   const box = boxes.find((b) => b.id === r.sandboxId)

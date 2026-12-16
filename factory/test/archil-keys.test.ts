@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  needsRaw,
   PROVIDERS,
   archilRefusal,
   parseDelegable,
@@ -89,4 +90,16 @@ test('each provider is answered with a delegable secret whose hosts are all its 
   assert.equal(secretFor(p('archil'), d), 'archil-2')
   assert.equal(secretFor(p('boxd'), d), 'boxd-test4')
   assert.equal(secretFor(p('daytona'), d), undefined)
+})
+
+test('needsRaw: a need now, not a later fallback (2026-12-16, #2536)', () => {
+  assert.equal(needsRaw('needs the raw key value as a file'), true)
+  assert.equal(needsRaw('The server reads driver.apiKey, so I need the raw value.'), true)
+  assert.equal(
+    needsRaw(
+      'Use-only for the live run. If the run fails with the stand-in, I will ask for the raw value.',
+    ),
+    false,
+  )
+  assert.equal(needsRaw('Use-only for the live run against the provider hosts.'), false)
 })
