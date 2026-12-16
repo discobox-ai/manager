@@ -212,6 +212,18 @@ job needs; don't ask for it.
   reaches that fork too while the move lasts (`oldForkOwner`), and the bot
   is a collaborator on it. Never open a new PR from it: a new PR is from
   `$FORK`.
+  **Its title and body can't be edited** (`PATCH …/pulls/<P>` answers 404:
+  the bot has Triage, which edits only its own PRs). When one must change,
+  such as its Evidence for a Process check, reopen it as the bot's own
+  (owner, 2026-12-16: "1"): push the branch to `$FORK` under the same name
+  (`git push` it to `https://github.com/$FORK/${REPO#*/}.git`), open a new
+  PR from `$FORK:<branch>` with `open-pr`, carrying the body over with the
+  change made and a first line `Replaces #<P>, which the old bot account
+  opened.`, then comment on #<P> `Replaced by #<new>.`; the manager closes
+  it (your role can't). Retag the box's `pr` to
+  the new number. Its review and approval start over on the new PR. Do it
+  only when an edit is needed; a push or a comment goes to the old PR as it
+  is.
 - **You can't re-run CI** on the repository. To run it again (a suspected
   flake), push the same change again: `git commit --amend --no-edit` and a
   `--force-with-lease` push of your branch.
