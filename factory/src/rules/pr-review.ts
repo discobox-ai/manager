@@ -79,6 +79,13 @@ function run(w: World): Action[] {
   const out: Action[] = []
   const bot = w.config.github.forkOwner
   const reviewers = w.boxes.filter((b) => b.tags.job === JOB && isLive(b))
+  // A PR a live community-review box holds is that box's, labelled or not
+  // (2026-12-16: vm#340 and vm#348 had no community label and got a Merge score).
+  const community = new Set(
+    w.boxes
+      .filter((b) => b.tags.job === 'community' && isLive(b))
+      .map((b) => `${b.tags.repo}#${b.tags.pr}`),
+  )
   const forPr = (repo: string, n: number): Box[] =>
     reviewers
       .filter((b) => b.tags.repo === repo && b.tags.pr === String(n))
@@ -98,6 +105,7 @@ function run(w: World): Action[] {
       })
     }
     for (const pr of repo.prs) {
+      if (community.has(`${repo.name}#${pr.number}`)) continue
       const mine = forPr(repo.name, pr.number)
       // An older review box, once a newer one is done (asleep or idle): retire it.
       const newest = mine.at(-1)

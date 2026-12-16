@@ -184,6 +184,10 @@ test('pr-review: a ready PR with no review of its head asks for a box; a Respons
   assert.equal(f.pr, 100)
   // A community PR is community-review's, never pr-review's (2026-12-16, #2537).
   assert.deepEqual(prReview.run(world({ repo: { prs: [ready({ labels: ['community'] })] } })), [])
+  // Nor one a live community-review box holds, unlabelled (2026-12-16, vm#340).
+  const held = world({ repo: { prs: [ready()] } })
+  held.boxes.push(box({ job: 'community', repo: 'example-org/app', pr: '100' }))
+  assert.deepEqual(prReview.run(held), [])
   const scored = {
     author: BOT,
     at: '2026-11-29T10:30:00Z',
