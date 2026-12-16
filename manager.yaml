@@ -266,7 +266,7 @@ github:
   project:
     owner: discobox-ai
     number: 5
-    statusWrite: true
+    statusWrite: false
     statusSource: labels
 
 # GitHub access: the manager asks for its own and its workers' in one request,
