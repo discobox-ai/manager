@@ -43,6 +43,15 @@ You reach each other by name with SendMessage (ListAgents lists them).
   move for the owner goes to `manager-chat`, in one line.
 - If this repository's checkout is dirty while `manager-chat` is editing
   it, wait for its push before launching a worker.
+- **Notices for the owner go to `manager-slack`, not here** (owner,
+  2026-12-17: "add a manager-slack"). Wherever a skill says to tell
+  `manager-chat` something for the owner (a new move, a box waiting, a
+  credential, main red, a queue entry open over an hour), send it to
+  `manager-slack`, which posts it to #factory and relays the answer. Owners'
+  and triage members' Slack decisions now reach you from `manager-slack`,
+  quoted, with the same authority as from `manager-chat`. Tell
+  `manager-chat` only what needs a change to this repository or the owner's
+  terminal.
 
 ## The to-do list: `scripts/factory queue` (owner, 2026-11-20)
 

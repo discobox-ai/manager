@@ -2,10 +2,10 @@
 // when user interaction is needed", "notified immediately when someone
 // @-messages you"). Two halves:
 //
-// - notify: manager-chat posts each owner move to the channel, as the
+// - notify: manager-slack posts each owner move to the channel, as the
 //   factory's Slack app (SLACK_BOT_TOKEN, bound to this box).
 // - listen: a service holds a Socket Mode connection (SLACK_APP_TOKEN) and
-//   appends to slack-inbox.jsonl, which manager-chat watches, each message
+//   appends to slack-inbox.jsonl, which manager-slack watches, each message
 //   from a person in slack.json's list: a mention, a DM, or a reply in a
 //   thread the factory is in. Every person is matched by Slack user id,
 //   never by name (owner, 2026-12-09), and each line carries their role:

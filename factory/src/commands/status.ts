@@ -76,12 +76,14 @@ export function statusReport(opts: {
   if (!host.agents) out.push('claude agents --json: unreadable')
   else {
     for (const a of host.agents.filter(
-      (a) => a.name === 'manager-loop' || a.name === 'manager-chat',
+      (a) => a.name === 'manager-loop' || a.name === 'manager-chat' || a.name === 'manager-slack',
     )) {
       out.push(`${a.name} ${a.state ?? a.status ?? ''}`)
     }
     if (!host.agents.some((a) => a.name === 'manager-loop'))
       out.push('manager-loop: NOT RUNNING: relaunch it (start §4)')
+    if (!host.agents.some((a) => a.name === 'manager-slack'))
+      out.push('manager-slack: NOT RUNNING: relaunch it (start §4b)')
   }
 
   out.push('== long-lived boxes (should be running)')

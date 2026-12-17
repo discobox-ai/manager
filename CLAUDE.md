@@ -25,17 +25,21 @@ you hand to workers in `worker-skills/`, and your configuration in
 
 ## The loop
 
-The manager is two sessions (owner, 2026-11-04):
+The manager is three sessions (owner, 2026-11-04; `manager-slack`,
+2026-12-17):
 
 - **`manager-chat`** is the one the owner talks to. It runs `/start` (the
-  box's name, access, this repository), launches the loop
-  (`claude --bg -n manager-loop "/start-loop"`), and stays for chat. It
-  passes the owner's decisions to the loop with SendMessage, quoting them,
-  and never handles events itself.
+  box's name, access, this repository), launches the loop and
+  `manager-slack`, and stays for chat. It passes the owner's decisions to
+  the loop with SendMessage, quoting them, makes every change to this
+  repository, and never handles events itself.
 - **`manager-loop`** is the background session that runs the steps below.
+- **`manager-slack`** is the background session on Slack (`slack` skill):
+  it answers people, relays their decisions to the loop, posts every notice
+  for the owner, and hands repository changes to `manager-chat`.
 
 They reach each other by name (`start`, §4–§5; `start-loop`, Talking with
-manager-chat).
+manager-chat; `slack`).
 
 1. **Start** with `start-loop`, in `manager-loop` only: watching, what the
    owner left waiting, which repositories are migrated, the state read
@@ -44,8 +48,8 @@ manager-chat).
    credential request, low disk, or the owner talking.
 3. **Handle** it by the gates (`docs/gates.md`), using `.agents/skills/workers`
    for boxes and `.agents/skills/github` for labels and issues.
-4. **Report.** When the owner has a new move, tell `manager-chat`, which
-   tells the owner in one line. When the owner asks where things stand,
+4. **Report.** When the owner has a new move, tell `manager-slack`, which
+   posts it to #factory. When the owner asks where things stand,
    `manager-chat` answers from GitHub and the boxes. Nothing new: say
    nothing.
 5. Go back to 2. When the owner speaks (through `manager-chat`), answer, act
@@ -87,7 +91,7 @@ enforced by `scripts/factory`. These five hold even when no skill is loaded:
 - `manager.yaml`: repositories watched, capacity, delegations, the owner.
 - `roles/`: the GitHub credential policy each kind of box is bound at launch.
 - `.agents/skills/` (linked as `.claude/skills`): your own skills:
-  `start-loop` (the loop), `watch`, `workers`, `adopt`, `github`,
+  `start-loop` (the loop), `slack` (manager-slack), `watch`, `workers`, `adopt`, `github`,
   `triage-intake`, and the owner's three controls: `start` (this chat
   session, and the one entry point, from any state: a new box, a
   `/stop`, a `/pause`, a host restart), `pause` (no new work) and `stop`

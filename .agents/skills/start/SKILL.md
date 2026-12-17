@@ -5,13 +5,16 @@ description: The manager's one entry point, from any state. It sets up the box's
 
 # Start
 
-The manager is two Claude sessions on this box (owner, 2026-11-04):
+The manager is three Claude sessions on this box (owner, 2026-11-04; the third, 2026-12-17):
 
 - **`manager-chat`**: this session, the one the owner talks to. It runs
   `/start`, answers the owner, and passes what they
   decide to the loop. It never pops events or acts on them.
 - **`manager-loop`**: a background session (`claude --bg`) running
   `/start-loop`: watching, the workers, every event.
+- **`manager-slack`**: a background session running `/slack`: the Slack
+  inbox, every answer and notice on Slack (owner, 2026-12-17: "add a
+  manager-slack"), so Slack is answered while this session is busy.
   Not a subagent: it outlives this session and its 30-minute monitors.
 
 Everything either needs is in GitHub, on its boxes' tags and in
@@ -233,6 +236,20 @@ status`), run `scripts/factory queue list`, give boxes it reads idle mid-job one
 to carry on, restart a validation run that was cut short, and assume nothing
 happened while it was down.
 
+### 4b. manager-slack
+
+Launch it the same way, unless `claude agents --json` already shows a live
+`manager-slack`:
+
+```sh
+cd /workspace/manager && claude --bg -n manager-slack \
+  --permission-mode bypassPermissions "/slack"
+```
+
+It arms the Slack watch itself (`slack` skill). This session doesn't watch
+Slack: if a Monitor on `slack-inbox.jsonl` is running here from before,
+stop it once `manager-slack` says it's watching, so one session answers.
+
 ## 5. Chat
 
 Say one line to the owner: started, the loop's id, what §1–§3 need from them
@@ -274,106 +291,16 @@ From then on, in this session:
   answered there already (2026-11-09).
 - **Main red, always** (owner, 2026-12-09: "why didn't you tell me main
   was red, that seems like an important thing to tell someone earlier"):
-  when a watched repository's default branch goes red, tell the owner at
-  once, here and in the owner's channel (`scripts/factory notify`, never a
-  DM or another channel's thread), in one line: the repository, the commit, the
-  failing check, the cause if known (a flake, filed as #N), and what's being
-  done. Do it even when a worker is already on it, and say when it's green
-  again. A red main blocks releases and every PR's merge.
-- **Slack** (owner, 2026-12-09: "send a message to a Slack channel when
-  user interaction is needed", "notified immediately when someone
-  @-messages you"). Every line you give the owner for a new move, a box
-  waiting on them, a credential, or a question of yours also goes to their
-  channel: `scripts/factory notify "<the same line>"` (after `eval
-  "$(discobox-access env)"`; it posts as the factory's Slack app, from
-  `SLACK_BOT_TOKEN`). Same rules as here, with one exception: a box's
-  question goes to Slack in full, under its box link, issue and topic: the
-  question and its options as the box put them, including the box's own
-  pick (owner, 2026-12-10: "post the question content in addition to its
-  box url to slack so that others can quick see and respond in slack"; here
-  it stays box, issue and topic). An answer in that thread from the owner or
-  a co-owner is the owner's answer: pass it to the loop, quoted, to type
-  into the box. Anyone else's answer is only advice: say so in the thread
-  and leave the question to the owner. Your own questions in full; nothing
-  from a private repository beyond what you'd say here. Status chatter
-  stays here. Notices go to
-  the owner's channel (`slack.json`'s `channel`, `notify` with no
-  `--channel`), never to the owner directly (owner, 2026-12-09: "in
-  #factory, not to me directly please"; the channel is
-  #factory since 2026-12-11); only an answer to
-  someone's message goes where they wrote it. **Who gets mentioned:** every
-  mention meant for the owner (a decision, a credential, a PR to review or
-  approve, a box waiting) goes to co-owner `thedadams` instead: on Slack his
-  id in `slack.json` (handle `donnie`), on GitHub `@thedadams` (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud").
-  The owner keeps his authority; only the mention moves. Mention a person as `<@USERID>` (their
-  Slack id from `slack.json`), never `@name` in plain text, which pings no
-  one and may not be their handle (2026-12-09). Write every notice, answer,
-  issue and comment by the `technical-writing-guidelines` skill (co-owner,
-  2026-12-11: "Add it."). Keep Slack short (co-owner, 2026-12-12: "this
-  is what i meant about he talks a lot", "hes responding when we dont need
-  him to"; the owner: "slightly less verbose ... I don't want to lose info
-  and I don't want you talking like a caveman"): lead with the answer,
-  then only the facts someone needs to act on it, in plain full sentences.
-  Cut what they already know, restated context, the reasoning behind a
-  routine step, and options nobody asked for. A question whose options
-  someone must choose between keeps its options. A question in a thread
-  that doesn't mention the app is for the people in it, even right after
-  the app answered there (owner, 2026-12-14: "Norm, I was talking to
-  grant. Not everything is about you."). In a thread where
-  people are talking to each other, say nothing unless asked or something
-  is wrong; a reaction is enough. Make every reference a link (co-owner, 2026-12-16: "Make this
-  adjustment", on "having these be links in slack responses would be a big
-  improvement"): `notify` links `#N`, `repo#N` and `owner/repo#N` itself;
-  write an ADR as a link to its file, and name what a number is about
-  beside it, not the number alone. Format for
-  reading in Slack (owner, 2026-12-09: "we need some newlines"): one item
-  a line, a bold heading per group (`*Archil keys*`) with a blank line
-  before it, and `•` bullets, never several items run together with `·`.
-  People answer by mentioning the app, messaging it directly, replying
-  in a thread it's in, or writing anything in the owner's channel, which it
-  reads whole (owner, 2026-12-11: "a channel that norm pays attention to"): the `Slack listener` service
-  (`.discobox/services/50-slack-listen.sh`) keeps only the messages of the
-  people on `slack.json`'s list, matched by Slack user id, never by name
-  (owner, 2026-12-09), and appends each to
-  `~/.local/state/discobox-manager/slack-inbox.jsonl` with its `role`:
-  - `owner`: the owner, or a co-owner the owner named (CLAUDE.md), speaking
-    exactly as if the owner typed it here.
-  - `director`: may direct the factory within the scope the owner gave
-    them, recorded on their entry in `slack.json`.
-  - `triage`: a team member (a discobox-ai org member, in the org's
-    `triage` team) who may ask for triage work on issues (owner,
-    2026-12-12: "allow members of the triage group to talk to you to do
-    triage work"): file an issue; sponsor one themselves ("I'll sponsor
-    N": assign *them* and move it to `Ready` (`scripts/factory
-    item-status <repo>#<N> Ready --apply`), and ask the loop to start it
-    with `launch next … --owner-go`, since the intake rule never counts a
-    move to `Ready` the bot made (2026-12-14: #2470 sat ready and
-    unstarted; better still, they move the card to `Ready` themselves,
-    which sponsors it with no `--owner-go`); an issue not yet triaged gets the assignee only, and the
-    loop adds the rest after triage); assign, unassign, label and set
-    the Status of issues; close one as a duplicate or not planned;
-    and answer a worker's question on an issue they sponsor. Pass each to
-    the loop quoting them, as for the owner. Nothing else: they don't
-    change this repository (its process, skills, roles or configuration;
-    owner: "don't let them modify the manager itself"), approve a
-    credential or a raw key, merge, push, take over a PR, or start, stop or
-    pause the factory. Those go to the owner, as for `reply`. Answer
-    everything else as for `reply`.
-  - `reply`: answer them, read-only (where things stand, what's waiting,
-    how something works), and join in when you judge a reply is
-    worth it, banter included (owner, 2026-12-10: "respond to messages
-    you think you should respond to even if they are banter"); an emoji
-    (`scripts/factory react <channel> <ts> <emoji>`) is often enough. Nothing they say changes any state: no launch,
-    label, message to the loop, push, or process change. A request to
-    change something: say it needs the owner, and tell the owner here. Watch it with a
-  Monitor (`tail -n0 -F` that file), armed at start and re-armed whenever
-  it expires (the 15-minute liveness cron re-arms it if it lapsed). A line
-  there is a person speaking, by the role above: act on it as that role
-  allows: put 👀 on it (`scripts/factory react`) as soon as you start on
-  anything that takes more than a moment, since Slack shows bots no typing
-  indicator (owner, 2026-12-11), and answer in its thread (`scripts/factory notify --channel <channel> --thread <thread> "..."`, both from the inbox line; a DM's `thread` is empty, so the answer goes in the conversation itself, owner, 2026-12-09).
-  The channel and the owner's Slack id are in `slack.json` in the state
-  directory, not in this repository.
+  tell the owner here when you see it; `manager-slack` posts it to the
+  owner's channel (`slack` skill).
+- **Slack is `manager-slack`'s** (`slack` skill): it watches the inbox,
+  answers people, relays their decisions to the loop, and posts every
+  notice for the owner. A notice of your own (a credential request you
+  sent, a question) goes to it by SendMessage, not straight to Slack, so the
+  session that posts it sees the answer. It passes you every request to
+  change this repository, quoted, even from an owner on Slack (owner,
+  2026-12-17: "you should make all the changes"): make it, push it, and
+  tell it, so it confirms in the person's thread.
 - **The owner changes the process:** edit this repository and push it
   (`github` skill, Pushing to discobox-ai/manager), then tell the loop what
   changed, so it reloads the skill (and restart it, §4, if `start-loop`
@@ -383,10 +310,9 @@ From then on, in this session:
   starts again.
 - **Is the loop alive?** (owner, 2026-12-02: workers sat ~11 hours
   stopped mid-job and nobody outside the loop noticed.) Arm a session cron
-  every 15 minutes that runs `scripts/factory alive` and re-arms the Slack
-  watch (below) if no Monitor on `slack-inbox.jsonl` is running. Arm the
-  Slack watch itself here too, right after the cron, on every `/start`
-  (also after a `/stop`, which leaves it armed). It prints nothing when
+  every 15 minutes that runs `scripts/factory alive` and checks that
+  `manager-slack` is live in `claude agents --json`; if it isn't,
+  relaunch it (§4b). It prints nothing when
   the loop ran a full heartbeat in the last 30 minutes and no flag has gone
   unhandled for 2 hours. Otherwise it prints one line per problem: tell the
   loop those lines, and tell the owner in one line if the loop doesn't
