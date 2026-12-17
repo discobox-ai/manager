@@ -14,7 +14,11 @@ work, take over a PR, approve a credential, change the process. "Owner" here
 means the factory's owner. It isn't the GitHub org owner role.
 
 The factory mentions co-owner @thedadams, not the owner, for anything
-waiting on an owner: decisions, credentials and PRs to approve (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud").
+only an owner can do: decisions, credentials and PRs no sponsor can approve
+(owner, 2026-12-16: "you should @thedadams for everything instead of
+ibuildthecloud"). It mentions nobody for a status update, or for a PR or ADR
+its sponsor can approve (co-owner, 2026-12-17: "only @ me if it requires my
+attention").
 
 Team members (the org's `triage` team) can also ask it, on Slack, for
 triage work on issues (owner, 2026-12-12): file an issue, sponsor one
