@@ -237,6 +237,12 @@ async function main(argv: string[]): Promise<number> {
     const ci = rest.indexOf('--channel')
     const where = ci >= 0 ? rest.splice(ci, 2)[1] : undefined
     const text = rest.join(' ').trim()
+    // A flag it doesn't know is never posted as the message (2026-12-11 and
+    // 2026-12-17: `notify --help` posted "--help" to #factory).
+    if (/^--?[a-z]/i.test(text) && !text.includes(' ')) {
+      printErr('usage: factory notify [--channel ID] [--thread TS] <text>')
+      return 2
+    }
     const token = process.env.SLACK_BOT_TOKEN
     if (!text || !token) {
       printErr(
