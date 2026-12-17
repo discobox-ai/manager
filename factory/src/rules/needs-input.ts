@@ -88,6 +88,10 @@ function run(w: World): Action[] {
     } else if (
       b.state === 'running' &&
       b.agent === 'blocked' &&
+      // A box its worker tagged blocked (waiting on other work) reports its
+      // agent blocked too; that is no dialog (2026-12-17: vm#290's box,
+      // blocked on discobox#1800, was flagged every heartbeat).
+      !('blocked' in b.tags) &&
       !(OWNER_JOBS as readonly string[]).includes(b.tags.job ?? '')
     ) {
       flag(

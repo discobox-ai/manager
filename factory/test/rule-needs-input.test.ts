@@ -118,3 +118,16 @@ test('no box, and the bot asked last on the issue: quiet; a person replied since
   assert.match(describe(run([asked, replied])[0]!), /nowhere to be answered/)
   assert.match(describe(run([])[0]!), /nowhere to be answered/)
 })
+
+test('a running box with a blocked agent: flagged as a dialog, unless it is tagged blocked (2026-12-17)', () => {
+  const run = (tags: Record<string, string>) =>
+    needsInput.run(
+      world({
+        boxes: [
+          box({ job: 'deliver', issue: '9', ...tags }, { state: 'running', agent: 'blocked' }),
+        ],
+      }),
+    )
+  assert.equal(run({}).length, 1)
+  assert.deepEqual(run({ blocked: '' }), [])
+})
