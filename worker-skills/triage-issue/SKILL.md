@@ -142,6 +142,11 @@ Status line: `classified #N: <type> · <areas> · <priority> · <size>`.
 
 ## 4. The triage comment
 
+**Security is judged by direction** (`worker`, Security is judged by
+direction): a container-isolation gap in the deprecated Docker pool is
+known, not `priority/critical`, and needs no withholding beyond what the
+report already says.
+
 **A security issue gets no public detail.** For a credential or secret
 exposure, an authorization bypass, or anything else at `priority/critical`
 for security, the comment says only the labels and "Reproduced; details

@@ -176,6 +176,24 @@ When a question or a request for review goes on GitHub, address it to
 `@thedadams`, the co-owner who handles the owner's queue, not
 `@ibuildthecloud` (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud"). His answer counts as the owner's.
 
+## Security is judged by direction (owner, 2026-12-17)
+
+Judge a security finding against where discobox is going, not only where
+it stands. The Docker-based pool was designed with the VM it runs in as the
+security boundary, not container isolation, so the isolation between its
+containers is known to be weak: a shared disk cache, cache binds, a shared
+BuildKit builder. That design is deprecated, and disco-vm replaces it,
+where each sandbox is itself the security boundary (owner: "when we talk
+about security we need to recognize the direction we're going and that we
+should be tracking the deprecation of the known insecure things").
+
+- **A gap between containers in the Docker pool's design** is known and
+  accepted. It isn't a new bug, a blocker or `priority/critical`. Note it
+  against the Docker pool's deprecation (the tracking issue, when there is
+  one), not as a finding of its own.
+- **A gap between disco-vm sandboxes**, or a credential, secret or
+  authorization exposure in either, is real, and is judged as before.
+
 ## GitHub
 
 GitHub is bound to this box at launch, in `GH_TOKEN`, from the role your job

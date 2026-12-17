@@ -201,7 +201,10 @@ the decision touches).
 | Scope and documentation | 10 | A focused diff, a description that matches, docs, ADRs and changelog where the repo keeps them, logging or metrics where operators need them. |
 
 Cap the total at 59 when any verified finding would cause data loss, a
-security exposure or a regression, whatever else scores.
+security exposure or a regression, whatever else scores. A
+container-isolation gap in the deprecated Docker pool's design is no
+security exposure here (`worker`, Security is judged by direction); a gap
+between disco-vm sandboxes is.
 
 | Total | Verdict |
 |---|---|
