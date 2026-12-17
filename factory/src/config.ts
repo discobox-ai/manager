@@ -12,6 +12,12 @@ export type Repo = {
   harness?: string
   /** A private repository: its boxes start with no source and clone it themselves. */
   private?: boolean
+  /**
+   * Public repositories every box for this one also gets, read-only, as
+   * `discobox run -i OWNER/REPO[@REF]` (owner, 2026-12-17: "can we fix
+   * this?", on vm boxes that couldn't read discobox's source).
+   */
+  includes?: string[]
 }
 
 /** A feature track (workers, Feature tracks): its epic's issues branch from `branch`. */
@@ -172,6 +178,13 @@ export function parseConfig(text: string): Config {
     const repo: Repo = { name, defaultBranch: str(o, 'defaultBranch', `repos[${i}]`) }
     if (o.harness !== undefined) repo.harness = str(o, 'harness', `repos[${i}]`)
     if (o.private !== undefined) repo.private = bool(o, 'private', `repos[${i}]`)
+    if (o.includes !== undefined) {
+      repo.includes = list(o, 'includes', `repos[${i}]`).map((x, j) => {
+        if (typeof x !== 'string' || !/^[\w.-]+\/[\w.-]+(@[\w./-]+)?$/.test(x))
+          throw new ConfigError(`manager.yaml: repos[${i}].includes[${j}] is not owner/name[@ref]`)
+        return x
+      })
+    }
     return repo
   })
   const tracks = list(root, 'tracks', '').map((t, i) => {
@@ -183,6 +196,11 @@ export function parseConfig(text: string): Config {
     }
   })
   if (repos.length === 0) throw new ConfigError('manager.yaml: repos is empty')
+  // A private source never reaches a box launched from a box (launch.ts).
+  for (const r of repos)
+    for (const inc of r.includes ?? [])
+      if (repos.some((p) => p.private && p.name === inc.split('@')[0]))
+        throw new ConfigError(`manager.yaml: ${r.name} includes ${inc}, which is private`)
   const pausedExcept = list(w, 'pausedExcept', 'workers').map((x, i) => {
     if (typeof x !== 'number' || !Number.isInteger(x)) {
       throw new ConfigError(`manager.yaml: workers.pausedExcept[${i}] must be an issue number`)

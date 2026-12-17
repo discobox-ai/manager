@@ -548,7 +548,8 @@ export function planLaunch(
   runArgs.push(noSource ? '--no-source' : `https://github.com/${a.repo}.git@${base}`)
   // Only public repositories: from inside a box the CLI lends no Git
   // credentials, so a private one never arrives.
-  for (const inc of a.includes) {
+  // The repository's own includes (manager.yaml), then the launch's.
+  for (const inc of [...new Set([...(repo.includes ?? []), ...a.includes])]) {
     if (!inc.includes('/')) throw usage('-i takes OWNER/REPO[@REF]')
     runArgs.push('-i', `https://github.com/${inc}`)
   }

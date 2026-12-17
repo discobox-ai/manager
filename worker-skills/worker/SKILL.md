@@ -36,6 +36,14 @@ The manager tagged the box at launch:
 | `base=<branch>` | The branch you start from and your PR targets. It can differ from GitHub's default branch. |
 | `clone=<branch>` | Only on a private repository's box: it started with no source, and you clone it yourself (below). |
 
+**Other repositories beside yours.** A box for discobox also has vm's
+source, and a box for vm has discobox's (`manager.yaml` `includes`), each
+under `/workspace`, named after itself, at its default branch when the box
+started. Read them to see how the other side uses or provides what you're
+changing, rather than saying you can't. They are reference only: never edit,
+commit to or push them; a change they need is an issue to file there (New
+work you find).
+
 ```bash
 REPO=$(jq -r '.tags.repo // empty' ~/.discobox/meta.json)
 N=$(jq -r '.tags.issue // empty' ~/.discobox/meta.json)

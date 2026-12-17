@@ -20,10 +20,15 @@ coOwners:
 # workers branch from and PRs target (the box's `base` tag), even when it
 # isn't GitHub's default branch.
 repos:
+  # includes: public repositories each box for this one also gets, read-only
+  # under /workspace (owner, 2026-12-17: "can we fix this?", on vm boxes that
+  # couldn't read discobox's source).
   - name: discobox-ai/discobox
     defaultBranch: main
+    includes: [discobox-ai/vm]
   - name: discobox-ai/vm
     defaultBranch: main
+    includes: [discobox-ai/discobox]
   - name: discobox-ai/manager
     defaultBranch: main
   - name: discobox-ai/release-validation

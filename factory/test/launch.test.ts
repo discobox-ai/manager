@@ -504,3 +504,22 @@ test('overflow: a new box goes to the free overflow pool with the fewest of ours
   // A held pool is skipped.
   assert.equal(pool(deliver(), { ...facts({ boxes: [] }, c), heldPools: ['archil'] }), 'boxd')
 })
+
+test("a repository's includes come in with every box for it, before the launch's own", () => {
+  const { plan } = planLaunch(
+    launchArgs({ skill: 'deliver-issue', repo: APP, issue: 5, includes: ['example-org/tools'] }),
+    facts({
+      issue: detail(),
+      config: config((c) => {
+        c.repos[0]!.includes = ['example-org/core', 'example-org/tools']
+      }),
+    }),
+  )
+  const args = plan.runArgs.join(' ')
+  assert.ok(
+    args.includes(
+      '-i https://github.com/example-org/core -i https://github.com/example-org/tools -p',
+    ),
+    args,
+  )
+})
