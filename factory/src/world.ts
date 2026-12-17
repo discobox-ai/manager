@@ -283,10 +283,21 @@ export function closedHere(w: World, b: Box): boolean {
 export const isLocalOnlyJob = (b: Box): boolean =>
   !isLongLived(b) && !has(CAPACITY_JOBS, b.tags.job) && (b.tags.job ?? '') !== ''
 
-/** Boxes up on localPool, every job but the long-lived ones (the localOnlyMax count). */
+/**
+ * Factory boxes up on localPool, the long-lived ones aside (the localOnlyMax
+ * count). The owner's own boxes (adhoc, prototype, or untagged, started by
+ * hand) and the manager's box aren't counted (owner, 2026-12-17: "Ad a rule
+ * to skip my boxes, I'll move them later but they are idle").
+ */
 export const localUp = (boxes: Box[], c: Config): number =>
   boxes.filter(
-    (b) => isUp(b) && !isLongLived(b) && (b.pool || c.workers.localPool) === c.workers.localPool,
+    (b) =>
+      isUp(b) &&
+      !isLongLived(b) &&
+      (b.tags.job ?? '') !== '' &&
+      !has(OWNER_JOBS, b.tags.job) &&
+      !('manager' in b.tags) &&
+      (b.pool || c.workers.localPool) === c.workers.localPool,
   ).length
 
 /** A launch for issue may be queued: not stopped, and not paused unless the issue is excepted. */
