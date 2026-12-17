@@ -90,6 +90,23 @@ test('someone off the list is heard read-only from this workspace, never from an
   assert.equal(outsider.message, undefined)
 })
 
+test('a DM with a file attached is kept, the file named', () => {
+  const m = readFrame(
+    frame({
+      type: 'message',
+      channel_type: 'im',
+      channel: 'D1',
+      user: OWNER,
+      subtype: 'file_share',
+      text: 'see this',
+      files: [{ name: 'shot.png' }],
+      ts: '5',
+    }),
+    PEOPLE,
+  ).message
+  assert.equal(m?.text, 'see this\n[attached: shot.png]')
+})
+
 test("a bot's message, an edit, and other frames keep nothing", () => {
   assert.equal(
     readFrame(

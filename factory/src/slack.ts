@@ -230,7 +230,10 @@ export function readFrame(
     unknown
   >
   const kind = e.type
-  const plain = kind === 'message' && !e.subtype && !e.bot_id
+  // A message with a file attached is a person speaking too (2026-12-17: a
+  // triage member's DM with a screenshot, subtype file_share, never reached
+  // the inbox). Every other subtype (an edit, a join, a bot's) is not.
+  const plain = kind === 'message' && (!e.subtype || e.subtype === 'file_share') && !e.bot_id
   const dm = plain && e.channel_type === 'im'
   const inThread =
     plain &&
@@ -256,6 +259,12 @@ export function readFrame(
   if (!listed && (external || typeof e.user !== 'string' || !e.user)) return { ack }
   const who: Person = listed ?? { id: String(e.user), handle: '', role: 'reply' }
   const ts = String(e.ts ?? '')
+  const files = (Array.isArray(e.files) ? (e.files as Record<string, unknown>[]) : [])
+    .map((x) => String(x.name ?? x.title ?? 'a file'))
+    .filter(Boolean)
+  const said = String(e.text ?? '')
+    .replace(/<@[A-Z0-9]+>\s*/g, '')
+    .trim()
   return {
     ack,
     message: {
@@ -268,9 +277,8 @@ export function readFrame(
       // it (owner, 2026-12-09), unless the owner wrote in a thread there.
       thread: dm && typeof e.thread_ts !== 'string' ? '' : String(e.thread_ts ?? ts),
       // The bot's own mention, <@U…>, is not part of what the owner said.
-      text: String(e.text ?? '')
-        .replace(/<@[A-Z0-9]+>\s*/g, '')
-        .trim(),
+      // Attached files are named, so the reader knows to fetch them.
+      text: files.length ? `${said}${said ? '\n' : ''}[attached: ${files.join(', ')}]` : said,
       at: now.toISOString(),
     },
   }
