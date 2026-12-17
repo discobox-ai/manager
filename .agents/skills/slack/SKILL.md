@@ -126,9 +126,11 @@ A line there is a person speaking: handle it by the rules below.
   People answer by mentioning the app, messaging it directly, replying
   in a thread it's in, or writing anything in the owner's channel, which it
   reads whole (owner, 2026-12-11: "a channel that norm pays attention to"): the `Slack listener` service
-  (`.discobox/services/50-slack-listen.sh`) keeps only the messages of the
-  people on `slack.json`'s list, matched by Slack user id, never by name
-  (owner, 2026-12-09), and appends each to
+  (`.discobox/services/50-slack-listen.sh`) keeps the messages of the people
+  on `slack.json`'s list with their role, matched by Slack user id, never by
+  name (owner, 2026-12-09), and anyone else of this workspace with the role
+  `reply` (owner, 2026-12-17: "Anyone in Slack should be able to message
+  you", full members only, not other organizations), and appends each to
   `~/.local/state/discobox-manager/slack-inbox.jsonl` with its `role`:
   - `owner`: the owner, or a co-owner the owner named (CLAUDE.md), speaking
     exactly as if the owner typed it to `manager-chat`.

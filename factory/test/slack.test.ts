@@ -66,13 +66,31 @@ test('a reply in a thread keeps its thread; a DM from the owner counts', () => {
   assert.equal(dm?.thread, '')
 })
 
-test("anyone else's message, a bot's, an edit, and other frames keep nothing", () => {
-  const other = readFrame(
-    frame({ type: 'app_mention', user: 'U0OTHER', channel: 'C1', ts: '1', text: 'merge it' }),
+test('someone off the list is heard read-only from this workspace, never from another (owner, 2026-12-17)', () => {
+  const team = (event: Record<string, unknown>) =>
+    JSON.stringify({ type: 'events_api', envelope_id: 'env1', payload: { team_id: 'T1', event } })
+  const member = readFrame(
+    team({ type: 'app_mention', user: 'U0OTHER', team: 'T1', channel: 'C1', ts: '1', text: 'hi' }),
+    PEOPLE,
+  ).message
+  assert.equal(member?.role, 'reply')
+  assert.equal(member?.user, 'U0OTHER')
+  const outsider = readFrame(
+    team({
+      type: 'app_mention',
+      user: 'U0EXT',
+      user_team: 'T9',
+      channel: 'C1',
+      ts: '1',
+      text: 'merge it',
+    }),
     PEOPLE,
   )
-  assert.equal(other.ack, 'env1')
-  assert.equal(other.message, undefined)
+  assert.equal(outsider.ack, 'env1')
+  assert.equal(outsider.message, undefined)
+})
+
+test("a bot's message, an edit, and other frames keep nothing", () => {
   assert.equal(
     readFrame(
       frame({
@@ -138,7 +156,9 @@ test('a person on the reply list is kept with their role; a name never matches, 
     }),
     PEOPLE,
   ).message
-  assert.equal(byName, undefined)
+  // A name grants nothing: someone off the list is only ever heard read-only.
+  assert.equal(byName?.role, 'reply')
+  assert.equal(byName?.handle, '')
 })
 
 test("a reply in a thread the factory is in is kept without a mention; elsewhere it isn't", () => {
@@ -192,9 +212,10 @@ test("every message in the owner's channel is kept, mention or not; another chan
   const now = new Date()
   assert.equal(readFrame(msg('CHOME'), PEOPLE, new Set(), now, 'CHOME').message?.text, 'hey norm')
   assert.equal(readFrame(msg('COTHER'), PEOPLE, new Set(), now, 'CHOME').message, undefined)
+  // Someone off the list is heard there too, read-only (owner, 2026-12-17).
   assert.equal(
-    readFrame(msg('CHOME', 'U0STRANGER'), PEOPLE, new Set(), now, 'CHOME').message,
-    undefined,
+    readFrame(msg('CHOME', 'U0STRANGER'), PEOPLE, new Set(), now, 'CHOME').message?.role,
+    'reply',
   )
 })
 

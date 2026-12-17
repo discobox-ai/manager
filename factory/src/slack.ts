@@ -243,9 +243,18 @@ export function readFrame(
     e.channel === home &&
     (e.channel_type === 'channel' || e.channel_type === 'group')
   if (!(kind === 'app_mention' || dm || inThread || inHome)) return { ack }
-  // By Slack id only: a display name or handle can be anyone's.
-  const who = people.find((p) => p.id === e.user)
-  if (!who) return { ack }
+  // By Slack id only: a display name or handle can be anyone's. Someone not
+  // on the list is still heard, read-only (`reply`), if they're of this
+  // workspace: a user from another organization (Slack Connect) is dropped
+  // (owner, 2026-12-17: "Anyone in Slack should be able to message you",
+  // then "2", full members only). Guests can't be told apart without
+  // users.info, which the bot's credential doesn't reach.
+  const listed = people.find((p) => p.id === e.user)
+  const workspace = String((f.payload as Record<string, unknown> | undefined)?.team_id ?? '')
+  const from = String(e.user_team ?? e.team ?? '')
+  const external = !!workspace && !!from && from !== workspace
+  if (!listed && (external || typeof e.user !== 'string' || !e.user)) return { ack }
+  const who: Person = listed ?? { id: String(e.user), handle: '', role: 'reply' }
   const ts = String(e.ts ?? '')
   return {
     ack,
