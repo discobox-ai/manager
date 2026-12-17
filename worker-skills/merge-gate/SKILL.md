@@ -170,6 +170,12 @@ account is the owner's to merge).
 
 ### Gate 3: the process was followed
 
+- **A `Part of #N` PR doesn't close #N** (co-owner, 2026-12-17: "Let's do 1
+  and 2"; #2600's prose "a final PR that closes #2408" closed #2408 on
+  merge): read the PR's `closingIssuesReferences` (GraphQL) and its commit
+  messages. When either would close an issue the body marks only `Part of`,
+  refuse, and name the words in the verdict comment ("reword it: the final
+  PR for #N").
 - The body says `Closes #N`, `Fixes #N` or `Part of #N` for an issue in the
   same repository (or `discobox-ai/<other>#N`). Read every issue it names:
   - each was **opened by `ibuildthecloud` or a bot login** (the

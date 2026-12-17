@@ -84,10 +84,11 @@ for repo in $REPOS; do
     head=$(jq -r .head.sha <<<"$j"); base=$(jq -r .base.ref <<<"$j")
     # Who may approve it: the owner, a co-owner, and the assignees of the
     # issues it closes or is `Part of` (owner, 2026-12-11).
-    assignees=$(gh api graphql -f query='query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){closingIssuesReferences(first:10){nodes{assignees(first:20){nodes{login}}}}}}}' \
-      -f o="${repo%/*}" -f n="${repo#*/}" -F p="$pr" \
-      --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].assignees.nodes[].login] | join(" ")' 2>/dev/null || true)
-    for n in $(jq -r '.body // ""' <<<"$j" | grep -oiE 'part of +#[0-9]+' | grep -oE '[0-9]+$' | sort -u); do
+    closing=$(gh api graphql -f query='query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){closingIssuesReferences(first:10){nodes{number assignees(first:20){nodes{login}}}}}}}' \
+      -f o="${repo%/*}" -f n="${repo#*/}" -F p="$pr" --jq '.data.repository.pullRequest.closingIssuesReferences.nodes' 2>/dev/null || echo '[]')
+    assignees=$(jq -r '[.[].assignees.nodes[].login] | join(" ")' <<<"$closing" 2>/dev/null || true)
+    partof=$(jq -r '.body // ""' <<<"$j" | grep -oiE 'part of +#[0-9]+' | grep -oE '[0-9]+$' | sort -u)
+    for n in $partof; do
       assignees="$assignees $(gh api "repos/$repo/issues/$n" --jq '[.assignees[].login] | join(" ")' 2>/dev/null || true)"
     done
     approvers=$(printf '%s\n' $OWNER $COOWNERS $assignees | jq -R . | jq -sc .)
@@ -97,6 +98,27 @@ for repo in $REPOS; do
     read -r state approved approver <<<"$review"
     [ "$state" = APPROVED ] || continue
     [ "$(jq -r .draft <<<"$j")" = false ] || { why "draft"; continue; }
+    # A "Part of #N" PR must not close #N (co-owner, 2026-12-17: "Let's do 1
+    # and 2"): #2600's prose said "a final PR that closes #2408", GitHub
+    # closed #2408 on merge, and its worker was archived mid-work. Refused
+    # when GitHub links it to close the issue, or a commit message would.
+    msgs=$(gh api "repos/$repo/pulls/$pr/commits?per_page=100" --jq '.[].commit.message' 2>/dev/null || true)
+    bad=""
+    for n in $partof; do
+      if jq -e --argjson n "$n" 'any(.[]; .number == $n)' <<<"$closing" >/dev/null 2>&1 \
+        || grep -qiE "\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#$n\b" <<<"$msgs"; then
+        bad="$bad #$n"
+      fi
+    done
+    if [ -n "$bad" ]; then
+      why "Part of$bad, but merging would close it"
+      mark="Merge bot: would close a Part-of issue"
+      if ! gh api "repos/$repo/issues/$pr/comments?per_page=100" --jq '.[].body' | grep -qF "$mark"; then
+        say "$repo#$pr: Part of$bad, but GitHub would close it on merge: refused"
+        act gh api -X POST "repos/$repo/issues/$pr/comments" -f body="**$mark.** This PR is Part of$bad, but its body or a commit message says close, fix or resolve next to that number, so merging it would close the issue. Reword it (\"the final PR for #N\") and it merges."
+      fi
+      continue
+    fi
     if grep -q '#' "$FOCUS" 2>/dev/null; then
       infocus=false
       for r in "$repo#$pr" $(jq -r '.body // ""' <<<"$j" | grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?|part of):? +#[0-9]+' | grep -oE '[0-9]+$' | sed "s|^|$repo#|"); do

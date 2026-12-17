@@ -112,7 +112,13 @@ owner, and sends back a PR whose Evidence is missing or doesn't match, or
 that has no screenshot and no credible "no e2e surface" reason.
 
 `Closes #N` when it delivers the issue; `Part of #N` when it's one step of it
-(an ADR PR). End with whatever attribution line the harness asks PR
+(an ADR PR, or one PR of several). **A `Part of #N` PR never says close,
+closes, closed, fix, fixes, fixed, resolve, resolves or resolved next to
+`#N`**, anywhere in its body or its commit messages: GitHub reads them as
+closing keywords wherever they are, and closes #N on merge (2026-12-17:
+"in one final PR that closes #2408" closed #2408 with work still unpushed).
+Write "the final PR for #N" instead. The merge gate and the merge bot refuse
+a PR that would close its `Part of` issue. End with whatever attribution line the harness asks PR
 descriptions to end with.
 
 ## 3. Watch the checks

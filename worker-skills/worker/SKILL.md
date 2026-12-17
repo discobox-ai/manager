@@ -324,6 +324,12 @@ files it and replies with the link.
 its base is that repository's default branch, unless its `AGENTS.md` says
 otherwise.
 
+## Closing keywords
+
+In a PR that is `Part of #N`, never write close, fix or resolve (any form)
+next to `#N`, in the body or a commit message: GitHub closes #N when it
+merges (`open-pr`, What goes in the PR). Say "the final PR for #N".
+
 ## Comments
 
 **References:** a bare `#N` links to the repository you post in. Name an
