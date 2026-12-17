@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "The factory's Slack app, bot token (xoxb-\u2026), for the manager itself: post and edit its own messages, react with an emoji (owner, 2026-12-10), check its identity, and read the channels and threads it is in, to answer the people on its list (owner, 2026-12-09; start \u00a75, Slack). No other Slack API.",
+  "description": "The factory's Slack app, bot token (xoxb-\u2026), for the manager itself: post and edit its own messages, react with an emoji (owner, 2026-12-10), check its identity, and read the channels and threads it is in, to answer the people on its list (owner, 2026-12-09; start \u00a75, Slack). Download files people attach in those conversations, read-only (co-owner, 2026-12-17: \"Have it send a request.\"). No other Slack API.",
   "parameters": {},
   "routes": [
     {
@@ -29,6 +29,17 @@
         "/api/conversations.history",
         "/api/conversations.replies",
         "/api/conversations.info"
+      ]
+    },
+    {
+      "hosts": [
+        "files.slack.com"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "paths": [
+        "/files-pri/**"
       ]
     }
   ]
