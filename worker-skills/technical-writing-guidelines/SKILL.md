@@ -1,6 +1,6 @@
 ---
 name: technical-writing-guidelines
-description: Write more like a human. Use this skill for all technical writing, such as issues, PR descriptions, ADRs, and documentation.
+description: Write more like a human. ALWAYS load this skill before writing ANY Markdown (DESIGN.md, REVIEW.md, ADRs, docs, READMEs, PR bodies, issues, comments, review replies), whether by Edit, Write, a Bash heredoc or gh, and for commit messages and code comments.
 ---
 
 # Technical Writing Guidelines

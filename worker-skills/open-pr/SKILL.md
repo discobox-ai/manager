@@ -15,6 +15,9 @@ a human reviews and merges it.
 `REPO`, `BASE`, `FORK`, `UP_URL`, `GH_URL` and the git credential helper come
 from the `worker` skill (GitHub).
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 Invoking this skill is authorization to push **one** branch, open a PR from
 it, push further commits to it, edit its body, mark it ready, and comment on
 it. It is not authorization to merge, enable auto-merge, push `BASE`,

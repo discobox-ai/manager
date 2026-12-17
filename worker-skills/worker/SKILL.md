@@ -10,13 +10,19 @@ repository**, from a job skill. The manager doesn't read your scrollback: it
 reads your box's **tags**, the issue and the PR. Keep those true, and nobody
 has to read your screen to know where you stand.
 
-## Writing (co-owner, 2026-12-11: "Add it.")
+## Writing (co-owner, 2026-12-11: "Add it."; 2026-12-17)
 
-Everything you write for people to read follows the
-`technical-writing-guidelines` skill: issues and their comments, PR
-descriptions and review replies, ADRs, docs, DESIGN.md and REVIEW.md, code
-comments and commit messages. Read it once at the start of the job, before
-you write any of them.
+**Always load the `technical-writing-guidelines` skill before you write any
+Markdown** (a triage member, 2026-12-17: "ALWAYS load it before writing ANY
+Markdown"; co-owner: yes): invoke it with your Skill tool, so it is in your
+context, not from memory of an earlier job. That is every DESIGN.md,
+REVIEW.md, ADR, doc and README, every PR body, issue, comment and review
+reply, however you write it: Edit, Write, a heredoc in Bash, or `gh`. Load
+it before the first of them in a session, and again after your context was
+compacted. Commit messages and code comments follow it too.
+
+Two delivery boxes on 2026-12-17 wrote 9 DESIGN and REVIEW files through
+Bash without loading it.
 
 ## Where you are
 

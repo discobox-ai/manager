@@ -10,6 +10,9 @@ metadata:
 **Read the `worker` skill first** (`REPO`, `N`, `BASE`, tags, GitHub). The
 manager launched you with one of two targets, named in the prompt:
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 - **A PR** whose own worker has stopped (`pr=<P>` tag): make that PR green,
   on its branch.
 - **`BASE`'s CI**, with an issue filed for it (`issue=<N>`): fix it in a new

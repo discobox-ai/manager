@@ -9,6 +9,9 @@ metadata:
 
 **Read the `worker` skill first** (`REPO`, `N`, `BASE`, tags, GitHub).
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 This is the ADR alone. Every design question gets its ADR this way, in its
 own PR, and a `deliver-issue` worker implements it only after that PR
 merges. There is no fast track that puts an ADR and its code in one PR

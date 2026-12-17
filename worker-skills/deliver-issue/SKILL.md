@@ -25,6 +25,9 @@ branch, merge, enable auto-merge, close anything, or force-push without a
 lease. Where `open-pr` says a rebase and force-push need asking first, this
 skill has asked.
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 ## 0. Before anything
 
 - **Read the issue** (`gh api repos/$REPO/issues/$N` and its comments),

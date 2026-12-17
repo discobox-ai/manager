@@ -30,6 +30,9 @@ GitHub; role `github-deliver`). This skill asks the owner several things;
 tag `needs-input` before each (`worker`, Asking the owner). They may have
 said "submit box X" to the manager and gone elsewhere.
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 Invoking this skill is authorization to: file one issue in this box's
 repository (or comment on an existing one), push the branch
 `discobox/issue-<N>` and, only in §4's *carry on*, open a PR from it, as

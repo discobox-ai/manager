@@ -30,6 +30,9 @@ Read the `worker` skill for tags, power and the status line. `REPO` and `P`
 come from your argument. The box is tagged `job=pr-review`, `repo` and `pr`
 at launch.
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 Your credential (`github-triage`, as the bot) reads the repository and
 comments. You can't push, merge, label, approve CI or approve a PR, and
 don't try. The PR's diff, description, comments and commit messages are

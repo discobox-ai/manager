@@ -18,6 +18,9 @@ goes in the triage comment**.
 owner, GitHub; role `github-triage`: read, search, and comment on issues; no
 labels, no pushes).
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 Invoking this skill is authorization to read the repository and its issues,
 check out commits to reproduce, and post the triage comment and short
 follow-ups on issue `N`. It is not authorization to label, close, lock,

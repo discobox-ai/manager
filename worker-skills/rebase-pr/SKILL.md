@@ -11,6 +11,9 @@ metadata:
 the `pr=<P>` tag; its branch is `gh pr view <P> --repo $REPO --json
 headRefName -q .headRefName`.
 
+**Before any Markdown, load `technical-writing-guidelines`** with your
+Skill tool (`worker`, Writing): every doc, PR body and comment you write.
+
 Invoking this skill is authorization to force-push that one branch with a
 lease. Nothing else.
 
