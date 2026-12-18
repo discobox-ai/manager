@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Delivery worker (deliver-issue, propose-adr, fix-ci, rebase-pr): push branches, open and update its PR, reply to review, mark it ready. Re-running CI is the manager's (github-manager), not the worker's. No merge, no labels, no closing issues. Pushes go to the bot's fork (forkOwner); PRs are opened from it into the repository. While a former bot account's PRs finish (owner, 2026-12-16), it also reaches that account's fork (oldForkOwner), where their heads are; drop oldForkOwner once they have merged. Files issues in its own repository (owner, 2026-11-04: flakes and other problems it finds).",
+  "description": "Delivery worker (deliver-issue, propose-adr, fix-ci, rebase-pr): push branches, open and update its PR, reply to review, mark it ready. Re-running CI is the manager's (github-manager), not the worker's. No merge, no labels, no closing issues. Pushes go to the bot's fork (forkOwner); PRs are opened from it into the repository. While a former bot account's PRs finish (owner, 2026-12-16), it also reaches that account's fork (oldForkOwner), where their heads are; drop oldForkOwner once they have merged. Files issues in its own repository (owner, 2026-11-04: flakes and other problems it finds). The repository itself is fetch-only (owner, 2026-12-18): it pushes only to its fork, so the bot's write access to the repository can never push to it.",
   "parameters": {
     "owner": {
       "type": "pathSegment"
@@ -56,9 +56,23 @@
       "hosts": [
         "github.com"
       ],
+      "methods": [
+        "GET"
+      ],
       "paths": [
-        "/${owner}/${repo}.git/**",
+        "/${owner}/${repo}.git/info/refs",
         "/${owner}/${repo}/**"
+      ]
+    },
+    {
+      "hosts": [
+        "github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/${owner}/${repo}.git/git-upload-pack"
       ]
     },
     {
