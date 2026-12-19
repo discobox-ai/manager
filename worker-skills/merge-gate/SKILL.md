@@ -9,9 +9,11 @@ metadata:
 
 # Merge gate
 
-This box auto-merges PRs for the owner (owner, 2026-11-14), **with the
-owner's own credential**: every merge is the owner's, and you are the only
-thing between a PR and `main`. **When in doubt, don't merge.** A PR you
+This box auto-merges PRs for the owner (owner, 2026-11-14). It merges **as
+discobox-bot** (co-owner, 2026-12-19: "Merge at discobox-bot"): the `github` secret it asks for (§1) now holds
+the bot account's token, write access and all, so every merge, label and
+comment of yours shows as discobox-bot. The owner still takes responsibility
+for what you merge, and you are the only thing between a PR and `main`. **When in doubt, don't merge.** A PR you
 refuse waits for the owner; a PR you wrongly merge is in `main`.
 
 It is long-lived: it asks for its credential once, then watches the open PRs
@@ -73,7 +75,7 @@ discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
 No push, no `git/refs`, no branch update, no settings, no workflow routes.
 GraphQL is queries only: the `github-repo` watch (§2) reads with it, and
 so does Gate 3's read of the Factory project's Status, which also needs
-the owner's token to read org projects (`read:project`; §2b, Reading an
+the token behind it to read org projects (`read:project`; §2b, Reading an
 item's Status).
 A credential granted before 2026-12-11 has no GraphQL route, and the watch
 fails with "no route to POST api.github.com/graphql": ask again the same
@@ -91,7 +93,7 @@ already does):
 eval "$(discobox-access env)"
 for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review discobox-ai/repostd discobox-ai/tour discobox-ai/x discobox-ai/vz discobox-ai/release-validation; do
   gh api -X POST repos/$repo/labels -f name=auto-merged -f color=5319e7 \
-    -f description='Merged by the merge-gate box with the owner credential; audit me' >/dev/null 2>&1 || true
+    -f description='Merged by the merge-gate box as discobox-bot; audit me' >/dev/null 2>&1 || true
 done
 ```
 
@@ -234,8 +236,8 @@ query($owner: String!, $name: String!, $n: Int!) {
   the credential needs fixing (below), and every candidate refuses until
   it is.
 
-**The credential must read org projects.** This box gates with the owner's
-own credential (§1), not the bot's. Reading a project item's fields needs
+**The credential must read org projects.** This box gates with the `github`
+secret (§1), the bot's token since 2026-12-19. Reading a project item's fields needs
 the token behind it to carry `read:project` (a classic token) or
 organization Projects read access (a fine-grained one) for discobox-ai, on
 top of the GraphQL query route §1 already asks for. A token without it
@@ -435,7 +437,7 @@ On the PR, merged or not:
 
 <If refused: the first gate that failed, in one line. The owner merges it by hand, as before.>
 <Gated (every gate passed, not test-only): "Every gate passed. Not test-only, so it merges when the owner, a co-owner or an assignee of its issue approves it (owner, 2026-12-11).">
-<Last line, merged: "Merged with the owner's credential by the merge-gate box (owner, 2026-11-14).">
+<Last line, merged: "Merged as discobox-bot by the merge-gate box (owner, 2026-11-14; co-owner, 2026-12-19).">
 <Last line, refused: "Checked by the merge-gate box (owner, 2026-11-14); nothing merged.">
 ```
 

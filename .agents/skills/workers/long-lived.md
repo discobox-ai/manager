@@ -48,10 +48,11 @@ means the bot account, either login, each from its own fork.
 The owner takes responsibility for what it merges. `manager.yaml`
 `autoMerge` holds the settings; `enabled: false` stops it at once.
 
-- **It asks the owner for their own credential**, narrowed to merge, label,
-  comment and read in its repositories (its skill's §1). It reads each
-  issue's and PR's Status from the Factory project, so the owner's token
-  behind it must read org projects (`read:project`); a gate that can't read
+- **It asks for the `github` secret**, narrowed to merge, label, comment
+  and read in its repositories (its skill's §1). Since 2026-12-19 that
+  secret is discobox-bot's token, and the gate merges as discobox-bot
+  (co-owner, 2026-12-19: "Merge at discobox-bot"). It reads each issue's and PR's Status from the Factory
+  project, so the token behind it must read org projects (`read:project`); a gate that can't read
   the project refuses every merge and tags itself `blocked` saying so:
   tell the owner.
 - **It merges only test-only PRs** (owner, 2026-12-11: "you can merge a
@@ -92,7 +93,8 @@ It merges what the owner approved: "if everything is green just merge or
 label with needs rebase ... simple is good" (owner, 2026-11-25). GitHub's
 merge queue and auto-merge are not used.
 
-- **It asks the owner for their own credential**, API only; no git push.
+- **It asks for the `github` secret**, API only; no git push. It merges as
+  discobox-bot (co-owner, 2026-12-19: "Merge at discobox-bot").
 - **It runs one script** (`worker-skills/merge-queue/merge-bot`) whenever
   a watched PR changes, and every 15 minutes as a fallback. A PR approved
   by the owner, a co-owner or an assignee of the issue it closes or is

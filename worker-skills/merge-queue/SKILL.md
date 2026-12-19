@@ -1,6 +1,6 @@
 ---
 name: merge-queue
-description: The owner's merge bot for every watched discobox-ai repository but the manager's own (discobox, vm, site, hooks, review, repostd, tour, x, vz, release-validation). Holds the owner's own credential and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
+description: The owner's merge bot for every watched discobox-ai repository but the manager's own (discobox, vm, site, hooks, review, repostd, tour, x, vz, release-validation). Holds the `github` secret (the discobox-bot token since 2026-12-19, so it merges as discobox-bot) and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
 allowed-tools: Bash, Read, Skill, Monitor
 metadata:
   discobox.role: none
