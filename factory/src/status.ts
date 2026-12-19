@@ -90,6 +90,8 @@ export type StatusItem = {
   projectStatus?: string
   /** Its item in the project; undefined: not in the project (or not read). */
   projectItemId?: string
+  /** Its node id, set only when its project fields were read. */
+  nodeId?: string
 }
 
 /** The status label a project Status is; undefined for New, Done, none or one not in PROJECT_STATUS. */
@@ -98,16 +100,21 @@ export const labelOfStatus = (name: string | undefined): string | undefined =>
 
 /**
  * The item's status, as status/* labels: its labels, or with the project as
- * the source, the one label its Status is (none for New or Done). An item not
- * in the project yet reads from its labels until the project-sync rule adds
- * it, so a missed item is never taken for new.
+ * the source, the one label its Status is (none for New or Done). With the
+ * project as the source, status labels are never read (co-owner, 2026-12-19:
+ * "We should ignore labels in project mode and triage based on the status",
+ * then "A"): an item read from the project but not on it yet is New, and
+ * project-sync adds it as New, for triage. Only an item whose project fields
+ * weren't read at all (no node id) falls back to its labels, so a failed read
+ * never makes everything look new.
  */
 export const statusesOf = (c: Pick<Config, 'github'>, i: StatusItem): string[] =>
   statusesIn(statusSource(c), i)
 
 /** statusesOf, given the source rather than the config. */
 export function statusesIn(source: 'labels' | 'project', i: StatusItem): string[] {
-  if (source === 'project' && i.projectItemId !== undefined) {
+  if (source === 'project' && (i.projectItemId !== undefined || i.nodeId !== undefined)) {
+    if (i.projectItemId === undefined) return []
     const l = labelOfStatus(i.projectStatus)
     return l ? [l] : []
   }

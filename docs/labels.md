@@ -6,8 +6,10 @@ project #5; Status in the Factory project, below). No Status, or `New`,
 means new. Labels describe it: `type/*`, `priority/*`, `area/*` and the
 others below stay labels. The `status/*` labels were the status until the
 cutover (owner, 2026-12-16: "Can we just switch completely to project
-mode?", then "Do it."); an item not in the project yet is still read from
-them until the `project-sync` rule adds it.
+mode?", then "Do it."). Since then no `status/*` label is read at all
+(co-owner, 2026-12-19: "We should ignore labels in project mode and triage
+based on the status", then "A"): an item not in the project yet is New, and
+the `project-sync` rule adds it as New, for triage.
 
 ## Status — where it is
 
@@ -76,9 +78,10 @@ It went in three steps, each a switch in `manager.yaml` `github.project`:
 3. **Cutover** (`statusSource: project`; owner, 2026-12-16: "Can we just
    switch completely to project mode?", then "Do it."): now. Status is read
    from the project. The factory writes it there only, never a status
-   label; an item not in the project yet is read from its labels until
-   `project-sync` adds it with the Status they say. A status label put on
-   or taken off by hand changes nothing for an item in the project. A
+   label, and reads none (co-owner, 2026-12-19): an item not in the project
+   yet is New, and `project-sync` adds it as New, whatever its labels say,
+   so triage picks it up. A status label put on or taken off by hand
+   changes nothing. A
    sponsor is whoever last moved the issue to `Ready` (its timeline's
    project Status changes; GitHub records the person who moved the card),
    not who put `status/ready` on.

@@ -178,7 +178,10 @@ test('status reads from the labels, or from the project once it is the source', 
   // New or Done or no Status in the project: no status.
   assert.deepEqual(statusesOf(CUT, { ...i, projectStatus: 'New' }), [])
   assert.deepEqual(statusesOf(CUT, { ...i, projectStatus: '' }), [])
-  // Not in the project yet: its labels, never taken for new.
+  // Read from the project but not on it yet: New, its labels ignored
+  // (co-owner, 2026-12-19). Its project fields not read at all: its labels,
+  // so a failed read never makes everything look new.
+  assert.deepEqual(statusesOf(CUT, { ...i, projectItemId: undefined, nodeId: 'I_1' }), [])
   assert.deepEqual(statusesOf(CUT, { ...i, projectItemId: undefined }), ['status/triaged'])
 })
 
@@ -453,7 +456,7 @@ test('a setStatus with no project writer fails; on a closed PR it is refused', a
 
 // --------------------------------------------------------------- the sync
 
-test('project-sync: dual adds what is missing and sets back drift; cutover only adds', () => {
+test('project-sync: dual adds what is missing and sets back drift; cutover only adds, as New', () => {
   const missing = issue({ number: 1, labels: ['status/ready'], nodeId: 'I_1' })
   const fresh = issue({ number: 2, labels: [], nodeId: 'I_2' })
   const drift = issue({
@@ -485,7 +488,8 @@ test('project-sync: dual adds what is missing and sets back drift; cutover only 
     '3 Blocked PVTI_3',
     '6 In review +',
   ])
-  assert.deepEqual(show(syncActions(w(CUT))), ['1 Ready +', '2 New +', '6 In review +'])
+  // Project mode never reads status labels: what is missing goes in as New.
+  assert.deepEqual(show(syncActions(w(CUT))), ['1 New +', '2 New +', '6 New +'])
   // The heartbeat rule is batched; the command isn't.
   assert.equal(syncActions(w(DUAL), { limit: 2 }).length, 2)
   // A dry run with the project off computes as dual write.

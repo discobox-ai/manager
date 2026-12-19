@@ -106,8 +106,9 @@ discobox issue. Name a box as `discobox:///<id>` wherever the owner reads it
   `scripts/factory item-status <owner/repo#N> "<Status>" --apply` sets it
   (a dry run without `--apply`), adding the item to the project if it
   isn't in it. It never writes a label. Never put a `status/*` label on by
-  hand: nothing reads it, except on an item not in the project yet, which
-  is read from its labels until the `project-sync` rule adds it. Reading
+  hand: nothing reads it (co-owner, 2026-12-19). An item not in the
+  project yet is New, and the `project-sync` rule adds it as New. To start
+  one, move its card instead. Reading
   many at once, list the project's items in one query:
 
   ```sh

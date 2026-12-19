@@ -8,8 +8,9 @@
 //   Status differs from its labels is set back to them (a label a person
 //   put on by hand changes no project Status by itself).
 // - project (statusSource project): an item missing from the project is
-//   added with the Status its labels last said, or New; the project is the
-//   truth for every item in it.
+//   added as New, whatever its labels say (co-owner, 2026-12-19: status
+//   labels are never read in project mode), so triage picks it up; the
+//   project is the truth for every item in it.
 //
 // At most BATCH a run; `scripts/factory project-sync` does every item at
 // once (the migration).
@@ -35,8 +36,8 @@ export function syncActions(w: World, opts: { rule?: string; limit?: number } = 
   const one = (item: StatusItem & { nodeId?: string }, target: LabelTarget) => {
     // Not read from the project (its fields weren't asked for): nothing known.
     if (item.nodeId === undefined) return
-    const want = projectStatusFor(statusesIn('labels', item))
     const missing = item.projectItemId === undefined
+    const want = mode === 'project' && missing ? NEW : projectStatusFor(statusesIn('labels', item))
     const shown = item.projectStatus || NEW
     if (!missing && (mode === 'project' || shown === want)) return
     out.push({
@@ -47,7 +48,7 @@ export function syncActions(w: World, opts: { rule?: string; limit?: number } = 
       ...(item.projectItemId ? { itemId: item.projectItemId } : {}),
       contentId: item.nodeId,
       why: missing
-        ? `not in the project: ${want === NEW ? 'no status label' : 'its labels'}`
+        ? `not in the project: ${mode === 'project' ? 'added as New' : want === NEW ? 'no status label' : 'its labels'}`
         : `the project shows ${JSON.stringify(shown)}, its labels ${JSON.stringify(want)}`,
       gate,
     })
