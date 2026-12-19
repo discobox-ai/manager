@@ -488,8 +488,8 @@ hosts. It answers with the manager's own delegable secret for the provider
 (`discobox-access list`, a test account, never a live pool's;
 `factory/src/archil-keys.ts`). A provider the manager holds no delegable
 secret for prints a `check` line and waits for the owner, and so does any
-other request: another repository, a delegate part, a raw key, another host.
-To approve by hand:
+other request: another repository, a delegate part, a raw key (but see
+below), another host. To approve by hand:
 
 ```sh
 discobox secret request ls -o json            # .secretRequests[] with status pending
@@ -535,6 +535,29 @@ discobox secret request approve <id>
   `curl -s https://api.discobox.internal/projects/default/secret-requests`,
   and `POST .../secret-requests/<id>/approve` with the body
   `ApproveSecretRequestBody` in discobox's `api/openapi/server.yaml`.
+
+**A raw Archil key for a live Archil run is the manager's to approve**
+(owner, 2026-12-19: "okay, you have raw key delegate for archil and you can
+approve"; he gave the manager's `archil-2` binding `--delegate-raw`, and was
+told the rule covers this case only, to say if he wants it wider). The
+heartbeat never approves one: the loop does, by hand, only when all of these
+hold:
+
+- the box is a `deliver` worker on discobox-ai/discobox or discobox-ai/vm,
+  and its job needs the value itself: its PR's live run on an isolated Archil
+  test server (#2283 and #2518 were the first);
+- the request asks only to use `ARCHIL_API_KEY`, with no delegate part, and
+  names only Archil's hosts (`*.archil.com`);
+- it lasts at most 8 hours.
+
+```sh
+discobox secret request approve <id> --secret sec_v9x0ypjvv2743nv6 --raw file --for 8h   # archil-2
+```
+
+A box holding the raw value can send it anywhere, so read the request and
+the box's job before approving. Every other raw request (another job,
+repository or provider, a delegate part, longer than 8 hours) goes to the
+owner, as before.
 
 ## Power
 
