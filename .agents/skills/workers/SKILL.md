@@ -543,9 +543,13 @@ told the rule covers this case only, to say if he wants it wider). The
 heartbeat never approves one: the loop does, by hand, only when all of these
 hold:
 
-- the box is a `deliver` worker on discobox-ai/discobox or discobox-ai/vm,
-  and its job needs the value itself: its PR's live run on an isolated Archil
-  test server (#2283 and #2518 were the first);
+- the box is a `deliver` worker on discobox-ai/discobox or discobox-ai/vm
+  **clearly working on an Archil validation task** (owner, 2026-12-19: "only
+  approve it if the box is clearly working on an archil validation task"):
+  its issue or PR is about the Archil driver or provider, and the request is
+  for its live run on an isolated Archil test server (the verify-recipes "On
+  Archil" step; #2283 and #2518 were the first). Read the issue, the PR and
+  the request first; if that isn't clear from them, it goes to the owner;
 - the request asks only to use `ARCHIL_API_KEY`, with no delegate part, and
   names only Archil's hosts (`*.archil.com`);
 - it lasts at most 8 hours.
