@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import {
+  ISSUE_SIZES,
+  PR_SIZES,
+  pageSize,
   FetchGitHub,
   lookupsFor,
   parseVerdicts,
@@ -104,6 +107,7 @@ test('no token fails at once', () => {
 test('verdicts are read only for issues that need them, in a second query', async () => {
   const seen: string[] = []
   const answers = [
+    { data: { repository: { issues: { totalCount: 3 }, pullRequests: { totalCount: 1 } } } }, // the counts that size the read
     JSON.parse(readFixture('graphql-app.json')),
     JSON.parse(readFixture('graphql-verdicts.json')),
     { data: { repository: {} } }, // the blocked issues' comments (blocker-done)
@@ -116,9 +120,9 @@ test('verdicts are read only for issues that need them, in a second query', asyn
   // #42: no status, the bot commented. #43: the reporter's comment came after
   // the bot's, which is older than its last status label: not read. The
   // fixture's blocked issues get a third read, for their blockers.
-  assert.equal(seen.length, 3)
-  assert.match(seen[1] ?? '', /v42: issue\(number:42\)/)
-  assert.doesNotMatch(seen[1] ?? '', /v43:/)
+  assert.equal(seen.length, 4)
+  assert.match(seen[2] ?? '', /v42: issue\(number:42\)/)
+  assert.doesNotMatch(seen[2] ?? '', /v43:/)
   const i = r.issues.find((x) => x.number === 42)
   assert.equal(i?.verdict?.editedAt, '2026-11-29T10:30:00Z')
   assert.match(i?.verdict?.body ?? '', /^\*\*Triage:\*\*/)
@@ -132,8 +136,8 @@ test('verdicts are read only for issues that need them, in a second query', asyn
 test('no verdict scope: one query', async () => {
   const seen = stubFetch(200, JSON.parse(readFixture('graphql-app.json')))
   await new FetchGitHub('t').readRepo(APP, [])
-  // One query, and one more for the fixture's blocked issues (blocker-done).
-  assert.equal(seen.length, 2)
+  // The counts, one query, and one more for the fixture's blocked issues (blocker-done).
+  assert.equal(seen.length, 3)
 })
 
 test('parseVerdicts takes the last **Triage comment', () => {
@@ -174,7 +178,7 @@ test('open PRs are read a page at a time until the last page', async () => {
     [1, 2, 3, 4, 5],
   )
   assert.deepEqual(r.truncated, [])
-  assert.equal(bodies.length, 3)
+  assert.equal(bodies.length, 4) // the counts first
   assert.ok(
     bodies.every((q) => !q.includes('first:100){pageInfo{hasNextPage endCursor} nodes{\n  number')),
   )
@@ -199,4 +203,17 @@ test('an untyped issue in progress with a newer bot comment is a verdict candida
     { issues: [], authors: [OWNER, BOT] },
   )
   assert.deepEqual(got, [1])
+})
+
+test('a read is sized to the open counts: GraphQL charges by the page asked for', () => {
+  assert.equal(pageSize(3, ISSUE_SIZES), 10)
+  assert.equal(pageSize(26, ISSUE_SIZES), 50)
+  assert.equal(pageSize(400, ISSUE_SIZES), 100)
+  assert.equal(pageSize(0, PR_SIZES), 5)
+  assert.equal(pageSize(12, PR_SIZES), 20)
+  assert.match(repoQuery([], undefined, { issues: 10, prs: 5 }), /issues\(states:OPEN,first:10\)/)
+  assert.match(
+    repoQuery([], undefined, { issues: 10, prs: 5 }),
+    /pullRequests\(states:OPEN,first:5\)/,
+  )
 })

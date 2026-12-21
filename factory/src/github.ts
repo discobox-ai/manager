@@ -281,12 +281,32 @@ const prPage = (
 ) => `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
   pullRequests(states:OPEN,first:${PR_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{${prFields(p)}}}}}`
 
-const ISSUES = (after: boolean, p?: ProjectRead) => `
-  issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
+const ISSUES = (after: boolean, p?: ProjectRead, first = 100) => `
+  issues(states:OPEN,first:${first}${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
     nodes{number title body author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
       timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}${projectFields(p)}}}`
 
-export function repoQuery(lookups: number[], p?: ProjectRead): string {
+/**
+ * Page sizes for a repository's first read. GraphQL charges by the page
+ * size asked for, not by what comes back, so a repository with three open
+ * issues read at first:100 costs as much as one with a hundred (co-owner,
+ * 2026-12-21: "Make reads cheaper"). The smallest size that holds the open
+ * count; more pages follow at full size when it grew in between.
+ */
+export const ISSUE_SIZES = [10, 25, 50, 100]
+export const PR_SIZES = [5, 10, PR_PAGE_SIZE]
+export const pageSize = (count: number, sizes: number[]): number =>
+  sizes.find((s) => s >= count) ?? sizes[sizes.length - 1]!
+
+/** One point: a repository's open issue and PR counts, to size its read. */
+export const COUNT_QUERY = `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
+  issues(states:OPEN){totalCount} pullRequests(states:OPEN){totalCount}}}`
+
+export function repoQuery(
+  lookups: number[],
+  p?: ProjectRead,
+  size: { issues: number; prs: number } = { issues: 100, prs: PR_PAGE_SIZE },
+): string {
   const look = lookups
     .map(
       (n) => `n${n}: issueOrPullRequest(number:${n}){__typename
@@ -294,18 +314,23 @@ export function repoQuery(lookups: number[], p?: ProjectRead): string {
         ... on PullRequest{number state body}}`,
     )
     .join('\n')
-  return `query($owner:String!,$name:String!,$q:String!){
-  repository(owner:$owner,name:$name){
-    labels(first:100){pageInfo{hasNextPage endCursor} nodes{name}}
-    defaultBranchRef{target{oid ... on Commit{statusCheckRollup{state}}}}
-    pullRequests(states:OPEN,first:${PR_PAGE_SIZE}){pageInfo{hasNextPage endCursor} nodes{${prFields(p)}}}
-    ${ISSUES(false, p)}
-    ${look}
-  }
+  // With status from the project, the waiting-external issues come from
+  // its Status (readRepo), so the label search would only spend points.
+  const search = p?.events
+    ? ''
+    : `
   waiting: search(query:$q,type:ISSUE,first:100){nodes{... on Issue{
     number author{login}
     timelineItems(last:50,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}}
-    comments(last:30){nodes{createdAt author{login} body}}}}}
+    comments(last:30){nodes{createdAt author{login} body}}}}}`
+  return `query($owner:String!,$name:String!${search ? ',$q:String!' : ''}){
+  repository(owner:$owner,name:$name){
+    labels(first:100){pageInfo{hasNextPage endCursor} nodes{name}}
+    defaultBranchRef{target{oid ... on Commit{statusCheckRollup{state}}}}
+    pullRequests(states:OPEN,first:${size.prs}){pageInfo{hasNextPage endCursor} nodes{${prFields(p)}}}
+    ${ISSUES(false, p, size.issues)}
+    ${look}
+  }${search}
 }`
 }
 
@@ -841,7 +866,15 @@ export class FetchGitHub
   }
 
   async graphql(query: string, variables: Record<string, unknown>): Promise<J> {
-    const out = await this.request('POST', '/graphql', { query, variables })
+    // FACTORY_GQL_COST=1 logs each query's point cost to stderr (what spends the budget).
+    const measure = process.env.FACTORY_GQL_COST === '1' && /\}\s*$/.test(query)
+    const sent = measure ? query.replace(/\}\s*$/, ' rateLimit{cost remaining}}') : query
+    const out = await this.request('POST', '/graphql', { query: sent, variables })
+    if (measure && out.data?.rateLimit) {
+      const name =
+        (query.match(/\{\s*(\w+)/)?.[1] ?? '?') + ':' + JSON.stringify(variables).slice(0, 60)
+      process.stderr.write(`gql-cost ${out.data.rateLimit.cost} ${name}\n`)
+    }
     // A number that is neither an issue nor a PR answers NOT_FOUND for its
     // alias alone; anything else is a failed read.
     const errors = ((out.errors ?? []) as J[]).filter((e) => e.type !== 'NOT_FOUND')
@@ -855,7 +888,13 @@ export class FetchGitHub
     const [owner, name] = repo.split('/')
     const p = this.project
     const q = `repo:${repo} is:issue is:open label:status/waiting-external`
-    const first = await this.graphql(repoQuery(lookups, p), { owner, name, q })
+    const counts = (await this.graphql(COUNT_QUERY, { owner, name })).repository
+    const size = {
+      issues: pageSize(counts?.issues?.totalCount ?? 100, ISSUE_SIZES),
+      prs: pageSize(counts?.pullRequests?.totalCount ?? PR_PAGE_SIZE, PR_SIZES),
+    }
+    const vars = p?.events ? { owner, name } : { owner, name, q }
+    const first = await this.graphql(repoQuery(lookups, p, size), vars)
     const pages: J[] = []
     let info = first.repository?.issues?.pageInfo
     while (info?.hasNextPage) {

@@ -555,6 +555,7 @@ test('a cutover read: the waiting issues are the ones the project shows Waiting 
     statusEvents: { nodes: [] },
   })
   const answers = [
+    { data: { repository: { issues: { totalCount: 3 }, pullRequests: { totalCount: 1 } } } }, // the counts that size the read
     {
       data: {
         repository: {
@@ -600,10 +601,13 @@ test('a cutover read: the waiting issues are the ones the project shows Waiting 
     return Promise.resolve(new Response(JSON.stringify(answers.shift()), { status: 200 }))
   }) as typeof fetch
   const r = await new FetchGitHub('t', projectRead(CUT)).readRepo(APP, [])
-  assert.equal(seen.length, 2)
-  assert.match(seen[0] ?? '', /statusEvents: timelineItems/)
-  assert.match(seen[1] ?? '', /w1: issue\(number:1\)/)
-  assert.doesNotMatch(seen[1] ?? '', /w2:/)
+  assert.equal(seen.length, 3)
+  assert.match(seen[0] ?? '', /totalCount/)
+  assert.match(seen[1] ?? '', /statusEvents: timelineItems/)
+  // Project mode reads waiting issues from the board, not a label search.
+  assert.doesNotMatch(seen[1] ?? '', /waiting: search/)
+  assert.match(seen[2] ?? '', /w1: issue\(number:1\)/)
+  assert.doesNotMatch(seen[2] ?? '', /w2:/)
   assert.deepEqual(
     r.waiting.map((i) => [i.number, statusEventsOf(CUT, i).map((e) => e.label)]),
     [[1, ['status/waiting-external']]],
