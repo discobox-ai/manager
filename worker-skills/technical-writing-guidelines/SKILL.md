@@ -35,3 +35,33 @@ These are guidelines to help you sound more human in the way you write.
 26. No metaphor, aphorism, personified code, or figurative verb where a literal phrase exists.
 27. Write whole sentences with their articles and verbs. Spell out arrows and abbreviations.
 28. When ending a list, always use an Oxford comma.
+
+## Write for a reader who wasn't there
+
+29. Don't copy the style of the existing docs, ADRs, code comments, or commit messages (a triage member and the co-owner, 2026-12-21: "not to base writing style on existing documentation/ADRs/code comments"). Match their facts and names, not their sentences.
+30. Never coin a name for a concept and then use it as if the reader knew it ("the roll", "the move", "the seam"). Describe the thing in plain words each time, or define the name once, where it first appears.
+31. Every sentence must make sense on its own. Don't lean on the previous sentence with "such", "this holds", "either case", "the latter", or "that". Name the thing again.
+32. Write plain subject, verb, object. Don't stack nouns ("pool egress rule load failure"), and don't stack clauses with commas until the reader loses the subject.
+33. Keep the rule, its exceptions, and what the reader must do in separate sentences. Say the rule first.
+34. Use the reader's words, not the code's. Write "blocked", not "refused". Write "image builds", not "the builder's own downloads". Put the code identifier in backticks only when the reader needs to find or type it.
+35. Define every term the reader might not know, or don't use it. That includes our own field names and section numbers: say what §6 decides, not just "§6".
+36. Clear comes before short. If cutting words makes the reader work harder, put them back.
+37. Before you finish, reread it as someone new to the project. Rewrite every sentence they would have to read twice.
+
+### Before and after
+
+Before:
+
+> That holds by IP or by a name that resolves to one, for its requests, its image builds, and the Git sources its pool fetches. On a pool limited to public addresses, either case is an error, and nothing is built or fetched.
+
+After:
+
+> Connections to a literal IP address in those ranges, or to a hostname that resolves to one, are blocked. On a pool limited to public addresses, a pool that can't load the blocking rules fails the image build or Git fetch instead of running it unprotected.
+
+Before:
+
+> This holds for a save an older server makes during the roll, at a path the move already took.
+
+After:
+
+> The same rule applies while servers are upgraded one at a time. If an older server saves a file at a path that a newer server has already moved, the older server's copy is dropped.
