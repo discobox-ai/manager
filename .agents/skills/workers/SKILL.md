@@ -510,7 +510,7 @@ discobox secret request approve <id>
   send the worker the exact list, one method and path per route: the fork's
   `.git/**`, GET each `/repos/<owner>/<repo>/**`, POST `issues/*/comments`,
   POST `pulls`, PATCH `pulls/*` (#1096).
-- A worker asking for the `github` or `github-box` secret (not `github-bot`; those two are the merge boxes'), or for push to
+- A worker asking for the `github` secret (the owner's own token), not `github-bot`, or for push to
   an upstream `.git`, is asking wider than its role: deny it and say which
   to ask for.
 - A worker asking for a credential to change a PR's draft state needs none:
