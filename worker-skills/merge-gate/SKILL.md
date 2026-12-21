@@ -10,7 +10,7 @@ metadata:
 # Merge gate
 
 This box auto-merges PRs for the owner (owner, 2026-11-14). It merges **as
-discobox-bot** (co-owner, 2026-12-19: "Merge at discobox-bot"): the `github` secret it asks for (§1) now holds
+discobox-bot** (co-owner, 2026-12-19: "Merge at discobox-bot"): the `github-box` secret it asks for (§1) holds
 the bot account's token, write access and all, so every merge, label and
 comment of yours shows as discobox-bot. The owner still takes responsibility
 for what you merge, and you are the only thing between a PR and `main`. **When in doubt, don't merge.** A PR you
@@ -236,8 +236,8 @@ query($owner: String!, $name: String!, $n: Int!) {
   the credential needs fixing (below), and every candidate refuses until
   it is.
 
-**The credential must read org projects.** This box gates with the `github`
-secret (§1), the bot's token since 2026-12-19. Reading a project item's fields needs
+**The credential must read org projects.** This box gates with the `github-box`
+secret (§1), the bot's token (co-owner, 2026-12-21). Reading a project item's fields needs
 the token behind it to carry `read:project` (a classic token) or
 organization Projects read access (a fine-grained one) for discobox-ai, on
 top of the GraphQL query route §1 already asks for. A token without it
