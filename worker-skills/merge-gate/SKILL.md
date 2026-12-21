@@ -10,7 +10,7 @@ metadata:
 # Merge gate
 
 This box auto-merges PRs for the owner (owner, 2026-11-14). It merges **as
-discobox-bot** (co-owner, 2026-12-19: "Merge at discobox-bot"): the `github` secret it asks for (§1) now holds
+discobox-bot** (co-owner, 2026-12-19: "Merge at discobox-bot"): the `github-bot-merge` secret it asks for (§1) (co-owner, 2026-12-21: "Switch all the places we reference the `github` secret to use the `github-bot-merge` secret"): only a person approves it, and it is never delegated to the manager (owner: "The merge scope one we didn't want to give permissions to use/delegate to norm. The box could request it and a human would have to approve.") holds
 the bot account's token, write access and all, so every merge, label and
 comment of yours shows as discobox-bot. The owner still takes responsibility
 for what you merge, and you are the only thing between a PR and `main`. **When in doubt, don't merge.** A PR you
@@ -66,7 +66,7 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hoo
   args="$args -route POST api.github.com/repos/$repo/labels"
   args="$args -route GET api.github.com/repos/$repo/**"
 done
-discobox-access request -name github-merge -env-var GH_TOKEN -ttl 720h $args \
+discobox-access request -name github-bot-merge -env-var GH_TOKEN -ttl 720h $args \
   -route 'POST api.github.com/graphql graphql=query' \
   -justification "Gate PRs authored by the bot account (discobox-bot, or ibuildthecloud-bot while its PRs finish) in the watched code repositories, and auto-merge (rebase) only test-only ones that pass the merge gate (owner, 2026-11-14, 2026-12-11, 2026-12-12), and its validate: run PRs in release-validation (owner, 2026-11-15); label them auto-merged and comment the verdict. No push, no ref writes, no settings." \
   -wait -timeout 24h
@@ -236,8 +236,8 @@ query($owner: String!, $name: String!, $n: Int!) {
   the credential needs fixing (below), and every candidate refuses until
   it is.
 
-**The credential must read org projects.** This box gates with the `github`
-secret (§1), the bot's token since 2026-12-19. Reading a project item's fields needs
+**The credential must read org projects.** This box gates with the
+`github-bot-merge` secret (§1), the bot's token with merge routes. Reading a project item's fields needs
 the token behind it to carry `read:project` (a classic token) or
 organization Projects read access (a fine-grained one) for discobox-ai, on
 top of the GraphQL query route §1 already asks for. A token without it

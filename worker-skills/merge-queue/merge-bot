@@ -28,7 +28,7 @@
 # new one (owner, 2026-11-25).
 #
 # One line per action; nothing when there's nothing to do. Run it from the
-# merge-queue box with the `github` secret in GH_TOKEN (the discobox-bot
+# merge-queue box with the `github-bot-merge` secret in GH_TOKEN (the discobox-bot
 # token since 2026-12-19: it merges as discobox-bot):
 #   merge-bot            # what it would do
 #   merge-bot --apply    # do it

@@ -1,6 +1,6 @@
 ---
 name: merge-queue
-description: The owner's merge bot for every watched discobox-ai repository but the manager's own (discobox, vm, site, hooks, review, repostd, tour, x, vz, release-validation). Holds the `github` secret (the discobox-bot token since 2026-12-19, so it merges as discobox-bot) and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
+description: The owner's merge bot for every watched discobox-ai repository but the manager's own (discobox, vm, site, hooks, review, repostd, tour, x, vz, release-validation). Holds the `github-bot-merge` secret (discobox-bot's token with merge routes, approved by a person, never delegated to the manager) and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
 allowed-tools: Bash, Read, Skill, Monitor
 metadata:
   discobox.role: none
@@ -39,7 +39,7 @@ for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hoo
   args="$args -route DELETE api.github.com/repos/$repo/issues/*/labels/**"
   args="$args -route GET api.github.com/repos/$repo/**"
 done
-discobox-access request -name github-queue -env-var GH_TOKEN -ttl 720h $args \
+discobox-access request -name github-bot-merge -env-var GH_TOKEN -ttl 720h $args \
   -route 'POST api.github.com/graphql graphql=query' \
   -justification "The owner's merge bot (2026-11-25): merge a PR the owner, a co-owner or an assignee of its issue approved once it is green and conflict-free (rebase); label needs-rebase on a conflict; comment when a change since the approval needs a re-approval. No git push, no settings, no workflows." \
   -wait -timeout 24h

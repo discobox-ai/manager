@@ -48,7 +48,7 @@ means the bot account, either login, each from its own fork.
 The owner takes responsibility for what it merges. `manager.yaml`
 `autoMerge` holds the settings; `enabled: false` stops it at once.
 
-- **It asks for the `github` secret**, narrowed to merge, label, comment
+- **It asks for the `github-bot-merge` secret** (co-owner, 2026-12-21: "Switch all the places we reference the `github` secret to use the `github-bot-merge` secret"): only a person approves it, and it is never delegated to the manager (owner: "The merge scope one we didn't want to give permissions to use/delegate to norm. The box could request it and a human would have to approve."), narrowed to merge, label, comment
   and read in its repositories (its skill's §1). Since 2026-12-19 that
   secret is discobox-bot's token, and the gate merges as discobox-bot
   (co-owner, 2026-12-19: "Merge at discobox-bot"). It reads each issue's and PR's Status from the Factory
@@ -93,7 +93,7 @@ It merges what the owner approved: "if everything is green just merge or
 label with needs rebase ... simple is good" (owner, 2026-11-25). GitHub's
 merge queue and auto-merge are not used.
 
-- **It asks for the `github` secret**, API only; no git push. It merges as
+- **It asks for the `github-bot-merge` secret**, API only, approved by a person; no git push. It merges as
   discobox-bot (co-owner, 2026-12-19: "Merge at discobox-bot").
 - **It runs one script** (`worker-skills/merge-queue/merge-bot`) whenever
   a watched PR changes, and every 15 minutes as a fallback. A PR approved
