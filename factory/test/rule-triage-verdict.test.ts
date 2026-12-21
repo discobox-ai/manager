@@ -32,7 +32,7 @@ const runOn = (issues: ReturnType<typeof issue>[], boxes = [] as ReturnType<type
 const only = <K extends Action['kind']>(acts: Action[], k: K) =>
   acts.filter((a): a is Extract<Action, { kind: K }> => a.kind === k)
 
-test('a verdict: its labels and status/triaged go on (owner, 2026-12-11), and the triage box is retired', () => {
+test('a verdict: its labels and status/triaged go on (owner, 2026-12-11); the triage box stays until the issue closes (owner, 2026-12-21)', () => {
   const b = triageBox(5)
   const acts = runOn(
     [
@@ -46,12 +46,11 @@ test('a verdict: its labels and status/triaged go on (owner, 2026-12-11), and th
   )
   assert.deepEqual(
     acts.map((a) => a.kind),
-    ['label', 'retireBox'],
+    ['label'],
   )
   const [l] = only(acts, 'label')
   assert.deepEqual(l?.add, ['area/server', 'priority/medium', 'status/triaged'])
   assert.deepEqual(l?.remove, [])
-  assert.equal(only(acts, 'retireBox')[0]?.box.id, b.id)
 })
 
 test('a type/flake is always at least priority/high', () => {
@@ -208,7 +207,7 @@ test('a status label with no event read counts as newer: left alone', () => {
   )
 })
 
-test('applied already: no label; the box still goes', () => {
+test('applied already: no label, and the box stays', () => {
   const b = triageBox(16)
   const acts = runOn(
     [
@@ -223,7 +222,7 @@ test('applied already: no label; the box still goes', () => {
   )
   assert.deepEqual(
     acts.map((a) => a.kind),
-    ['retireBox'],
+    [],
   )
 })
 

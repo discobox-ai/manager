@@ -22,7 +22,7 @@ const issue5 = (over: Partial<IssueDetail> = {}) =>
     ...over,
   })
 
-test('by hand: the last verdict, whatever label came since, and its triage box retired', async () => {
+test('by hand: the last verdict, whatever label came since; its triage box stays', async () => {
   const b = box({ issue: '5', job: 'triage' }, { createdAt: '2026-11-29T09:00:00Z' })
   const acts = await planTriageApply(
     { config: config(), gh: reader(issue5()), dbx: new FakeDiscobox([b]) },
@@ -31,7 +31,7 @@ test('by hand: the last verdict, whatever label came since, and its triage box r
   )
   assert.deepEqual(
     acts.map((a) => a.kind),
-    ['label', 'retireBox'],
+    ['label'],
   )
   const l = acts[0]
   assert.ok(l?.kind === 'label')

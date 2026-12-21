@@ -18,9 +18,11 @@
 // - A duplicate, a fix found, a withheld security report, or no Next: the
 //   loop reads it (triage-intake: a duplicate is kept and closed by hand).
 //
-// Then the triage box is retired, once its verdict is on the issue and the
-// box isn't mid-turn; never for a `check` verdict, whose box the loop may
-// still need.
+// The triage box is never retired here (owner, 2026-12-21: "for boxes that
+// do triage can we not delete them until the issue is closed? I want to be
+// able to go back and talk to the agent that did triage"): it sleeps itself
+// once it has posted its verdict, and the `finished` rule retires it when
+// its issue closes.
 import { GATES } from '../gates.ts'
 import type { OpenIssue, VerdictComment } from '../github.ts'
 import { statusSince } from '../github.ts'
@@ -47,19 +49,6 @@ export const verdictAt = (v: VerdictComment): string => (v.editedAt > v.at ? v.e
 /** A repository with every status/* and type/* label (docs/labels.md, Migration). */
 export const migrated = (labels: string[]): boolean =>
   [...STATUS_LABELS, ...TYPE_LABELS].every((l) => labels.includes(l))
-
-/** The triage boxes of an issue that can be retired now: live, not the owner's, not mid-turn. */
-const retirable = (boxes: Box[], repo: string, n: number, after: string): Box[] =>
-  boxes.filter(
-    (b) =>
-      isLive(b) &&
-      b.tags.job === 'triage' &&
-      b.tags.repo === repo &&
-      b.tags.issue === String(n) &&
-      // Launched before the verdict: a re-triage box's own verdict isn't posted yet.
-      (b.createdAt === '' || b.createdAt < after) &&
-      !(b.state === 'running' && b.agent === 'working'),
-  )
 
 /**
  * The actions one verdict calls for. `force` (factory triage apply, by
@@ -144,16 +133,6 @@ export function verdictActions(opts: {
         why: 'a critical triage is a heads-up, not a gate',
         gate,
       })
-  }
-  for (const b of retirable(opts.boxes, repo, issue.number, at)) {
-    const box: BoxRef = boxRef(b)
-    out.push({
-      kind: 'retireBox',
-      rule,
-      box,
-      why: `its verdict on ${name} is ${fresh ? 'applied' : 'on the issue'}`,
-      gate,
-    })
   }
   return out
 }

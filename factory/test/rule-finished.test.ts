@@ -145,3 +145,14 @@ test('a box in a repository not watched (or not read) is left alone', () => {
   assert.deepEqual(finished.run(world({ boxes: [b] })), [])
   assert.equal(APP, 'example-org/app')
 })
+
+test('a triage box stays while its issue is open and goes when it closes (owner, 2026-12-21)', () => {
+  const b = box({ issue: '5', job: 'triage' })
+  const open = finished.run(world({ boxes: [b], repo: { issues: [issue({ number: 5 })] } }))
+  assert.deepEqual(open, [])
+  const closed = finished.run(world({ boxes: [b], repo: { lookups: new Map([closedIssue(5)]) } }))
+  assert.deepEqual(
+    closed.map((a) => a.kind),
+    ['retireBox'],
+  )
+})

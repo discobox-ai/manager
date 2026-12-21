@@ -673,6 +673,11 @@ rebase reruns CI, and the next merge makes most of them conflict again.
 
 ## Retire
 
+**A triage box is the exception:** it stays, asleep, until its issue
+closes, so the owner can go back and talk to it (owner, 2026-12-21). Never
+retire one while its issue is open; the `finished` rule retires it when the
+issue closes. Wake it only when someone asks to talk to it.
+
 When a worker's PR merges or closes, or its job needs nothing more, retire
 it **in the same turn as the `pr.merged` or `pr.closed` event**, whoever
 merged it (the owner, the merge gate, the merge bot, a track), without

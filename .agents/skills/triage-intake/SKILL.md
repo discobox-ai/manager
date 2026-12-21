@@ -38,8 +38,11 @@ description: How the manager handles incoming work — a new issue, an issue the
    `Needs decision` (a `tell the owner` line),
    `Waiting external` (below) or `Blocked`. A re-triage never
    takes back a `Ready` an issue already has.
-   Then it retires the triage box. `scripts/factory triage apply <repo> <N>
-   --apply` does one by hand. A duplicate,
+   The triage box is kept, asleep, until its issue closes (owner,
+   2026-12-21: "I want to be able to go back and talk to the agent that did
+   triage. So only delete when it's then issue is closed"); the `finished`
+   rule retires it then. `scripts/factory triage apply <repo> <N> --apply`
+   applies a verdict by hand. A duplicate,
    a fix found, or a withheld security report is a `check` line: yours. Two
    `Next` values need more:
    - **"Needs … from the reporter"** (or another outside party: a vendor,

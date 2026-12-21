@@ -136,7 +136,7 @@ test('the busy world exercises the wake rules (so the gates tests below mean som
     'pr-milestone set nothing',
   )
   const tv = acts.filter((a) => a.rule === 'triage-verdict').map((a) => a.kind)
-  assert.deepEqual(tv, ['label', 'tellOwner', 'tellOwner', 'retireBox'])
+  assert.deepEqual(tv, ['label', 'tellOwner', 'tellOwner'])
 })
 
 test('while workers.stopped, no rule starts, wakes or launches anything', () => {
