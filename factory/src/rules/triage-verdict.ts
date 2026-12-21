@@ -34,7 +34,7 @@ import type { Config } from '../config.ts'
 import type { World } from '../world.ts'
 import { isLive } from '../world.ts'
 import type { Rule } from './rule.ts'
-import { botLogins, owners } from '../config.ts'
+import { botLogins, loginIn, owners } from '../config.ts'
 
 const RULE = 'triage-verdict'
 /** Waits on the owner: a newer verdict doesn't replace them (a block it may). */
@@ -68,7 +68,7 @@ const retirable = (boxes: Box[], repo: string, n: number, after: string): Box[] 
 export function verdictActions(opts: {
   config: Config
   repo: string
-  issue: Pick<OpenIssue, 'number' | 'title' | 'author' | 'labels'>
+  issue: Pick<OpenIssue, 'number' | 'title' | 'author' | 'labels' | 'fromReport'>
   verdict: VerdictComment
   /** The latest status/* label's time, '' when none went on. */
   statusAt: string
@@ -109,6 +109,7 @@ export function verdictActions(opts: {
       issueAuthor: issue.author,
       ownersAndBot: ownersAndBot(owners(opts.config), botLogins(opts.config)),
       repoLabels: opts.repoLabels,
+      observedByBot: loginIn(botLogins(opts.config), issue.author) && !issue.fromReport,
     })
     if (c.add.length > 0 || c.remove.length > 0)
       out.push({

@@ -91,6 +91,8 @@ export type OpenIssue = ProjectFields & {
   milestone?: Milestone | null
   /** Logins assigned to it. */
   assignees?: string[]
+  /** Norm filed it from someone's report on X (its body's last line says so). */
+  fromReport?: boolean
   /**
    * The last triage verdict (`**Triage` comment), read only for the issues
    * readRepo's VerdictScope picks: undefined otherwise, or when it has none.
@@ -281,7 +283,7 @@ const prPage = (
 
 const ISSUES = (after: boolean, p?: ProjectRead) => `
   issues(states:OPEN,first:100${after ? ',after:$after' : ''}){pageInfo{hasNextPage endCursor}
-    nodes{number title author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
+    nodes{number title body author{login} milestone{number title} assignees(first:10){nodes{login}} labels(first:30){nodes{name}} comments(last:10){nodes{createdAt author{login}}}
       timelineItems(last:20,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}${projectFields(p)}}}`
 
 export function repoQuery(lookups: number[], p?: ProjectRead): string {
@@ -467,8 +469,12 @@ const parseIssue = (repo: string, n: J, p?: { owner: string; number: number }): 
   labelEvents: events(n.timelineItems),
   milestone: milestoneOf(n.milestone),
   assignees: logins(n.assignees),
+  ...(NORM_REPORT.test(n.body ?? '') ? { fromReport: true } : {}),
   ...parseProject(n, p),
 })
+
+/** The line Norm ends an issue with when it files one from a report (norm skill, Filing issues). */
+export const NORM_REPORT = /Filed by Norm from a report on X/
 
 /**
  * The latest time a status/* label went on, or '' when none did (in the

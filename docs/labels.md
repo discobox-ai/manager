@@ -24,7 +24,7 @@ shown beside it.
 | `Triaged` (`status/triaged`) | Scoped and labelled, waiting for priority or a slot | triage worker's verdict, applied by the manager |
 | `Needs decision` (`status/needs-decision`) | The owner has to decide something before work starts; the issue says what | manager |
 | `Needs input` (`status/needs-input`) | Its worker is waiting on the owner in the box (a question on its screen) | manager, from the box's `needs-input` tag or its screen |
-| `Ready` (`status/ready`) | Go: the next free worker takes it, once it has a sponsor: the newest move to `Ready` was made by one of its assignees (owner, 2026-12-11: "The loop should only pickup issues that: 1. Has a person assigned. 2. One of the people assigned has put the status/ready label on the issue."; the label is now the project's Ready), or it's `test-only` or `type/flake` (Sponsors, below) | an assignee, moving the card; the bot sets it only for test-only or flake work |
+| `Ready` (`status/ready`) | Go: the next free worker takes it, once it has a sponsor: the newest move to `Ready` was made by one of its assignees (owner, 2026-12-11: "The loop should only pickup issues that: 1. Has a person assigned. 2. One of the people assigned has put the status/ready label on the issue."; the label is now the project's Ready), or it's `test-only`, `type/flake`, or a bug the bot observed and filed (Sponsors, below) | an assignee, moving the card; the bot sets it only for test-only, flake or observed-bug work |
 | `In progress` (`status/in-progress`) | A box of ours is working on it: launched, tagged `issue=N`, and named on the issue ("**In progress:** … discobox:///<id>") | manager, only through `scripts/factory launch` |
 | `In review` (`status/in-review`) | Its PR is green, waiting for a person's review. On a PR: ready for review now (an ADR PR by its issue's assignee, the sponsor, or an owner; owner, 2026-12-11), the one status the owner looks for: out of draft, every check green, no merge conflict, and a Process check for its head, or, for an ADR PR, no Process check needed and a conflict allowed (owner, 2026-11-18, 2026-11-20); **and** its PR review at the head scored 90 or more, or the review is at an impasse (owner, 2026-12-09): the worker declared one, or it has had three reviews (owner, 2026-12-15). Kept by `scripts/factory heartbeat --apply` (`pr-in-review`) | manager |
 | `Blocked` (`status/blocked`) | Waiting on something specific that isn't done: another issue or PR (linked), an owner action, an outside fix. A comment says what | manager (a worker asks the manager) |
@@ -191,7 +191,15 @@ change that only changes test code'"): an issue labelled `test-only`, which
 only a triage verdict sets, may start with the bot's own move to `Ready`.
 So may a flaky test's fix, `type/flake` (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through"): triage
 moves a flake that's ready to deliver to `Ready`, and it starts with no
-sponsor.
+sponsor. And so may a bug the factory observed and filed itself (owner,
+2026-12-21: "Fixes like this shouldnt need sponsorship and should get fixed
+immediately. So issues reported through observation and filed
+automatically", then "All bugs and that criteria you came up with is
+good"): an issue the bot account opened, that triage labels `type/bug`, and
+that Norm didn't file from someone's report (its body doesn't end `Filed by
+Norm from a report on X.`), at any priority. Triage moves it to `Ready` when
+it's ready to deliver, and it starts with no sponsor. A feature, a follow-up
+or anything else the bot files still needs one.
 
 The owner's own word stands in for a sponsor on one named issue (owner,
 2026-12-11: "2270 continues"): when the owner or a co-owner says, in their

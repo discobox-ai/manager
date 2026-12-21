@@ -358,3 +358,36 @@ test('a flake ready to deliver goes straight to ready, no sponsor (owner, 2026-1
   })
   assert.deepEqual(c.add, ['type/flake', 'priority/high', 'status/ready'])
 })
+
+test('a bug the bot observed and filed goes straight to ready; one Norm filed from a report does not (owner, 2026-12-21)', () => {
+  const change = (observedByBot: boolean) =>
+    verdictChange({
+      verdict: {
+        labels: ['type/bug', 'priority/low'],
+        next: 'ready to deliver',
+        action: 'deliver',
+      },
+      issueLabels: [],
+      issueAuthor: BOT,
+      ownersAndBot: [],
+      repoLabels: undefined,
+      observedByBot,
+    }).add
+  assert.deepEqual(change(true), ['type/bug', 'priority/low', 'status/ready'])
+  assert.deepEqual(change(false), ['type/bug', 'priority/low', 'status/triaged'])
+  // The rule passes it: the bot opened it, and it isn't Norm's from a report.
+  const labelsOn = (over: Parameters<typeof issue>[0]) =>
+    only(
+      runOn([
+        issue({
+          number: 7,
+          verdict: verdict('type/bug · priority/low', 'ready to deliver'),
+          ...over,
+        }),
+      ]),
+      'label',
+    )[0]?.add
+  assert.ok(labelsOn({ author: BOT })?.includes('status/ready'))
+  assert.ok(labelsOn({ author: BOT, fromReport: true })?.includes('status/triaged'))
+  assert.ok(labelsOn({})?.includes('status/triaged'))
+})

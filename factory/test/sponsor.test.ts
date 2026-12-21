@@ -7,6 +7,7 @@ import type { Candidate } from '../src/next.ts'
 import { blocked } from '../src/next.ts'
 import { readyLaunch } from '../src/rules/ready-launch.ts'
 import { TEST_ONLY, sponsorOf, unsponsored } from '../src/sponsor.ts'
+import { NORM_REPORT } from '../src/github.ts'
 import { sponsorCount, waitingForSponsor } from '../src/rules/sponsor-count.ts'
 import { MemoryWakeLog } from '../src/state.ts'
 import { APP, SPONSORED, config, issue, world } from './helpers.ts'
@@ -37,6 +38,22 @@ test('the sponsor is the assignee who put the newest status/ready on', () => {
 
 test('test-only work needs no sponsor', () => {
   assert.equal(unsponsored({ labels: ['status/ready', TEST_ONLY] }, BOT), undefined)
+})
+
+test('a bug the bot observed and filed needs no sponsor; a feature or a reported one does', () => {
+  const bug = { labels: ['status/ready', 'type/bug'], author: BOT, assignees: [] }
+  assert.equal(unsponsored(bug, BOT), undefined)
+  // Norm filed it from someone's report: not the factory's own observation.
+  assert.ok(unsponsored({ ...bug, fromReport: true }, BOT))
+  assert.ok(unsponsored({ ...bug, body: 'x\n\nFiled by Norm from a report on X.' }, BOT))
+  // A person filed it, or it isn't a bug.
+  assert.ok(unsponsored({ ...bug, author: 'a-dev' }, BOT))
+  assert.ok(unsponsored({ ...bug, labels: ['status/ready', 'type/feature'] }, BOT))
+})
+
+test('the open-issues read marks an issue Norm filed from a report', () => {
+  assert.match('…\n\nFiled by Norm from a report on X.', NORM_REPORT)
+  assert.doesNotMatch('Found while working on #12.', NORM_REPORT)
 })
 
 test('launch next and ready-launch skip an unsponsored ready issue', () => {
