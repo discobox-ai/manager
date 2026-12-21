@@ -216,12 +216,31 @@ its screen, or archive it if it did nothing.
 claude agents --json | jq -r '.[] | select(.name=="manager-loop") | "\(.id) \(.status)"'
 ```
 
-- **None:** launch it from this repository's root, and keep the id it prints:
+- **None live: resume it by name** (owner, 2026-12-21: "start and run the
+  background sessions by first looking for them by name and then figuring
+  out the id"). Its conversation is still on disk after a `/stop` or a
+  restart: the newest transcript whose `customTitle` is the name. Never
+  hard-code an id:
 
   ```sh
-  cd /workspace/manager && claude --bg -n manager-loop \
-    --permission-mode bypassPermissions "/start-loop"
+  resume() { # name prompt
+    local sid
+    sid=$(cd ~/.claude/projects/-workspace-manager &&
+      grep -l "\"customTitle\":\"$1\"" *.jsonl 2>/dev/null | xargs -r ls -t | head -1)
+    sid=${sid%.jsonl}
+    cd /workspace/manager || return
+    if [ -n "$sid" ]; then
+      claude --bg --resume "$sid" -n "$1" --permission-mode bypassPermissions "$2"
+    else
+      claude --bg -n "$1" --permission-mode bypassPermissions "$2"   # none on disk: a fresh one
+    fi
+  }
+  resume manager-loop "/start-loop"
   ```
+
+  The prompt reruns its skill from the top, so a resumed loop re-arms its
+  monitors and rereads the state, as a fresh one does; its old conversation
+  is context only. Keep the id it prints.
 
 - **One, live:** leave it. It is the loop; don't start a second.
 - **One, but stuck or from before a change to `start-loop`** and the owner
@@ -238,12 +257,11 @@ happened while it was down.
 
 ### 4b. manager-slack
 
-Launch it the same way, unless `claude agents --json` already shows a live
-`manager-slack`:
+Resume it the same way, by name, unless `claude agents --json` already
+shows a live `manager-slack`:
 
 ```sh
-cd /workspace/manager && claude --bg -n manager-slack \
-  --permission-mode bypassPermissions "/slack"
+resume manager-slack "/slack"
 ```
 
 It arms the Slack watch itself (`slack` skill). This session doesn't watch
@@ -312,7 +330,7 @@ From then on, in this session:
   stopped mid-job and nobody outside the loop noticed.) Arm a session cron
   every 15 minutes that runs `scripts/factory alive` and checks that
   `manager-slack` is live in `claude agents --json`; if it isn't,
-  relaunch it (§4b). It prints nothing when
+  resume it by name (§4b). It prints nothing when
   the loop ran a full heartbeat in the last 30 minutes and no flag has gone
   unhandled for 2 hours. Otherwise it prints one line per problem: tell the
   loop those lines, and tell the owner in one line if the loop doesn't
