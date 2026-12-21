@@ -12,7 +12,15 @@ import type { Box } from './discobox.ts'
 import type { Gate } from './gates.ts'
 import { GATES } from './gates.ts'
 import type { IssueDetail } from './github.ts'
-import { capacity, CAPACITY_JOBS, LONG_LIVED_JOBS, NORM_JOB, isLive, localUp } from './world.ts'
+import {
+  capacity,
+  CAPACITY_JOBS,
+  LONG_LIVED_JOBS,
+  NORM_JOB,
+  holdsIssue,
+  isLive,
+  localUp,
+} from './world.ts'
 
 export type LaunchArgs = {
   skill: string
@@ -392,7 +400,7 @@ export function gateRefusals(a: LaunchArgs, f: LaunchFacts, job: string): Launch
   if (a.issue !== undefined && !SHARED_ISSUE_JOBS.includes(job)) {
     const holders = f.boxes.filter(
       (b) =>
-        isLive(b) &&
+        holdsIssue(b) &&
         b.tags.repo === a.repo &&
         b.tags.issue === String(a.issue) &&
         (!PR_JOBS.includes(job) || b.tags.job === job),

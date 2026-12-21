@@ -22,7 +22,7 @@ import type { Box } from '../discobox.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
-import { isBot, isLive } from '../world.ts'
+import { holdsIssue, isBot, isLive } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'stale-in-progress'
@@ -44,7 +44,7 @@ function run(w: World): Action[] {
       const name = ref(repo.name, i.number)
       const status = statusesOf(w.config, i)
       const all = byIssue.get(`${repo.name}#${i.number}`) ?? []
-      const live = all.filter(isLive)
+      const live = all.filter(holdsIssue)
       // A tracking issue (a release status issue, an epic) gets no worker.
       const tracking = i.labels.includes(TRACKING)
       // A verdict waiting to be applied is the triage-verdict rule's.

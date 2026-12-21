@@ -12,7 +12,7 @@ import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
 import { unsponsored } from '../sponsor.ts'
 import type { World } from '../world.ts'
-import { boxesForIssue, isLive } from '../world.ts'
+import { boxesForIssue, holdsIssue } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'sponsor-count'
@@ -29,7 +29,7 @@ export function waitingForSponsor(w: World): number {
       else if (
         hasStatus(w.config, i, 'status/ready') &&
         unsponsored(i, bot, statusSource(w.config)) &&
-        !boxesForIssue(w, repo.name, i.number).some(isLive)
+        !boxesForIssue(w, repo.name, i.number).some(holdsIssue)
       )
         n++
     }

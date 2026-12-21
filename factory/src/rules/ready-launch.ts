@@ -17,7 +17,7 @@ import type { Action } from '../plan.ts'
 import type { World } from '../world.ts'
 import { botLogins } from '../config.ts'
 import { unsponsored } from '../sponsor.ts'
-import { boxesForIssue, isLive, mayLaunch } from '../world.ts'
+import { boxesForIssue, holdsIssue, isLive, mayLaunch } from '../world.ts'
 import type { Rule } from './rule.ts'
 
 const RULE = 'ready-launch'
@@ -39,7 +39,7 @@ function run(w: World): Action[] {
       if (!ready && !untriaged) continue
       // A `Flaky: ` report is triaged like anything else, and its fix then
       // needs no sponsor (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
-      if (boxesForIssue(w, repo.name, i.number).some(isLive)) continue
+      if (boxesForIssue(w, repo.name, i.number).some(holdsIssue)) continue
       // Only work a person sponsors starts (owner, 2026-12-11: "One of the
       // people assigned has put the status/ready label on the issue"), or
       // test-only or flake work. An issue with a live box carries on (above).

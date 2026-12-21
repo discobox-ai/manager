@@ -9,7 +9,7 @@ import type { Box } from './discobox.ts'
 import type { IssueDetail, Queue, QueueIssue } from './github.ts'
 import { STATUS_LABELS, TRACKING, TYPE_LABELS } from './labels.ts'
 import { lastVerdict, nextOf, triageAction } from './triage.ts'
-import { isLive } from './world.ts'
+import { holdsIssue, isLive } from './world.ts'
 import { unsponsored } from './sponsor.ts'
 
 export { STATUS_LABELS, TYPE_LABELS } from './labels.ts'
@@ -157,7 +157,7 @@ export function blocked(
 ): string | undefined {
   const i = cand.issue
   const holders = opts.boxes.filter(
-    (b) => isLive(b) && b.tags.repo === i.repo && b.tags.issue === String(i.number),
+    (b) => holdsIssue(b) && b.tags.repo === i.repo && b.tags.issue === String(i.number),
   )
   if (holders[0]) return `held by discobox:///${holders[0].id} (${holders[0].tags.job ?? 'no job'})`
   const w = opts.config.workers

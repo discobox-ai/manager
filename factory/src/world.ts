@@ -160,6 +160,15 @@ export function prWorker(w: World, pr: OpenPr): Box | undefined {
   return all.find((b) => !heldBy(b) && !closedHere(w, b)) ?? all.find((b) => !heldBy(b)) ?? all[0]
 }
 
+/**
+ * A live box that holds its issue: no other worker starts on it. A triage
+ * box that has finished (tagged `ready`) is kept asleep until the issue
+ * closes (owner, 2026-12-21), but it no longer holds the issue: its ADR or
+ * delivery worker may start (#2670 was held by its own triage box).
+ */
+export const holdsIssue = (b: Box): boolean =>
+  isLive(b) && !(b.tags.job === 'triage' && 'ready' in b.tags)
+
 export const boxesForIssue = (w: World, repo: string, n: number): Box[] =>
   w.boxes.filter((b) => b.tags.repo === repo && b.tags.issue === String(n))
 

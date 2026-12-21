@@ -276,10 +276,14 @@ test('one worker per issue: any live box tagged with it refuses; archived ones d
     ['held'],
   )
   assert.match(r[0]!.message, /discobox:\/\/\/sbx_test\w+ \(deliver, suspended\)/)
-  // The triage box still up holds it too: retire it first.
+  // A triage box still at work holds it too.
   assert.deepEqual(reasons(deliver(), facts({ boxes: [up({ job: 'triage', issue: '5' })] })), [
     'held',
   ])
+  // A finished one (tagged ready), kept asleep until the issue closes
+  // (owner, 2026-12-21), doesn't: its ADR or delivery worker starts.
+  const kept = [box({ job: 'triage', issue: '5', ready: '' }, { state: 'suspended' })]
+  assert.deepEqual(reasons(deliver(), facts({ boxes: kept })), [])
   const gone = [box({ job: 'deliver', issue: '5' }, { state: 'archived' })]
   assert.deepEqual(reasons(deliver(), facts({ boxes: gone })), [])
   // Archiving counts as archived: a box stuck on its way out holds nothing.
