@@ -1,6 +1,6 @@
 ---
 name: merge-queue
-description: The owner's merge bot for every watched discobox-ai repository but the manager's own (discobox, vm, site, hooks, review, repostd, tour, x, vz, release-validation). Holds the `github-bot-merge` secret (discobox-bot's token with merge routes, approved by a person, never delegated to the manager) and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
+description: The owner's merge bot for every watched discobox-ai repository but the manager's own (discobox, vm, site, hooks, review, repostd, tour, x, vz, release-validation, disco). Holds the `github-bot-merge` secret (discobox-bot's token with merge routes, approved by a person, never delegated to the manager) and runs the merge-bot script whenever a watched PR changes (and every 15 minutes as a fallback) - a PR approved by the owner (ibuildthecloud), a co-owner or an assignee of the issue it closes or is Part of, green, out of draft and without a conflict is merged (rebase); one with a conflict is labelled needs-rebase; one changed since the approval gets a request to re-approve. No GitHub merge queue, no auto-merge. Never pushes. Use when the manager starts a box with /merge-queue.
 allowed-tools: Bash, Read, Skill, Monitor
 metadata:
   discobox.role: none
@@ -24,15 +24,15 @@ no approval. Leave the PRs it is gating alone.
 ## 1. Ask for the credential, once
 
 For `discobox-ai/discobox`, `vm`, `site`, `hooks`, `review`, `repostd`, `tour`,
-`x`, `vz` and `release-validation`: every watched repository but the manager's
-own (owner, 2026-12-12: "can you change everything so those repos are
-included?"), 30 days, API
+`x`, `vz`, `release-validation` and `disco`: every watched repository but the
+manager's own (owner, 2026-12-12: "can you change everything so those repos
+are included?"; disco, co-owner, 2026-12-21: "Add it to the list"), 30 days, API
 only. A granted credential that lacks one of them (a merge there comes back
 403): ask again the same way.
 
 ```sh
 args=""
-for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review discobox-ai/repostd discobox-ai/tour discobox-ai/x discobox-ai/vz discobox-ai/release-validation; do
+for repo in discobox-ai/discobox discobox-ai/vm discobox-ai/site discobox-ai/hooks discobox-ai/review discobox-ai/repostd discobox-ai/tour discobox-ai/x discobox-ai/vz discobox-ai/release-validation discobox-ai/disco; do
   args="$args -route PUT api.github.com/repos/$repo/pulls/*/merge"
   args="$args -route POST api.github.com/repos/$repo/issues/*/comments"
   args="$args -route POST api.github.com/repos/$repo/issues/*/labels"
@@ -68,7 +68,7 @@ no rate limit, so 30 seconds is cheap (owner, 2026-12-10: "why don't they
 just monitor PR events?"):
 
 ```sh
-for r in discobox vm site hooks review repostd tour x vz release-validation; do
+for r in discobox vm site hooks review repostd tour x vz release-validation disco; do
   discobox-monitor enable github-repo --name mq-$r \
     -o repo=discobox-ai/$r -o watch=prs -o author=discobox-bot -o interval=30s
   # While ibuildthecloud-bot's PRs finish (owner, 2026-12-16), its own watch:
