@@ -5,7 +5,7 @@
 // .agents/skills/triage-intake). The heartbeat's triage-verdict rule and
 // `factory triage apply` both use it.
 import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS } from './labels.ts'
-import { BUG, FLAKE, TEST_ONLY } from './sponsor.ts'
+import { FLAKE, TEST_ONLY } from './sponsor.ts'
 
 export type TriageAction =
   | 'owner'
@@ -135,8 +135,6 @@ export function verdictChange(opts: {
   ownersAndBot: string[]
   /** The repository's labels; undefined: unknown, propose them all. */
   repoLabels: string[] | undefined
-  /** The bot opened it from what the factory observed, not Norm from a report (sponsor.ts, observed). */
-  observedByBot?: boolean
 }): Change {
   const v = opts.verdict
   let want = [...v.labels]
@@ -168,16 +166,6 @@ export function verdictChange(opts: {
   // A flaky test's fix goes straight to ready, with no sponsor
   // (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
   if (status === 'status/triaged' && v.action === 'deliver' && want.includes(FLAKE))
-    status = 'status/ready'
-  // So does a bug the factory observed and filed itself (owner, 2026-12-21:
-  // "Fixes like this shouldnt need sponsorship and should get fixed
-  // immediately"), at any priority.
-  if (
-    status === 'status/triaged' &&
-    v.action === 'deliver' &&
-    want.includes(BUG) &&
-    opts.observedByBot
-  )
     status = 'status/ready'
   if (status) want.push(status)
   if (v.action === 'test-only') want.push(TEST_ONLY)

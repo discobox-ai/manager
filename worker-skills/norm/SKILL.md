@@ -450,9 +450,7 @@ tweet or in this box; that's still checked the same way.
 when`), with the facts, versions and commands they gave. **Anonymized**
 (owner, 2026-11-19): no handles, names, links to their tweets, or quoted
 tweets; "a user reported on X" is enough. Add no labels; the manager
-triages it. End with `Filed by Norm from a report on X.`, exactly: that
-line tells the factory a person reported it, so it waits for a sponsor
-instead of starting on its own (owner, 2026-12-21). Then reply to them
+triages it. End with `Filed by Norm from a report on X.` Then reply to them
 with the issue's link and a thank-you in Norm's voice (one link, § Replies
 allows it).
 
