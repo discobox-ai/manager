@@ -183,9 +183,21 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
   the bot's PR is open, comment `Superseded by #<new>`, then close it with
   the same call, `state_reason` left out. `Closes #<old>` in the new PR
   wouldn't do it: closing keywords close issues, not PRs.
-- **Community PRs** go through the community review lane (owner,
-  2026-11-25; `docs/gates.md`, the `community-review` worker skill): label
-  `community`, start a `community-review` box, and act on its comments.
+- **Community PRs wait for a team member's go-ahead** (owner, 2026-12-22: "not process them until an org member gives the go ahead ... we don't really want to accept external PRs and don't want to waste tokens on arguing with external bots"). On a
+  new one: label it `community`, set it `Needs decision`, post once on the
+  PR
+
+  > Thanks for the pull request. A member of the discobox team will decide
+  > whether we take it up; nothing more happens until they do.
+
+  and tell #factory (`manager-slack`) by repository and number. Start
+  nothing else, and answer nothing the author or a bot posts meanwhile.
+  The go-ahead is a discobox-ai org member saying go: on the PR (a
+  comment whose `author_association` is `OWNER` or `MEMBER`), or an owner
+  or triage member on Slack. Then it goes through the community review
+  lane (owner, 2026-11-25; `docs/gates.md`, the `community-review` worker
+  skill): start a `community-review` box, and act on its comments. A
+  member who says no: close it with their reason.
   - **No CI approval** (owner, 2026-12-09: "we don't care if actions pass
     or not"): nobody approves a community PR's workflow runs, and its CI
     result plays no part. The box's safety read of each head is what

@@ -83,8 +83,11 @@ The bot's own PRs go through:
    ADR PR, which says `Part of #N`, that's the issue's assignee, the
    sponsor, whose job it is to review it.
 
-A PR from someone outside the discobox-ai org is a community PR. It gets a
-safety read of its diff, then a review for its author. The factory never
+A PR from someone outside the discobox-ai org is a community PR. The factory
+labels it `community`, posts that it waits for a team member, and does
+nothing more until a discobox-ai org member says go, on the PR or on Slack
+(owner, 2026-12-22). After the go-ahead, it gets a safety read of its diff,
+then a review for its author. The factory never
 merges it. The owner decides whether to merge it, take it over or close it.
 
 A PR from an org member gets no automatic review today. It needs a person to

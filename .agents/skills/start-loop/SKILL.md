@@ -121,9 +121,11 @@ Match them up by `repo` and `issue`. Then:
   (`workers`, A question without its tag).
 - **An issue `In progress` with no box of yours:** someone else's
   worker has it. Start nothing for it.
-- **A community PR:** the community review lane (`docs/gates.md`; `github`,
-  Closing): `scripts/factory launch community-review --repo R -p
-  "/community-review R#P" --apply`.
+- **A community PR:** it waits for a team member's go-ahead first (owner,
+  2026-12-22; `github`, Community PRs): label, `Needs decision`, one line
+  on the PR, tell `manager-slack`, and nothing more. On a member's go, the
+  community review lane (`docs/gates.md`): `scripts/factory launch
+  community-review --repo R -p "/community-review R#P" --apply`.
 - **A maintainer's PR with no issue:** it needs one; tell `manager-chat`
   in one line.
 - **A finished box** (its PR merged or closed, a triage or job `ready` with
