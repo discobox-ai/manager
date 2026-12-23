@@ -11,6 +11,14 @@
 // relayed to a worker that asked a new question, or a report posted under
 // the owner's account is put to them as the question it leaves).
 //
+// A bot comment alone no longer closes it for good (co-owner, 2026-12-23:
+// "some issues and PRs stay in the blocked or needs input after they are
+// unblocked or the input is provided"; #2671 sat at Needs decision for 16
+// hours after a bot notice answered the owner's split). When the owner's
+// answer is older than an hour and the Status still hasn't moved since it,
+// the loop is told again: move the Status (back to it, if the worker asked
+// something new, so the new wait starts after the answer).
+//
 // It only tells: what the comment means (a decision, an answer for the
 // worker's box, a question back) is the loop's to read and act on.
 import { hasStatus, statusEventsOf } from '../status.ts'
@@ -24,6 +32,8 @@ import { isBotLogin, owners } from '../config.ts'
 
 const RULE = 'owner-answer'
 const LABELS = ['status/needs-decision', 'status/needs-input']
+/** How long an answered wait may keep its Status before the loop is told again. */
+const STALE_MS = 60 * 60 * 1000
 
 function run(w: World): Action[] {
   const out: Action[] = []
@@ -32,11 +42,27 @@ function run(w: World): Action[] {
       const label = LABELS.find((l) => hasStatus(w.config, i, l))
       if (!label) continue
       const bot = i.comments.filter((c) => isBotLogin(w.config, c.author)).at(-1)?.at ?? ''
-      const since = [statusSince(i, statusEventsOf(w.config, i)), bot].sort().at(-1) ?? ''
+      const statusAt = statusSince(i, statusEventsOf(w.config, i))
+      const since = [statusAt, bot].sort().at(-1) ?? ''
       const answer = i.comments
         .filter((c) => owners(w.config).includes(c.author) && c.at > since)
         .at(-1)
-      if (!answer) continue
+      if (!answer) {
+        // Answered and replied to, but the Status never moved.
+        const stale = i.comments
+          .filter((c) => owners(w.config).includes(c.author) && c.at > statusAt && c.at < bot)
+          .at(-1)
+        if (stale && w.now.getTime() - Date.parse(stale.at) > STALE_MS)
+          out.push({
+            kind: 'flag',
+            rule: RULE,
+            subject: ref(repo.name, i.number),
+            what: `the owner answered at ${stale.at} and the bot replied, but it is still ${label.slice(7)}: move its Status to what the answer implies (In progress, Blocked, Triaged, or closed); if a worker asked something new since, set ${label.slice(7)} again so the new wait starts after the answer`,
+            why: `an owner answer older than an hour with ${label} unchanged since`,
+            gate: GATES.ownerAnswer,
+          })
+        continue
+      }
       out.push({
         kind: 'flag',
         rule: RULE,

@@ -45,7 +45,7 @@ test('an owner comment on a needs-input issue is flagged too', () => {
   assert.equal(ownerAnswer.run(w).length, 1)
 })
 
-test('no flag before the owner answers, once the loop moved it on or replied after it, or off needs-decision', () => {
+test('no flag before the owner answers, once the loop moved it on, or off needs-decision; replied to but never moved, flagged again (co-owner, 2026-12-23)', () => {
   const w = world({
     repo: {
       issues: [
@@ -82,7 +82,10 @@ test('no flag before the owner answers, once the loop moved it on or replied aft
       ],
     },
   })
-  assert.deepEqual(subjects(w), [])
+  // #4: the bot replied after the owner's answer, but it is still Needs input.
+  const acts = ownerAnswer.run(w)
+  assert.deepEqual(subjects(w), ['app#4'])
+  assert.match(acts[0]?.kind === 'flag' ? acts[0].what : '', /still needs-input/)
 })
 
 test("a co-owner's comment counts as the owner's; anyone else's doesn't (owner, 2026-12-10)", () => {
