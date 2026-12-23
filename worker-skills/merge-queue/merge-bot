@@ -145,7 +145,10 @@ for repo in $REPOS; do
     fi
 
     # Every check on the head completed green, at least one; every status success.
-    checks=$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" --jq '[.check_runs[] | .conclusion // "pending"]')
+    # The newest run of each check only: a re-run leaves the cancelled or
+    # failed first attempt in the list (2026-12-23: #2877 sat approved and
+    # green for 5 hours behind its cancelled first runs).
+    checks=$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" --jq '[.check_runs | group_by(.name)[] | max_by(.started_at // "") | .conclusion // "pending"]')
     statuses=$(gh api "repos/$repo/commits/$head/status" --jq '[.statuses[].state]')
     # A repository whose default branch has no checks at all (hooks) has no
     # CI: its PRs count as green, as in the manager's pr-in-review rule.
