@@ -166,9 +166,15 @@ account is the owner's to merge).
   behind main is fine. GitHub's `mergeable` and `mergeable_state` (above),
   and the green checks (below), are the whole test. Record `behind_by` from
   `GET /repos/<repo>/compare/<base>...<sha>` in the verdict, for the audit.
-- every check run on `<sha>` (`GET /repos/<repo>/commits/<sha>/check-runs`,
-  all pages) is `completed` with `success`, `skipped` or `neutral`, and there
-  is at least one; every status (`/commits/<sha>/status`) is `success`.
+- every check on `<sha>` (`GET /repos/<repo>/commits/<sha>/check-runs`, all
+  pages) is `completed` with `success`, `skipped` or `neutral`, judged by
+  **its newest run only**: a re-run leaves the cancelled or failed first
+  attempt in the list (2026-12-23: #2877 sat green and approved for five
+  hours behind its cancelled first runs). Group the runs by `name` and take
+  the one with the latest `started_at`. There is at least one check, and
+  every status (`/commits/<sha>/status`) is `success`.
+- **A refusal for checks that weren't finished or were cancelled** is
+  checked again when they finish: don't leave it at the first verdict.
 
 ### Gate 3: the process was followed
 
