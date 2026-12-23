@@ -332,6 +332,7 @@ async function main(argv: string[]): Promise<number> {
       all: { type: 'boolean', default: false },
       since: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
+      restamp: { type: 'boolean', default: false },
     },
   })
   const cmd = positionals[0]
@@ -518,6 +519,7 @@ async function main(argv: string[]): Promise<number> {
         ref: positionals[1],
         status: positionals.slice(2).join(' ') || undefined,
         apply: values.apply,
+        restamp: values.restamp,
         print,
         printErr,
       })

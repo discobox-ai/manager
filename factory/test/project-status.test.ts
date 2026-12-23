@@ -70,7 +70,14 @@ class FakeProject implements ProjectWriter {
     return Promise.resolve({
       projectId: 'PVT_1',
       fieldId: 'F_status',
-      options: { New: 'o-new', Ready: 'o-ready', 'In review': 'o-rev', Done: 'o-done' },
+      options: {
+        New: 'o-new',
+        Ready: 'o-ready',
+        'In review': 'o-rev',
+        Done: 'o-done',
+        Paused: 'o-paused',
+        'Needs input': 'o-input',
+      },
     })
   }
   contentId(repo: string, number: number) {
@@ -691,7 +698,7 @@ test('item-status: already there, a bad Status, a bad ref, and the project off',
     'example-org/app#1': { nodeId: 'C_1', labels: [], itemId: 'I_1', status: 'Ready' },
   })
   assert.deepEqual((await runItemStatus(CUT, gh, 'example-org/app#1', 'Ready', true)).out, [
-    'example-org/app#1: already "Ready"',
+    'example-org/app#1: already "Ready" (--restamp sets it again)',
   ])
   assert.equal((await runItemStatus(CUT, gh, 'example-org/app#1', 'Soon', true)).code, 2)
   assert.equal((await runItemStatus(CUT, gh, 'app#1', 'Ready', true)).code, 2)
@@ -804,4 +811,24 @@ test('statusWord: the label with labels the source, the option at cutover', () =
   assert.equal(statusWord(CUT, 'status/ready'), 'Ready')
   assert.equal(statusWord(CUT, 'status/needs-input'), 'Needs input')
   assert.equal(statusWord(CUT, 'type/bug'), 'type/bug')
+})
+
+test('item-status --restamp sets the same Status again, through Paused', async () => {
+  const gh = new FakeItems({
+    'example-org/app#1': { nodeId: 'C_1', labels: [], itemId: 'I_1', status: 'Needs input' },
+  })
+  const out: string[] = []
+  const code = await itemStatus({
+    config: CUT,
+    gh,
+    ref: 'example-org/app#1',
+    status: 'Needs input',
+    apply: true,
+    restamp: true,
+    print: (l) => out.push(l),
+    printErr: (l) => out.push(`ERR ${l}`),
+  })
+  assert.equal(code, 0)
+  assert.match(out[0] ?? '', /set again, through "Paused"/)
+  assert.equal(gh.calls.filter((c) => c[0] === 'set').length, 2)
 })

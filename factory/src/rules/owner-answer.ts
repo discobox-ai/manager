@@ -27,6 +27,7 @@ import { statusSince } from '../github.ts'
 import type { Action } from '../plan.ts'
 import { ref } from '../plan.ts'
 import type { World } from '../world.ts'
+import { boxesForIssue, isLive } from '../world.ts'
 import type { Rule } from './rule.ts'
 import { isBotLogin, owners } from '../config.ts'
 
@@ -52,12 +53,16 @@ function run(w: World): Action[] {
         const stale = i.comments
           .filter((c) => owners(w.config).includes(c.author) && c.at > statusAt && c.at < bot)
           .at(-1)
-        if (stale && w.now.getTime() - Date.parse(stale.at) > STALE_MS)
+        // A worker asked something new since: its box is tagged needs-input.
+        const asking = boxesForIssue(w, repo.name, i.number).some(
+          (b) => isLive(b) && 'needs-input' in b.tags,
+        )
+        if (stale && !asking && w.now.getTime() - Date.parse(stale.at) > STALE_MS)
           out.push({
             kind: 'flag',
             rule: RULE,
             subject: ref(repo.name, i.number),
-            what: `the owner answered at ${stale.at} and the bot replied, but it is still ${label.slice(7)}: move its Status to what the answer implies (In progress, Blocked, Triaged, or closed); if a worker asked something new since, set ${label.slice(7)} again so the new wait starts after the answer`,
+            what: `the owner answered at ${stale.at} and the bot replied, but it is still ${label.slice(7)}: move its Status to what the answer implies (In progress, Blocked, Triaged, or closed); if it really still waits on the owner (their comment wasn't an answer), set it again with scripts/factory item-status ${repo.name}#${i.number} "${label === LABELS[0] ? 'Needs decision' : 'Needs input'}" --restamp --apply`,
             why: `an owner answer older than an hour with ${label} unchanged since`,
             gate: GATES.ownerAnswer,
           })

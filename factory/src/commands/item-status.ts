@@ -13,7 +13,8 @@ import type { Config } from '../config.ts'
 import type { ItemStatusReader, ProjectWriter } from '../status.ts'
 import { ProjectStatus, statusMode, statusNamed } from '../status.ts'
 
-export const ITEM_STATUS_USAGE = 'usage: factory item-status <owner/repo#N> [<Status>] [--apply]'
+export const ITEM_STATUS_USAGE =
+  'usage: factory item-status <owner/repo#N> [<Status>] [--restamp] [--apply]'
 
 export async function itemStatus(opts: {
   config: Pick<Config, 'github'>
@@ -21,6 +22,13 @@ export async function itemStatus(opts: {
   ref: string | undefined
   status: string | undefined
   apply: boolean
+  /**
+   * Set the Status again when it already is that one, so a new wait starts
+   * now: it passes through Paused, which no rule acts on, and back (owner-answer
+   * reads a Status change after the answer; GitHub records none for the same
+   * value).
+   */
+  restamp?: boolean
   print: (l: string) => void
   printErr: (l: string) => void
 }): Promise<number> {
@@ -51,8 +59,18 @@ export async function itemStatus(opts: {
     opts.printErr(`item-status: "${opts.status}" is no Status option (docs/labels.md)`)
     return 2
   }
-  if (now.itemId !== undefined && now.status === want) {
-    opts.print(`${ref}: already ${JSON.stringify(want)}`)
+  const same = now.itemId !== undefined && now.status === want
+  if (same && !opts.restamp) {
+    opts.print(`${ref}: already ${JSON.stringify(want)} (--restamp sets it again)`)
+    return 0
+  }
+  if (same) {
+    opts.print(`${ref}: Status ${shown} set again, through "Paused"`)
+    if (!opts.apply) return 0
+    const status = new ProjectStatus(opts.gh, p)
+    const at = { itemId: now.itemId!, contentId: now.nodeId }
+    await status.set({ repo, number }, 'Paused', at)
+    await status.set({ repo, number }, want, at)
     return 0
   }
   opts.print(`${ref}: Status ${shown} -> ${JSON.stringify(want)}`)
