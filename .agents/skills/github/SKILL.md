@@ -183,6 +183,11 @@ gh api -X PATCH repos/<repo>/issues/<N> -f state=closed -f state_reason=complete
   the bot's PR is open, comment `Superseded by #<new>`, then close it with
   the same call, `state_reason` left out. `Closes #<old>` in the new PR
   wouldn't do it: closing keywords close issues, not PRs.
+- **An old-bot PR a worker replaced** (owner, 2026-12-16: "1"): when a
+  worker opens a new PR whose first line is `Replaces #<P>, which the old bot
+  account opened.` and comments `Replaced by #<new>.` on #<P>, close #<P>
+  (`gh api -X PATCH repos/<repo>/issues/<P> -f state=closed`); the worker's
+  role can't. This was a to-do entry (#828); it is the process now.
 - **Community PRs wait for a team member's go-ahead** (owner, 2026-12-22: "not process them until an org member gives the go ahead ... we don't really want to accept external PRs and don't want to waste tokens on arguing with external bots"). On a
   new one: label it `community`, set it `Needs decision`, post once on the
   PR
