@@ -396,6 +396,40 @@ the task in yourself.
   attach <id> primary </dev/null`, and the harness starts. Note it on the
   discobox issue that tracks it, so it gets fixed rather than worked around.
 
+## A box that misbehaves: find the cause first (owner, 2026-12-23)
+
+The owner: "I kind of need you to more proactively look these issue. All I
+do is spin up claude on my laptop in the discobox source and make sure it
+can run discobox CLI and just ask it to debug. It's extremely good at it."
+On 2026-12-23 boxes came up signed out seven times; the loop reported the
+symptom each time, and the owner's own session found the cause in minutes
+(#2885, a boot race).
+
+When a box misbehaves (signed out, a terminal that won't come up, a
+provisioning failure, a restart that fails, a stuck agent), debug it before
+telling anyone:
+
+1. **Read the box itself:** `discobox admin terminal screen`, `discobox
+   admin box get <id> -o json` (its runtime state and error),
+   `discobox admin exec <id> -- <command>` to look inside (the agent's logs,
+   `/run/discobox/`, the harness's files), and `discobox admin audit` for
+   what its egress refused.
+2. **Read the code:** this box keeps a clone of discobox's `main` at
+   `~/.local/state/discobox-manager/discobox-src` (the CLI's source, `start`
+   §3a). Follow the symptom into the sandbox agent, the pool agent or the
+   CLI until you can name the cause, a file and a line.
+3. **Long or needing a pool of its own:** launch a worker for it instead
+   (an `adhoc`-style debug box on the affected pool, with the discobox
+   source), and keep the loop free.
+4. **Report the cause, not the symptom:** file it in discobox (or vm) with
+   the evidence and the code it points at, then tell `manager-chat` and
+   `manager-slack` in one line: what broke, why, the issue. Unblock the
+   affected boxes yourself if a restart or a repair gets them going, and
+   say so.
+
+Ask an owner only for what the debugging can't reach: a credential, a host,
+a decision.
+
 ## What a blocked box waits on (owner, 2026-12-12)
 
 A box tagged `blocked` because of another issue or PR also carries
