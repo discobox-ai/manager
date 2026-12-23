@@ -127,7 +127,10 @@ workers:
   # skipping a pool held after it failed to deliver source (owner, 2026-12-10:
   # "add boxd into the rotation ... evenly create the same number across boxd
   # and archil"; 2026-12-11: "add archil2 pool to the rotation ... so 3 pools").
-  overflowPools: [archil, boxd, archil2]
+  # boxd is out of the rotation while it has capacity issues (owner,
+  # 2026-12-23: "can we disable boxd and only deploy to archil?"); boxes
+  # already there stay. Put it back when the owner says.
+  overflowPools: [archil, archil2]
   # Worker boxes (deliver, triage, adr, fix-ci, rebase, prototype) running on
   # this host at once; more go to overflowPool (owner, 2026-11-23).
   localMax: 12
