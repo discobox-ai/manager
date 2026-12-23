@@ -62,16 +62,24 @@ test('a block or pause the manager set is not overwritten: flagged', () => {
   )
 })
 
-test('issue labelled, box not tagged: never tagged from here (a tag starts a sleeping box); flagged', () => {
-  const b = box({ issue: '5', job: 'deliver' })
-  const acts = needsInput.run(
-    world({ boxes: [b], repo: { issues: [issue({ number: 5, labels: ['status/needs-input'] })] } }),
-  )
-  assert.deepEqual(
-    acts.map((a) => a.kind),
-    ['flag'],
-  )
-  assert.match(describe(acts[0]!), /isn't tagged/)
+test('issue labelled, box not tagged: never tagged from here; answered, it goes back (co-owner, 2026-12-23)', () => {
+  const labelled = issue({ number: 5, labels: ['status/needs-input'] })
+  const run = (b: ReturnType<typeof box>) =>
+    needsInput.run(world({ boxes: [b], repo: { issues: [labelled] } }))
+  // No tag and no dialog open: the question was answered, so In progress.
+  const back = run(box({ issue: '5', job: 'deliver' }))
+  assert.equal(back[0]?.kind, 'label')
+  assert.deepEqual(back[0]?.kind === 'label' && [back[0].add, back[0].remove], [
+    ['status/in-progress'],
+    ['status/needs-input'],
+  ])
+  // Its box tagged blocked: Blocked.
+  const blocked = run(box({ issue: '5', job: 'deliver', blocked: 'x#7' }))
+  assert.deepEqual(blocked[0]?.kind === 'label' && blocked[0].add, ['status/blocked'])
+  // A dialog open with no tag: still the loop's to read, never tagged from here.
+  const dialog = run(box({ issue: '5', job: 'deliver' }, { state: 'running', agent: 'blocked' }))
+  assert.ok(dialog.every((a) => a.kind === 'flag'))
+  assert.ok(dialog.some((a) => /isn't tagged/.test(describe(a))))
 })
 
 test('a running box with a dialog and no tag: flagged to read its screen', () => {

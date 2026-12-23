@@ -418,8 +418,23 @@ the boxes were tagged `blocked`). When you relay an owner move to
 `manager-chat` (a decision, a credential, a waiver, a review the gate can't
 do), move the issue to `Needs input`, or `Needs decision` for a
 choice between designs (`scripts/factory item-status`), in the same step, with a one-line comment naming
-the ask, and tag the box `needs-input`, not `blocked`. Put it back when the
-owner answers. The heartbeat's pr-status rule then mirrors it onto the PR.
+the ask, and tag the box `needs-input`, not `blocked`. The heartbeat's
+pr-status rule then mirrors it onto the PR.
+
+**When the answer comes, close the wait in the same step** (co-owner,
+2026-12-23: "some issues and PRs stay in the blocked or needs input after
+they are unblocked or the input is provided"; #2822 and #2846 stayed put).
+However it arrives (on Slack, in the box, as a credential you or a person
+granted), do all three together:
+
+1. Post it on the issue, quoted and attributed ("Darren, on Slack: ..."),
+   so the record is on GitHub, not only in a box.
+2. Clear the box's `needs-input` or `blocked` tag.
+3. Move the issue back to `In progress`, or to what it waits on next.
+
+The heartbeat's needs-input rule catches what slips through: an issue at
+`Needs input` whose box has no tag and no dialog open goes back to `In
+progress` (or `Blocked`, when its box is tagged blocked) on its own.
 
 A worker asks the owner with `AskUserQuestion` and tags itself
 `needs-input` first (`worker` skill). When the bottom of a box's live screen

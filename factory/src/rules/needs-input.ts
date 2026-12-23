@@ -9,8 +9,10 @@
 //   reads the screen), so it is flagged too.
 // - Issue labelled, no live box tagged: never tagged from here. Writing a tag
 //   starts a sleeping box, and the label may be stale (the question was
-//   answered). The loop reads the screen and tags the box, or puts the issue
-//   back to `status/in-progress`. An issue with no box whose newest comment
+//   answered). When no box shows a dialog either, the question was answered:
+//   the issue goes back to `status/in-progress` (or `status/blocked` when its
+//   box is tagged blocked). A box with a dialog open and no tag: the loop
+//   reads the screen. An issue with no box whose newest comment
 //   is the bot's asks the owner on the issue itself: no flag.
 // - A running box whose agent shows a dialog (`blocked`) and has no tag: the
 //   loop reads its screen (a question, or a mechanical prompt it answers).
@@ -112,6 +114,24 @@ function run(w: World): Action[] {
       // person's reply since is the stale-in-progress rule's "unanswered".
       const last = i.comments.at(-1)
       if (live.length === 0 && last && isBot(w, last.author)) continue
+      // Answered: its box has no needs-input tag and shows no dialog, so the
+      // question is gone; the Status that stayed behind is put back (co-owner,
+      // 2026-12-23: "some issues and PRs stay in the blocked or needs input
+      // after they are unblocked or the input is provided"). Blocked when the
+      // box is tagged blocked, else In progress.
+      if (live.length > 0 && !live.some((b) => b.agent === 'blocked')) {
+        const back = live.some((b) => 'blocked' in b.tags) ? 'status/blocked' : 'status/in-progress'
+        out.push({
+          kind: 'label',
+          rule: RULE,
+          target: { type: 'issue', repo: repo.name, number: i.number },
+          add: [back],
+          remove: [LABEL],
+          why: `${live.map((b) => `discobox:///${b.id}`).join(', ')} has no needs-input tag and no question open`,
+          gate,
+        })
+        continue
+      }
       flag(
         ref(repo.name, i.number),
         live.length > 0
