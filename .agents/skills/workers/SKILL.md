@@ -423,9 +423,14 @@ telling anyone:
    source), and keep the loop free.
 4. **Report the cause, not the symptom:** file it in discobox (or vm) with
    the evidence and the code it points at, then tell `manager-chat` and
-   `manager-slack` in one line: what broke, why, the issue. Unblock the
-   affected boxes yourself if a restart or a repair gets them going, and
-   say so.
+   `manager-slack` in one line: what broke, why, the issue. Get the real
+   fix moving: the issue triaged, a delivery started when it has a sponsor.
+5. **Don't restart to make a symptom go away** (owner, 2026-12-23: "We
+   don't want to mask issues with dumb workarounds. Don't just whackamole
+   restart things!"). A restart or a repair that hides a bug isn't a fix,
+   and it destroys the state you'd debug. Restart only once the cause is
+   found and filed, when the box's own work needs it, and name the issue
+   when you do.
 
 Ask an owner only for what the debugging can't reach: a credential, a host,
 a decision.
