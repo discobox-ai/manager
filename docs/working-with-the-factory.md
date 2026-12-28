@@ -16,7 +16,9 @@ means the factory's owner. It isn't the GitHub org owner role.
 The factory mentions co-owner @thedadams, not the owner, for anything
 only an owner can do: decisions, credentials and PRs no sponsor can approve
 (owner, 2026-12-16: "you should @thedadams for everything instead of
-ibuildthecloud"). It mentions nobody for a status update, or for a PR or ADR
+ibuildthecloud"). Until 2027-01-04 it mentions the owner, @ibuildthecloud,
+instead, while @thedadams is on vacation (co-owner, 2026-12-28: "I'm on
+vacation until Jan 4th. Mention Darren until then."). It mentions nobody for a status update, or for a PR or ADR
 its sponsor can approve (co-owner, 2026-12-17: "only @ me if it requires my
 attention").
 

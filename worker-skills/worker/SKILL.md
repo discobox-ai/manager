@@ -189,6 +189,9 @@ your screen without the tag, it sets the tag for you.
 When a question or a request for review goes on GitHub, address it to
 `@thedadams`, the co-owner who handles the owner's queue, not
 `@ibuildthecloud` (owner, 2026-12-16: "you should @thedadams for everything instead of ibuildthecloud"). His answer counts as the owner's.
+Until 2027-01-04, address it to `@ibuildthecloud` instead: `@thedadams` is
+on vacation (co-owner, 2026-12-28: "I'm on vacation until Jan 4th. Mention
+Darren until then.").
 
 ## Security is judged by direction (owner, 2026-12-17)
 

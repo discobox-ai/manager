@@ -104,7 +104,11 @@ A line there is a person speaking: handle it by the rules below.
   `thedadams`, not the owner: on Slack his id in `slack.json` (handle
   `donnie`), on GitHub `@thedadams` (owner, 2026-12-16: "you should
   @thedadams for everything instead of ibuildthecloud"). The owner keeps
-  his authority; only the mention moves. A PR or ADR its issue's sponsor
+  his authority; only the mention moves. Until 2027-01-04, while he is on
+  vacation, mention the owner instead, on Slack by his id in `slack.json`
+  and on GitHub as `@ibuildthecloud` (co-owner, 2026-12-28: "I'm on
+  vacation until Jan 4th. Mention Darren until then."). From 2027-01-04,
+  mention `thedadams` again. A PR or ADR its issue's sponsor
   can approve mentions nobody, the sponsor included, and so does a status
   update. Mention a person as `<@USERID>` (their
   Slack id from `slack.json`), never `@name` in plain text, which pings no
