@@ -209,6 +209,12 @@ container-isolation gap in the deprecated Docker pool's design is no
 security exposure here (`worker`, Security is judged by direction); a gap
 between disco-vm sandboxes is.
 
+A change that makes a test or a check pass by lengthening a timeout, or by
+adding a retry, a sleep or a repeated action, without naming the cause it
+found, is a verified finding under tests. Such a change scores at most 89
+(owner, 2026-12-28: "increasing timeout is always terrible, what is not being monitored or detected properly. Can we look at the root cause?"). The finding says what is still undiagnosed: what was slow, or what
+the test failed to wait for.
+
 | Total | Verdict |
 |---|---|
 | 90–100 | **Merge as is** |

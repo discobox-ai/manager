@@ -294,7 +294,9 @@ and don't ask for a credential: your role allows `POST repos/$REPO/issues`.
 1. Search for a duplicate first: `gh api search/issues -f q="repo:$REPO is:issue is:open <words>"`.
    One found: comment your evidence on it instead, and stop.
 2. File it with `gh issue create --repo $REPO --title '<title>' --body-file F`.
-   A flaky test's title starts `Flaky: ` and names the test. The body:
+   A flaky test's title starts `Flaky: ` and names the test. Whoever fixes
+   it fixes the cause, never a longer timeout or a retry (`fix-ci`, Fix the
+   cause). The body:
 
    ```markdown
    ## Today

@@ -27,8 +27,13 @@ Skill tool (`worker`, Writing): every doc, PR body and comment you write.
 3. **Reproduce before fixing**: run the failing test locally, repeated, with
    the race detector where the language has one, and under load if it's
    timing-sensitive. Check `/proc/loadavg` first.
-4. **Fix the cause.** Never lengthen a timeout or retry an assertion to hide
-   it.
+4. **Fix the cause.** Never lengthen a timeout, add a retry or a sleep, or
+   repeat an action to make the test pass (owner, 2026-12-28: "increasing timeout is always terrible, what is not being monitored or detected properly. Can we look at the root cause?"). Find out why it was slow or
+   missed. For example, a test clicks a button before the page's scripts
+   load, so the click does nothing. The fix is to wait for the signal that
+   the page is ready, or to make the app expose one, not to click again.
+   If you can't find the cause, say so on the issue with what you ruled
+   out, and ask. Don't ship a longer timeout in its place.
 5. **Deliver it as a PR** with `open-pr` (for a PR target, push to its
    branch, fast-forward only; a rebase means asking first). Never a local
    commit or a push to `BASE`. The PR body names the cause and the
