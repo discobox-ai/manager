@@ -81,12 +81,16 @@ function run(w: World): Action[] {
   return out
 }
 
-/** A blocked-on tag's refs: `2411` in the box's own repository, `vm#123` or `owner/repo#N` elsewhere. */
+/**
+ * A blocked-on tag's refs: `2411` in the box's own repository, `vm#123` or
+ * `owner/repo#N` elsewhere, separated by spaces. discobox refuses a comma in
+ * a tag value (2026-12-28), so commas are read only from older tags.
+ */
 export function parseBlockedOn(raw: string, home: string): { repo: string; number: number }[] {
   const owner = home.split('/')[0] || 'discobox-ai'
   const out: { repo: string; number: number }[] = []
   for (const part of raw
-    .split(',')
+    .split(/[\s,]+/)
     .map((x) => x.trim())
     .filter(Boolean)) {
     const m = /^(?:([\w.-]+\/)?([\w.-]+)#)?(\d+)$/.exec(part)

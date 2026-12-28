@@ -439,9 +439,12 @@ a decision.
 
 A box tagged `blocked` because of another issue or PR also carries
 `blocked-on=<refs>`: `2411` for its own repository, `vm#123` for another,
-comma-separated, the same refs as its blocking comment. The worker sets it
-(`worker` skill). When you block a box yourself, set it while the box is
-awake: `discobox tag <id> blocked-on=2411,vm#123`. Never sweep sleeping boxes
+separated by spaces, the same refs as its blocking comment. The worker sets
+it (`worker` skill). When you block a box yourself, set it while the box is
+awake: `discobox tag <id> 'blocked-on=2411 vm#123'`. Never use commas:
+discobox refuses a tag value with a comma, and a box whose `meta.json` has
+one gets every tag change refused (409) until the value is rewritten inside
+the box (2026-12-28, disco#29's worker). Never sweep sleeping boxes
 to add it, because a tag write starts a sleeping box (until discobox#2422).
 The heartbeat's `blocker-done` rule flags a live box whose `blocked-on` refs
 have all closed. Read its screen, wake it, and clear the tag

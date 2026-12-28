@@ -100,3 +100,12 @@ test('a short name#N names that repository, never the comment own one (2026-12-1
     [7],
   )
 })
+
+test('blocked-on refs are separated by spaces; older comma tags still read (2026-12-28)', () => {
+  const want = [
+    { repo: 'discobox-ai/discobox', number: 2411 },
+    { repo: 'discobox-ai/vm', number: 123 },
+  ]
+  assert.deepEqual(parseBlockedOn('2411 vm#123', 'discobox-ai/discobox'), want)
+  assert.deepEqual(parseBlockedOn('2411,vm#123', 'discobox-ai/discobox'), want)
+})

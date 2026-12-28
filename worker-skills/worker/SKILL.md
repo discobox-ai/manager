@@ -123,8 +123,10 @@ move it whenever the state changes:
 **`blocked-on=<refs>`, beside `blocked`** (owner, 2026-12-12: "put a tag on the
 box itself like blocked-on=2411,vm#123. This way we can see from boxes
 directly what it's linked to"): when what you wait on is another issue or PR,
-name it, comma-separated, a bare number for your own repository and
-`repo#N` for another: `tag blocked-on 2411,vm#123`. Name the same ones your
+name it, separated by spaces, a bare number for your own repository and
+`repo#N` for another: `tag blocked-on '2411 vm#123'`. Never use commas:
+discobox refuses a tag value with a comma, and then refuses every tag
+change on your box until it's gone. Name the same ones your
 blocking comment does. Drop it with your other state tags when you go on
 (`tag ""` doesn't clear it: `tag blocked-on ""` does). A wait on a person, a
 credential or a decision has no `blocked-on`.
