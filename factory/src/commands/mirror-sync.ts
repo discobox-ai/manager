@@ -28,12 +28,21 @@ export interface MirrorGit {
   isAncestor(cache: string, a: string, b: string): Promise<boolean>
   /** Push `sha` to `branch` of `repo`, never forcing. */
   push(cache: string, repo: string, sha: string, branch: string): Promise<void>
+  /** The workflow files under .github/workflows at `sha` (already fetched). */
+  workflows(cache: string, sha: string): Promise<string[]>
 }
 
 export type MirrorState = {
   /** When every mirror last synced without a problem. */
   lastOk?: string
   mirrors: Record<string, { upstream: string; sha: string; at: string; problem?: string }>
+  /**
+   * Each mirror's workflow files as last seen. A file that wasn't there
+   * before arrives enabled on GitHub, and may publish: it's reported once for
+   * an owner to disable it on the mirror (owner, 2026-12-29: only ci.yml
+   * runs on a mirror).
+   */
+  workflows?: Record<string, string[]>
 }
 
 /** The latest scheduled sync time at or before `now`: 00, 06, 12 or 18 UTC. */
@@ -97,11 +106,22 @@ export async function mirrorSync(opts: {
         `mirror-sync: ${m.name} ${why}: work on it pauses; tell an owner (never force-push to fix it)`,
       )
     }
+    const newWorkflows = async (sha: string) => {
+      const now = await opts.git.workflows(cache, sha)
+      const before = state.workflows?.[m.name]
+      if (before)
+        for (const f of now.filter((x) => !before.includes(x)))
+          opts.print(
+            `mirror-sync: ${m.name} has a new workflow ${f}, enabled by default: an owner disables it on the mirror unless it's CI`,
+          )
+      if (opts.apply) (state.workflows ??= {})[m.name] = now
+    }
     try {
       const up = await opts.git.fetch(cache, upstream, branch)
       const mine = await opts.git.fetch(cache, m.name, branch)
       if (up === mine) {
         state.mirrors[m.name] = { upstream, sha: up, at }
+        await newWorkflows(up)
         continue
       }
       if (await opts.git.isAncestor(cache, mine, up)) {
@@ -113,6 +133,7 @@ export async function mirrorSync(opts: {
         }
         await opts.git.push(cache, m.name, up, branch)
         state.mirrors[m.name] = { upstream, sha: up, at }
+        await newWorkflows(up)
         opts.print(
           `mirror-sync: fast-forwarded ${m.name} ${branch} ${short(mine)}..${short(up)} to match ${upstream}`,
         )
@@ -181,6 +202,14 @@ export function cliMirrorGit(
       } catch {
         return false
       }
+    },
+    async workflows(cache, sha) {
+      const out = await git(cache, ['ls-tree', '--name-only', sha, '.github/workflows/'])
+      return out
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .sort()
     },
     async push(cache, repo, sha, branch) {
       // No `+` and no --force: GitHub refuses anything but a fast-forward.

@@ -13,7 +13,11 @@ const repos = [
 ]
 
 // Commits as strings; an ancestor of X is any prefix of X.
-function fakeGit(heads: Record<string, string>, pushFails = false) {
+function fakeGit(
+  heads: Record<string, string>,
+  pushFails = false,
+  wf: Record<string, string[]> = {},
+) {
   const pushed: string[] = []
   const git: MirrorGit = {
     fetch: async (_c, repo) => {
@@ -22,6 +26,7 @@ function fakeGit(heads: Record<string, string>, pushFails = false) {
       return h
     },
     isAncestor: async (_c, a, b) => b.startsWith(a),
+    workflows: async (_c, sha) => (wf[sha] ?? []).slice(),
     push: async (_c, repo, sha) => {
       if (pushFails) throw new Error('rejected: non-fast-forward')
       pushed.push(`${repo}=${sha}`)
@@ -173,4 +178,29 @@ test('cliMirrorGit against local repositories: fast-forward pushes, a non-fast-f
   await git.fetch(cache, 'o/app', 'main')
   await assert.rejects(git.push(cache, 'o/app-security', c3, 'main'))
   assert.equal((await g(['--git-dir', mirror, 'rev-parse', 'main'])).trim(), c2)
+})
+
+test('mirror-sync: a workflow file new since the last sync is reported once (owner, 2026-12-29)', async () => {
+  const ci = '.github/workflows/ci.yml'
+  const rel = '.github/workflows/release.yml'
+  const heads = { 'o/app': 'abc', 'o/app-security': 'abc' }
+  const { git } = fakeGit(heads, false, { abc: [ci], abcd: [ci, rel] })
+  const state = memState()
+  // The first sync records what's there.
+  const first = await run(git, state)
+  assert.deepEqual(first.lines, [])
+  // Upstream adds a workflow; the sync brings it to the mirror.
+  heads['o/app'] = 'abcd'
+  state.s.lastOk = undefined
+  const second = await run(git, state)
+  assert.match(
+    second.lines.join('\n'),
+    /o\/app-security has a new workflow \.github\/workflows\/release\.yml/,
+  )
+  state.s.lastOk = undefined
+  const third = await run(git, state)
+  assert.deepEqual(
+    third.lines.filter((l) => /new workflow/.test(l)),
+    [],
+  )
 })
