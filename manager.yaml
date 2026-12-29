@@ -71,6 +71,24 @@ repos:
   - name: discobox-ai/disco
     defaultBranch: main
     private: true
+  # The private security mirrors (owner, 2026-12-29: "we can do a 1-to-1
+  # mirror"; the security plan). Their default branch moves only by
+  # fast-forward from the upstream (scripts/factory mirror-sync); their PRs
+  # are never merged; an approved fix moves upstream or to an advisory's
+  # private fork (worker-skills/security, transfer-fix). Their credential is
+  # github-security, never the ordinary one (roles/README.md).
+  - name: discobox-ai/discobox-security
+    defaultBranch: main
+    private: true
+    mirrorOf: discobox-ai/discobox
+  - name: discobox-ai/disco-security
+    defaultBranch: main
+    private: true
+    mirrorOf: discobox-ai/disco
+  - name: discobox-ai/vm-security
+    defaultBranch: main
+    private: true
+    mirrorOf: discobox-ai/vm
 
 # The release being worked toward (owner, 2026-11-04). Its milestone's issues
 # come next after blockers (docs/labels.md, Next up). The owner creates the

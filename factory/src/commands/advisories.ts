@@ -108,10 +108,15 @@ export async function advisoriesScan(opts: {
   return problems > 0 ? 1 : 0
 }
 
-/** The REST calls, with the advisory token for reads and the mirror token for issues. */
+/**
+ * The REST calls: the advisory token for advisories, the mirror token for
+ * mirror issues, and the ordinary token for a repository's visibility (the
+ * advisory secret reaches only the advisory endpoints).
+ */
 export function restAdvisories(
   advisoryToken: string,
   mirrorToken: string,
+  ordinaryToken: string,
 ): AdvisoryApi & MirrorIssues {
   const call = async (token: string, method: string, path: string, body?: unknown) => {
     const res = await fetch(`https://api.github.com${path}`, {
@@ -141,7 +146,7 @@ export function restAdvisories(
   }
   return {
     async isPrivate(repo) {
-      return ((await call(advisoryToken, 'GET', `/repos/${repo}`)).json as { private: boolean })
+      return ((await call(ordinaryToken, 'GET', `/repos/${repo}`)).json as { private: boolean })
         .private
     },
     async reportingEnabled(repo) {

@@ -1,6 +1,6 @@
 // factory: the manager's rules as code. See factory/README.md.
 import { parseArgs } from 'node:util'
-import { loadConfig } from './config.ts'
+import { loadConfig, upstreamOf } from './config.ts'
 import { CliDiscobox, selfId } from './discobox.ts'
 import { accessEnv, token } from './access.ts'
 import { FetchGitHub } from './github.ts'
@@ -538,29 +538,38 @@ async function main(argv: string[]): Promise<number> {
       const env = { ...(await accessEnv()), ...process.env }
       const adv = env.GH_ADVISORY_TOKEN
       const sec = env.GH_SECURITY_TOKEN
-      if (!adv || !sec) {
+      const ordinary = env.GH_TOKEN
+      if (!adv || !sec || !ordinary) {
         printErr(
-          'advisories: needs GH_ADVISORY_TOKEN and GH_SECURITY_TOKEN (roles/README.md, Security)',
+          'advisories: needs GH_ADVISORY_TOKEN, GH_SECURITY_TOKEN and GH_TOKEN (roles/README.md, Security mirrors)',
         )
         return 2
       }
-      const api = restAdvisories(adv, sec)
+      const api = restAdvisories(adv, sec, ordinary)
       return advisoriesScan({ config, api, mirrors: api, apply: values.apply, print })
     }
     case 'mirror-sync':
-      // git reads GH_TOKEN through its credential helper: the mirror
-      // credential, which alone may push a mirror's default branch.
+      // git reads the token through its credential helper: the mirror
+      // credential for a mirror, which alone may push its default branch,
+      // and the ordinary one to fetch its upstream (disco is private, and
+      // the mirror token reaches only the mirrors).
       {
-        const sec = process.env.GH_SECURITY_TOKEN || (await accessEnv()).GH_SECURITY_TOKEN
-        if (!sec) {
-          printErr('mirror-sync: needs GH_SECURITY_TOKEN (roles/README.md, Security)')
+        const env = { ...(await accessEnv()), ...process.env }
+        if (!env.GH_SECURITY_TOKEN || !env.GH_TOKEN) {
+          printErr(
+            'mirror-sync: needs GH_TOKEN and GH_SECURITY_TOKEN (roles/README.md, Security mirrors)',
+          )
           return 2
         }
-        process.env.GH_TOKEN = sec
+        process.env.GH_TOKEN = env.GH_TOKEN
+        process.env.GH_SECURITY_TOKEN = env.GH_SECURITY_TOKEN
       }
       return mirrorSync({
         config,
-        git: cliMirrorGit((args) => runOk(args, { timeoutMs: 600_000 })),
+        git: cliMirrorGit(
+          (args) => runOk(args, { timeoutMs: 600_000 }),
+          (repo) => (upstreamOf(config, repo) ? 'GH_SECURITY_TOKEN' : 'GH_TOKEN'),
+        ),
         state: new MirrorStateFile(join(stateDir(), 'mirror-sync.json')),
         cacheDir: join(stateDir(), 'mirrors'),
         apply: values.apply,

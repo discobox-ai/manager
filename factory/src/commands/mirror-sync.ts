@@ -134,10 +134,18 @@ export async function mirrorSync(opts: {
 
 const short = (sha: string) => sha.slice(0, 7)
 
-/** MirrorGit through the git CLI, authenticated with GH_TOKEN. */
-export function cliMirrorGit(run: (args: string[], cwd?: string) => Promise<string>): MirrorGit {
-  const helper = '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
-  const git = (cache: string, args: string[]) =>
+/**
+ * MirrorGit through the git CLI. `tokenVar` names the environment variable
+ * holding the token for a repository: the mirror credential for a mirror,
+ * the ordinary one for its upstream.
+ */
+export function cliMirrorGit(
+  run: (args: string[], cwd?: string) => Promise<string>,
+  tokenVar: (repo: string) => string = () => 'GH_TOKEN',
+): MirrorGit {
+  const helper = (v: string) =>
+    '!f() { echo username=x-access-token; echo "password=$' + v + '"; }; f'
+  const git = (cache: string, args: string[], repo?: string) =>
     run([
       'git',
       '-C',
@@ -145,7 +153,7 @@ export function cliMirrorGit(run: (args: string[], cwd?: string) => Promise<stri
       '-c',
       'credential.helper=',
       '-c',
-      `credential.helper=${helper}`,
+      `credential.helper=${helper(repo ? tokenVar(repo) : 'GH_TOKEN')}`,
       ...args,
     ])
   const ensure = async (cache: string) => {
@@ -159,13 +167,11 @@ export function cliMirrorGit(run: (args: string[], cwd?: string) => Promise<stri
   return {
     async fetch(cache, repo, branch) {
       await ensure(cache)
-      await git(cache, [
-        'fetch',
-        '--quiet',
-        '--no-tags',
-        url(repo),
-        `+refs/heads/${branch}:${ref(repo, branch)}`,
-      ])
+      await git(
+        cache,
+        ['fetch', '--quiet', '--no-tags', url(repo), `+refs/heads/${branch}:${ref(repo, branch)}`],
+        repo,
+      )
       return (await git(cache, ['rev-parse', ref(repo, branch)])).trim()
     },
     async isAncestor(cache, a, b) {
@@ -178,7 +184,7 @@ export function cliMirrorGit(run: (args: string[], cwd?: string) => Promise<stri
     },
     async push(cache, repo, sha, branch) {
       // No `+` and no --force: GitHub refuses anything but a fast-forward.
-      await git(cache, ['push', '--quiet', url(repo), `${sha}:refs/heads/${branch}`])
+      await git(cache, ['push', '--quiet', url(repo), `${sha}:refs/heads/${branch}`], repo)
     },
   }
 }
