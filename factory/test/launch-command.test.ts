@@ -122,6 +122,8 @@ test('discobox-access: its exports, and the one delegated GitHub secret', () => 
   assert.equal(delegatedGitHubSecret(list([gh, { ...gh, purpose: 'use' }])), 'gh-bot')
   assert.equal(delegatedGitHubSecret(list([gh, { ...gh, name: 'two' }])), '')
   assert.equal(delegatedGitHubSecret(list([])), '')
+  // The security mirrors' secret is bound by name to mirror boxes, never picked as the ordinary one.
+  assert.equal(delegatedGitHubSecret(list([gh, { ...gh, name: 'github-security' }])), 'gh-bot')
 })
 
 test('the issue and queue reads parse GitHub’s answers', () => {

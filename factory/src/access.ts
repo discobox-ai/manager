@@ -26,9 +26,16 @@ export async function token(): Promise<string> {
 }
 
 /**
+ * Delegated GitHub secrets that are never a worker's ordinary credential:
+ * the security mirrors' own (roles/README.md, Security mirrors), which
+ * launch binds by name to mirror boxes only.
+ */
+export const NOT_ORDINARY_GITHUB = ['github-security', 'github-advisories']
+
+/**
  * The one delegated credential that reaches api.github.com (workers, By
  * hand): its name, or '' when there is none or more than one. Never fall
- * back to `github`.
+ * back to `github`. The security mirrors' secrets don't count.
  */
 export function delegatedGitHubSecret(listJson: string): string {
   const data = JSON.parse(listJson) as {
@@ -37,5 +44,6 @@ export function delegatedGitHubSecret(listJson: string): string {
   const names = (data.credentials ?? [])
     .filter((c) => c.purpose === 'delegate' && (c.hosts ?? []).includes('api.github.com'))
     .map((c) => c.name ?? '')
+    .filter((n) => !NOT_ORDINARY_GITHUB.includes(n))
   return names.length === 1 ? (names[0] ?? '') : ''
 }
