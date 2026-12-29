@@ -115,24 +115,23 @@ the same commit and ask again.
 ## Security mirrors (owner, 2026-12-29)
 
 The private security mirrors (`mirrorOf` in `manager.yaml`) have credentials
-of their own. The ordinary `github-bot` secret stays unchanged, and none of
-these is ever folded into it. Each is a fine-grained token on discobox-bot,
+of their own. The ordinary `github-bot` secret stays unchanged, and neither
+of these is ever folded into it. Each is a fine-grained token on discobox-bot,
 scoped to only the repositories below.
 
 | Secret, variable | Token's repositories | Request file | Parts |
 |---|---|---|---|
 | `github-security`, `GH_SECURITY_TOKEN` | The three mirrors (resource owner discobox-ai): contents, issues and pull requests, read and write | `security-request.json` | Use: `github-manager` and `github-push` for each mirror (issues, and the mirror sync's push). Delegate: `github-security-work` and `github-triage` for each mirror |
-| `github-security-forks`, `GH_FORK_TOKEN` | The bot's private forks of the mirrors (resource owner discobox-bot): contents read and write | `security-forks-request.json` | Delegate only: `github-fork-push` for each fork |
 | `github-advisories`, `GH_ADVISORY_TOKEN` | discobox and vm: repository security advisories read, administration read | `advisories-request.json` | Use only: `github-advisories` for each. Never delegated |
 
-Why two tokens for the mirrors: a fine-grained token has one resource
-owner, and the mirrors are discobox-ai's while the forks are the bot's. A
-mirror worker is bound `github-security-work`, which can fetch the mirror and
-open PRs into it but has no push route to it, plus `github-fork-push` for its
-branches. A git push can name any branch, so this is what keeps a mirror's
-default branch out of every worker's reach. Only the manager's own
-`github-push` on a mirror can move it, and `scripts/factory mirror-sync`
-moves it only by fast-forward to the upstream.
+One token serves the manager's sync and the workers (owner, 2026-12-29: one
+normal credential is fine, trusting the agents to follow their
+instructions). A mirror worker is bound
+`github-security-work`, which pushes its branch to the mirror and opens a PR
+into it. A git push can name any branch, so what keeps a worker off the
+mirror's default branch is its skill (`worker-skills/security`), not a
+route. `scripts/factory mirror-sync` moves that branch only by fast-forward
+to the upstream, and reports a mirror that is ahead or diverged.
 
 The advisory reader stays with the manager. A report's details reach a
 worker only through the mirror issue the manager files from it.
@@ -142,7 +141,6 @@ same way as `manager-request.json`:
 
 ```sh
 discobox-access request --json < roles/security-request.json
-discobox-access request --json < roles/security-forks-request.json
 discobox-access request --json < roles/advisories-request.json
 ```
 

@@ -15,7 +15,7 @@ import { GATES } from '../gates.ts'
 import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
 import type { World } from '../world.ts'
-import { botLogins } from '../config.ts'
+import { botLogins, upstreamOf } from '../config.ts'
 import { unsponsored } from '../sponsor.ts'
 import { boxesForIssue, holdsIssue, isLive, mayLaunch } from '../world.ts'
 import type { Rule } from './rule.ts'
@@ -43,7 +43,16 @@ function run(w: World): Action[] {
       // Only work a person sponsors starts (owner, 2026-12-11: "One of the
       // people assigned has put the status/ready label on the issue"), or
       // test-only or flake work. An issue with a live box carries on (above).
-      if (ready && unsponsored(i, botLogins(w.config), statusSource(w.config))) continue
+      if (
+        ready &&
+        unsponsored(
+          i,
+          botLogins(w.config),
+          statusSource(w.config),
+          !!upstreamOf(w.config, repo.name),
+        )
+      )
+        continue
       // Triage and delivery are separate launches of one issue: a key per
       // stage, or the triage's key holds its delivery for six hours
       // (2026-12-09, vm#294 and vm#295).

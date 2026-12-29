@@ -527,3 +527,44 @@ test("a repository's includes come in with every box for it, before the launch's
     args,
   )
 })
+
+test('a security mirror box gets the mirror credential, never the ordinary secret (owner, 2026-12-29)', () => {
+  const c = config((c) => {
+    c.repos.push({
+      name: 'example-org/app-security',
+      defaultBranch: 'main',
+      private: true,
+      mirrorOf: APP,
+    })
+  })
+  const binds = (a: LaunchArgs) => {
+    const args = planLaunch(a, facts({ issue: detail() }, c)).plan.runArgs
+    return args.flatMap((x, i) => (args[i - 1] === '--bind' ? [x] : []))
+  }
+  const sec = 'example-org/app-security'
+  assert.deepEqual(binds(deliver({ repo: sec })), [
+    'github-security:GH_TOKEN,policy=roles/github-security-work.json,owner=example-org,repo=app-security',
+  ])
+  assert.deepEqual(binds(launchArgs({ skill: 'triage-issue', repo: sec, issue: 5 })), [
+    'github-security:GH_TOKEN,policy=roles/github-triage.json,owner=example-org,repo=app-security',
+  ])
+  assert.deepEqual(binds(launchArgs({ skill: 'transfer-fix', repo: sec, issue: 5 })), [
+    'github-bot:GH_TOKEN,policy=roles/github-deliver.json,owner=example-org,repo=app,forkOwner=the-bot',
+    'github-security:GH_SECURITY_TOKEN,policy=roles/github-security-work.json,owner=example-org,repo=app-security',
+  ])
+  // A mirror is private: its boxes clone it themselves.
+  assert.ok(
+    planLaunch(deliver({ repo: sec }), facts({ issue: detail() }, c)).plan.runArgs.includes(
+      '--no-source',
+    ),
+  )
+  // No other role reaches a mirror.
+  assert.throws(
+    () =>
+      planLaunch(
+        launchArgs({ skill: 'migrate-labels', repo: sec, prompt: 'x' }),
+        facts({ issue: detail() }, c),
+      ),
+    /is a security mirror: role github-labels/,
+  )
+})

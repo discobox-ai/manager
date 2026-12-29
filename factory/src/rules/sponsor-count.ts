@@ -7,7 +7,7 @@
 // is recorded only once it's posted.
 import { hasStatus, statusSource } from '../status.ts'
 import { GATES } from '../gates.ts'
-import { botLogins } from '../config.ts'
+import { botLogins, upstreamOf } from '../config.ts'
 import { TRACKING } from '../labels.ts'
 import type { Action } from '../plan.ts'
 import { unsponsored } from '../sponsor.ts'
@@ -28,7 +28,7 @@ export function waitingForSponsor(w: World): number {
       if (hasStatus(w.config, i, 'status/triaged')) n++
       else if (
         hasStatus(w.config, i, 'status/ready') &&
-        unsponsored(i, bot, statusSource(w.config)) &&
+        unsponsored(i, bot, statusSource(w.config), !!upstreamOf(w.config, repo.name)) &&
         !boxesForIssue(w, repo.name, i.number).some(holdsIssue)
       )
         n++

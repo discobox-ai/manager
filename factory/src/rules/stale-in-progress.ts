@@ -15,7 +15,7 @@
 // and a job count. Closed issues' boxes are the finished rule's.
 import { statusesOf, statusSource, statusWord } from '../status.ts'
 import { TRACKING } from '../labels.ts'
-import { botLogins } from '../config.ts'
+import { botLogins, upstreamOf } from '../config.ts'
 import { unsponsored } from '../sponsor.ts'
 import { GATES } from '../gates.ts'
 import type { Box } from '../discobox.ts'
@@ -60,7 +60,12 @@ function run(w: World): Action[] {
         live.length === 0 &&
         !tracking &&
         // Unsponsored, it waits for a person, not a slot (owner, 2026-12-11).
-        !unsponsored(i, botLogins(w.config), statusSource(w.config))
+        !unsponsored(
+          i,
+          botLogins(w.config),
+          statusSource(w.config),
+          !!upstreamOf(w.config, repo.name),
+        )
       ) {
         flag(
           name,

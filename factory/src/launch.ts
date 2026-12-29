@@ -22,6 +22,9 @@ import {
   localUp,
 } from './world.ts'
 
+/** The security mirrors' credential (roles/README.md, Security mirrors). */
+export const SECURITY_SECRET = 'github-security'
+
 export type LaunchArgs = {
   skill: string
   repo: string
@@ -188,6 +191,7 @@ const JOBS: Record<string, string> = {
   'merge-track': 'merge',
   'community-review': 'community',
   'pr-review': 'pr-review',
+  'transfer-fix': 'transfer-fix',
 }
 
 /**
@@ -204,6 +208,7 @@ export const OVERFLOW_SKILLS: readonly string[] = [
   'prototype',
   'community-review',
   'pr-review',
+  'transfer-fix',
 ]
 
 /** Roles that don't push take no fork. */
@@ -231,6 +236,8 @@ export function defaultPrompt(skill: string, repo: string, issue: number): strin
       return `Triage issue #${issue} in ${repo}.`
     case 'propose-adr':
       return `Propose an ADR for issue #${issue} in ${repo}.`
+    case 'transfer-fix':
+      return `Transfer the approved fix for issue #${issue} in ${repo}.`
     default:
       return undefined
   }
@@ -530,7 +537,24 @@ export function planLaunch(
   if (pool.refusal) refusals.push(pool.refusal)
 
   const secret = f.ghSecret || '<no GitHub secret>'
-  const bind = `${secret}:GH_TOKEN,policy=roles/${role}.json,owner=${owner},repo=${name}${fork ? `,forkOwner=${fork}` : ''}${oldFork ? `,oldForkOwner=${oldFork}` : ''}`
+  let bind = `${secret}:GH_TOKEN,policy=roles/${role}.json,owner=${owner},repo=${name}${fork ? `,forkOwner=${fork}` : ''}${oldFork ? `,oldForkOwner=${oldFork}` : ''}`
+  // A security mirror's boxes get the mirror credential, never the ordinary
+  // GitHub secret (roles/README.md, Security mirrors). transfer-fix is the
+  // one job with both: the upstream's deliver role as GH_TOKEN, and the
+  // mirror read as GH_SECURITY_TOKEN.
+  const extraBinds: string[] = []
+  if (repo.mirrorOf && role !== 'none') {
+    const mirrorRole = role === 'github-deliver' ? 'github-security-work' : role
+    if (!['github-security-work', 'github-triage'].includes(mirrorRole))
+      throw usage(`${a.repo} is a security mirror: role ${role} isn't one a mirror box may hold`)
+    const mirrorBind = (v: string) =>
+      `${SECURITY_SECRET}:${v},policy=roles/${mirrorRole}.json,owner=${owner},repo=${name}`
+    if (job === 'transfer-fix') {
+      const [uo, un] = repo.mirrorOf.split('/') as [string, string]
+      bind = `${secret}:GH_TOKEN,policy=roles/github-deliver.json,owner=${uo},repo=${un},forkOwner=${c.github.forkOwner}${oldFork ? `,oldForkOwner=${oldFork}` : ''}`
+      extraBinds.push(mirrorBind('GH_SECURITY_TOKEN'))
+    } else bind = mirrorBind('GH_TOKEN')
+  }
   // Skills go in as a local directory, copied from this checkout (equal to
   // the pushed main, checked above). Given as discobox-ai/manager//worker-skills,
   // the pool fetches the private repository itself, and from inside a box the
@@ -539,6 +563,7 @@ export function planLaunch(
   const runArgs = ['-d', '-H', harness, '--skills', f.skillsDir]
   if (pool.pool) runArgs.push('--pool', pool.pool)
   if (role !== 'none') runArgs.push('--bind', bind)
+  for (const b of extraBinds) runArgs.push('--bind', b)
   // Provider credentials (manager.yaml providers), always narrowed to their hosts.
   for (const b of a.binds) {
     if (!b.includes('@') && !b.includes(',policy='))

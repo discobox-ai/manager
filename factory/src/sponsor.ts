@@ -6,6 +6,9 @@
 // work (owner, 2026-12-11: "the only exception should be 'any change that
 // only changes test code'"): an issue a triage verdict labelled `test-only`,
 // and a flaky test's fix, `type/flake` (owner, 2026-12-16: "make flaky tests never need a sponsor and also immediately go through").
+// On a security mirror there is no exception (owner, 2026-12-29, the
+// security plan: "Require sponsorship for security issues even when the fix
+// only touches tests or addresses a flaky failure").
 // An issue already being worked on carries on (owner, 2026-12-11: "Anything
 // that is already being actively worked on can continue"): callers skip
 // this check for an issue with a live box.
@@ -55,8 +58,10 @@ export function unsponsored(
   i: Sponsorable,
   bot: string | readonly string[],
   source: 'labels' | 'project' = 'labels',
+  /** The issue is in a security mirror: test-only and flake work need a sponsor too. */
+  mirror = false,
 ): string | undefined {
-  if (i.labels.includes(TEST_ONLY) || i.labels.includes(FLAKE)) return undefined
+  if (!mirror && (i.labels.includes(TEST_ONLY) || i.labels.includes(FLAKE))) return undefined
   if (sponsorOf(i, bot, source)) return undefined
   return (i.assignees ?? []).length === 0
     ? source === 'project'

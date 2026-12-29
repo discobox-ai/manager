@@ -302,6 +302,8 @@ const ROLES: Record<string, string> = {
   'cut-release': 'none',
   norm: 'none',
   prototype: 'github-deliver',
+  'transfer-fix': 'github-deliver',
+  'migrate-labels': 'github-labels',
   'no-role': '',
 }
 
@@ -314,7 +316,7 @@ export function facts(over: Partial<LaunchFacts> = {}, c: Config = config()): La
     nowSec: 1_000_000,
     checkout: { clean: true, atOriginMain: true },
     skillRole: (s) => ROLES[s],
-    roleExists: (r) => ['github-deliver', 'github-triage'].includes(r),
+    roleExists: (r) => ['github-deliver', 'github-triage', 'github-labels'].includes(r),
     epics: new Map(),
     ghSecret: 'github-bot',
     skillsDir: '/m/worker-skills',

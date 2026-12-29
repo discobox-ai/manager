@@ -101,3 +101,17 @@ test('sponsor-count: once a day after 16:00 UTC, the number of triaged and unspo
 test('a flaky test fix needs no sponsor (owner, 2026-12-16)', () => {
   assert.equal(unsponsored({ labels: ['status/ready', 'type/flake'] }, BOT), undefined)
 })
+
+test('on a security mirror, test-only and flake work need a sponsor too (owner, 2026-12-29)', () => {
+  for (const label of [TEST_ONLY, 'type/flake'])
+    assert.match(
+      unsponsored({ labels: ['status/ready', label] }, BOT, 'labels', true) ?? '',
+      /no one is assigned/,
+    )
+  const sponsored = {
+    labels: ['status/ready', TEST_ONLY],
+    assignees: ['a-person'],
+    labelEvents: [{ label: 'status/ready', by: 'a-person', at: at(1), added: true }],
+  }
+  assert.equal(unsponsored(sponsored, BOT, 'labels', true), undefined)
+})
