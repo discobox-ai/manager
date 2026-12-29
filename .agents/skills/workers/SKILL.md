@@ -687,8 +687,8 @@ discobox-security, disco-security and vm-security are private mirrors
 (`mirrorOf` in `manager.yaml`). Their issues and PRs go through the usual
 triage, sponsorship, review and process check, with these differences:
 
-- **Every box on a mirror also loads `worker-skills/security`.** Add to its
-  launch prompt: `Load the security skill too.` Launch binds it the mirror
+- **Every box on a mirror also loads `worker-skills/security`.** Launch ends
+  its prompt with `Load the security skill too.` and binds it the mirror
   credential, `github-security`, never the ordinary one.
 - **Every mirror issue needs a sponsor**, including test-only and flake work
   (`launch` and `ready-launch` enforce it).

@@ -552,6 +552,20 @@ test('a security mirror box gets the mirror credential, never the ordinary secre
     'github-bot:GH_TOKEN,policy=roles/github-deliver.json,owner=example-org,repo=app,forkOwner=the-bot',
     'github-security:GH_SECURITY_TOKEN,policy=roles/github-security-work.json,owner=example-org,repo=app-security',
   ])
+  // Its prompt always asks for the security skill, built or given.
+  const prompt = (a: LaunchArgs) => {
+    const args = planLaunch(a, facts({ issue: detail() }, c)).plan.runArgs
+    return args[args.indexOf('-p') + 1]
+  }
+  assert.equal(
+    prompt(deliver({ repo: sec })),
+    'Deliver issue #5 in example-org/app-security. Load the security skill too.',
+  )
+  assert.equal(
+    prompt(deliver({ repo: sec, prompt: 'Do X.' })),
+    'Do X. Load the security skill too.',
+  )
+  assert.equal(prompt(deliver()), 'Deliver issue #5 in example-org/app.')
   // A mirror is private: its boxes clone it themselves.
   assert.ok(
     planLaunch(deliver({ repo: sec }), facts({ issue: detail() }, c)).plan.runArgs.includes(

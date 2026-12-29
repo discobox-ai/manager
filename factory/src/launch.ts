@@ -24,6 +24,8 @@ import {
 
 /** The security mirrors' credential (roles/README.md, Security mirrors). */
 export const SECURITY_SECRET = 'github-security'
+/** What every mirror box's prompt ends with (worker-skills/security). */
+export const SECURITY_LINE = 'Load the security skill too.'
 
 export type LaunchArgs = {
   skill: string
@@ -521,6 +523,9 @@ export function planLaunch(
     prompt = defaultPrompt(a.skill, a.repo, a.issue) ?? ''
     if (!prompt) throw usage(`no default prompt for ${a.skill}: give -p PROMPT`)
   }
+  // Every box on a security mirror loads the security skill beside its job
+  // skill (workers, Security mirrors), whoever built the prompt.
+  if (repo.mirrorOf && !prompt.includes(SECURITY_LINE)) prompt = `${prompt} ${SECURITY_LINE}`
   if (Buffer.byteLength(prompt) > MAX_PROMPT_BYTES)
     throw usage(`prompt is over ${MAX_PROMPT_BYTES} bytes; put the detail in the issue`)
 
