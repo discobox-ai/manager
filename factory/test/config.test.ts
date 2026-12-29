@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ConfigError, loadConfig, parseConfig } from '../src/config.ts'
+import { ConfigError, loadConfig, mirrorFor, parseConfig, upstreamOf } from '../src/config.ts'
 import { readFixture } from './helpers.ts'
 
 test('the real manager.yaml parses', () => {
@@ -38,4 +38,58 @@ test('a mistyped key fails loudly, naming it', () => {
   assert.throws(() => parseConfig(ex), /workers\.pausedExcept\[1\] must be an issue number/)
   const repo = readFixture('manager.yaml').replace('name: example-org/app', 'name: app')
   assert.throws(() => parseConfig(repo), /is not owner\/name/)
+})
+
+test('a security mirror: private, of a watched repository, one per upstream (owner, 2026-12-29)', () => {
+  const base = readFixture('manager.yaml')
+  const withMirror = (extra: string) =>
+    base.replace(
+      '  - name: example-org/tools\n    defaultBranch: main\n',
+      `  - name: example-org/tools\n    defaultBranch: main\n${extra}`,
+    )
+  const ok = parseConfig(
+    withMirror(
+      '  - name: example-org/app-security\n    defaultBranch: main\n    private: true\n    mirrorOf: example-org/app\n',
+    ),
+  )
+  assert.equal(mirrorFor(ok, 'example-org/app')?.name, 'example-org/app-security')
+  assert.equal(upstreamOf(ok, 'example-org/app-security'), 'example-org/app')
+  assert.equal(upstreamOf(ok, 'example-org/app'), undefined)
+  assert.throws(
+    () =>
+      parseConfig(
+        withMirror(
+          '  - name: example-org/app-security\n    defaultBranch: main\n    mirrorOf: example-org/app\n',
+        ),
+      ),
+    /must be private: true/,
+  )
+  assert.throws(
+    () =>
+      parseConfig(
+        withMirror(
+          '  - name: example-org/app-security\n    defaultBranch: main\n    private: true\n    mirrorOf: example-org/nope\n',
+        ),
+      ),
+    /isn't in repos/,
+  )
+  assert.throws(
+    () =>
+      parseConfig(
+        withMirror(
+          '  - name: example-org/app-security\n    defaultBranch: trunk\n    private: true\n    mirrorOf: example-org/app\n',
+        ),
+      ),
+    /different default branches/,
+  )
+  assert.throws(
+    () =>
+      parseConfig(
+        withMirror(
+          '  - name: example-org/a-sec\n    defaultBranch: main\n    private: true\n    mirrorOf: example-org/app\n' +
+            '  - name: example-org/b-sec\n    defaultBranch: main\n    private: true\n    mirrorOf: example-org/app\n',
+        ),
+      ),
+    /more than one mirror/,
+  )
 })

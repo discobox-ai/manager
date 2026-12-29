@@ -112,6 +112,40 @@ only the route or repository that's new. Whenever a repository is added to
 `manager.yaml`, or a skill's `discobox.role` changes, update this file in
 the same commit and ask again.
 
+## Security mirrors (owner, 2026-12-29)
+
+The private security mirrors (`mirrorOf` in `manager.yaml`) have credentials
+of their own. The ordinary `github-bot` secret stays unchanged, and none of
+these is ever folded into it. Each is a fine-grained token on discobox-bot,
+scoped to only the repositories below.
+
+| Secret, variable | Token's repositories | Request file | Parts |
+|---|---|---|---|
+| `github-security`, `GH_SECURITY_TOKEN` | The three mirrors (resource owner discobox-ai): contents, issues and pull requests, read and write | `security-request.json` | Use: `github-manager` and `github-push` for each mirror (issues, and the mirror sync's push). Delegate: `github-security-work` and `github-triage` for each mirror |
+| `github-security-forks`, `GH_FORK_TOKEN` | The bot's private forks of the mirrors (resource owner discobox-bot): contents read and write | `security-forks-request.json` | Delegate only: `github-fork-push` for each fork |
+| `github-advisories`, `GH_ADVISORY_TOKEN` | discobox and vm: repository security advisories read, administration read | `advisories-request.json` | Use only: `github-advisories` for each. Never delegated |
+
+Why two tokens for the mirrors: a fine-grained token has one resource
+owner, and the mirrors are discobox-ai's while the forks are the bot's. A
+mirror worker is bound `github-security-work`, which can fetch the mirror and
+open PRs into it but has no push route to it, plus `github-fork-push` for its
+branches. A git push can name any branch, so this is what keeps a mirror's
+default branch out of every worker's reach. Only the manager's own
+`github-push` on a mirror can move it, and `scripts/factory mirror-sync`
+moves it only by fast-forward to the upstream.
+
+The advisory reader stays with the manager. A report's details reach a
+worker only through the mirror issue the manager files from it.
+
+Ask for each with its whole request file, from this repository's root, the
+same way as `manager-request.json`:
+
+```sh
+discobox-access request --json < roles/security-request.json
+discobox-access request --json < roles/security-forks-request.json
+discobox-access request --json < roles/advisories-request.json
+```
+
 ## Slack (the manager only)
 
 The factory's Slack app (start §5, Slack; owner, 2026-12-09) is two

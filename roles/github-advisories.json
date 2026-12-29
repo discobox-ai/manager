@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "The advisory reader: list and read a public upstream's security advisories, including unpublished ones in triage and draft, and check that private vulnerability reporting is on (owner, 2026-12-29: a scoped token on discobox-bot that the existing tokens can't stand in for). Read only. The manager's own use, never delegated: an advisory's report stays out of every worker box until a mirror issue is made from it.",
+  "parameters": {
+    "owner": {
+      "type": "pathSegment"
+    },
+    "repo": {
+      "type": "pathSegment"
+    }
+  },
+  "routes": [
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}",
+        "/repos/${owner}/${repo}/security-advisories",
+        "/repos/${owner}/${repo}/security-advisories/*",
+        "/repos/${owner}/${repo}/private-vulnerability-reporting"
+      ]
+    }
+  ]
+}

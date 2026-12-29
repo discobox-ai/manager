@@ -1,0 +1,23 @@
+{
+  "name": "github-advisories",
+  "envVar": "GH_ADVISORY_TOKEN",
+  "policies": [
+    {
+      "file": "roles/github-advisories.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "discobox"
+      }
+    },
+    {
+      "file": "roles/github-advisories.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "vm"
+      }
+    }
+  ],
+  "justification": "Read security advisories, including unpublished ones, on discobox and vm, every 5 minutes, to file one private mirror issue per report (owner, 2026-12-29). My own use only, never delegated. 30 days.",
+  "wait": true,
+  "grantTTLSeconds": 2592000
+}

@@ -18,6 +18,13 @@ export type Repo = {
    * this?", on vm boxes that couldn't read discobox's source).
    */
   includes?: string[]
+  /**
+   * A private security mirror of this upstream repository (owner,
+   * 2026-12-29: "we can do a 1-to-1 mirror"). Its `main` moves only by
+   * fast-forward from the upstream; its PRs are never merged, and an
+   * approved fix moves to the upstream or to an advisory's private fork.
+   */
+  mirrorOf?: string
 }
 
 /** A feature track (workers, Feature tracks): its epic's issues branch from `branch`. */
@@ -178,6 +185,7 @@ export function parseConfig(text: string): Config {
     const repo: Repo = { name, defaultBranch: str(o, 'defaultBranch', `repos[${i}]`) }
     if (o.harness !== undefined) repo.harness = str(o, 'harness', `repos[${i}]`)
     if (o.private !== undefined) repo.private = bool(o, 'private', `repos[${i}]`)
+    if (o.mirrorOf !== undefined) repo.mirrorOf = str(o, 'mirrorOf', `repos[${i}]`)
     if (o.includes !== undefined) {
       repo.includes = list(o, 'includes', `repos[${i}]`).map((x, j) => {
         if (typeof x !== 'string' || !/^[\w.-]+\/[\w.-]+(@[\w./-]+)?$/.test(x))
@@ -201,6 +209,24 @@ export function parseConfig(text: string): Config {
     for (const inc of r.includes ?? [])
       if (repos.some((p) => p.private && p.name === inc.split('@')[0]))
         throw new ConfigError(`manager.yaml: ${r.name} includes ${inc}, which is private`)
+  // A security mirror is private, mirrors a watched repository with the same
+  // default branch, and is the only mirror of it.
+  for (const r of repos) {
+    if (r.mirrorOf === undefined) continue
+    const up = repos.find((p) => p.name === r.mirrorOf)
+    if (!up)
+      throw new ConfigError(`manager.yaml: ${r.name} mirrors ${r.mirrorOf}, which isn't in repos`)
+    if (!r.private)
+      throw new ConfigError(`manager.yaml: ${r.name} is a mirror, so it must be private: true`)
+    if (up.mirrorOf !== undefined)
+      throw new ConfigError(`manager.yaml: ${r.name} mirrors ${up.name}, which is itself a mirror`)
+    if (up.defaultBranch !== r.defaultBranch)
+      throw new ConfigError(
+        `manager.yaml: ${r.name} and its upstream ${up.name} have different default branches`,
+      )
+    if (repos.filter((p) => p.mirrorOf === r.mirrorOf).length > 1)
+      throw new ConfigError(`manager.yaml: ${r.mirrorOf} has more than one mirror`)
+  }
   const pausedExcept = list(w, 'pausedExcept', 'workers').map((x, i) => {
     if (typeof x !== 'number' || !Number.isInteger(x)) {
       throw new ConfigError(`manager.yaml: workers.pausedExcept[${i}] must be an issue number`)
@@ -292,3 +318,11 @@ export const owners = (c: Pick<Config, 'owner' | 'coOwners'>): string[] => [
 /** Whether login is who, or one of who (a login or a set of them, such as botLogins). */
 export const loginIn = (who: string | readonly string[], login: string): boolean =>
   typeof who === 'string' ? login === who : who.includes(login)
+
+/** The security mirror of an upstream repository, if it has one. */
+export const mirrorFor = (c: Config, upstream: string): Repo | undefined =>
+  c.repos.find((r) => r.mirrorOf === upstream)
+
+/** A repository's upstream when it is a security mirror. */
+export const upstreamOf = (c: Config, repo: string): string | undefined =>
+  c.repos.find((r) => r.name === repo)?.mirrorOf

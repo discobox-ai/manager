@@ -7,6 +7,8 @@ import { FetchGitHub } from './github.ts'
 import { projectRead, projectWriterFor } from './status.ts'
 import { projectSync, syncConfig } from './commands/project-sync.ts'
 import { itemStatus } from './commands/item-status.ts'
+import { MirrorStateFile, cliMirrorGit, mirrorSync } from './commands/mirror-sync.ts'
+import { advisoriesScan, restAdvisories } from './commands/advisories.ts'
 import { heartbeat } from './commands/heartbeat.ts'
 import {
   LaunchHold,
@@ -23,7 +25,7 @@ import { readHost, statusReport } from './commands/status.ts'
 import { describe, enforceGates, executeAll } from './plan.ts'
 import { RULES } from './rules/index.ts'
 import { startActions } from './rules/longlived.ts'
-import { FileWakeLog } from './state.ts'
+import { FileWakeLog, stateDir } from './state.ts'
 import { readHostRoom, readParked, readWorld } from './world.ts'
 import { FileAliveLog, aliveReport } from './commands/alive.ts'
 import { noGitHub } from './github.ts'
@@ -91,6 +93,14 @@ const USAGE = `usage: factory <command> [--apply]
       an issue's or PR's Status in the Factory project; with a Status (an
       option, or the status/* label it was), set it there, adding the item
       first. No status label is written.
+  advisories [--apply]
+      file one private mirror issue for each security advisory in triage or
+      draft on an upstream that has a mirror; report reporting switched off
+      or a failed read. Needs GH_ADVISORY_TOKEN and GH_SECURITY_TOKEN.
+  mirror-sync [--apply] [--force-due]
+      fast-forward each security mirror's default branch to its upstream's,
+      when due (00, 06, 12 and 18 UTC, catching up after downtime) or with
+      --force-due; a mirror ahead or diverged is reported, never forced.
   project-sync [--apply]
       put every open issue and PR in the Factory project with the Status its
       labels say, and closed ones at Done (docs/labels.md, Status in the
@@ -333,6 +343,7 @@ async function main(argv: string[]): Promise<number> {
       since: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
       restamp: { type: 'boolean', default: false },
+      'force-due': { type: 'boolean', default: false },
     },
   })
   const cmd = positionals[0]
@@ -522,6 +533,40 @@ async function main(argv: string[]): Promise<number> {
         restamp: values.restamp,
         print,
         printErr,
+      })
+    case 'advisories': {
+      const env = { ...(await accessEnv()), ...process.env }
+      const adv = env.GH_ADVISORY_TOKEN
+      const sec = env.GH_SECURITY_TOKEN
+      if (!adv || !sec) {
+        printErr(
+          'advisories: needs GH_ADVISORY_TOKEN and GH_SECURITY_TOKEN (roles/README.md, Security)',
+        )
+        return 2
+      }
+      const api = restAdvisories(adv, sec)
+      return advisoriesScan({ config, api, mirrors: api, apply: values.apply, print })
+    }
+    case 'mirror-sync':
+      // git reads GH_TOKEN through its credential helper: the mirror
+      // credential, which alone may push a mirror's default branch.
+      {
+        const sec = process.env.GH_SECURITY_TOKEN || (await accessEnv()).GH_SECURITY_TOKEN
+        if (!sec) {
+          printErr('mirror-sync: needs GH_SECURITY_TOKEN (roles/README.md, Security)')
+          return 2
+        }
+        process.env.GH_TOKEN = sec
+      }
+      return mirrorSync({
+        config,
+        git: cliMirrorGit((args) => runOk(args, { timeoutMs: 600_000 })),
+        state: new MirrorStateFile(join(stateDir(), 'mirror-sync.json')),
+        cacheDir: join(stateDir(), 'mirrors'),
+        apply: values.apply,
+        forceDue: values['force-due'],
+        now: new Date(),
+        print,
       })
     case 'project-sync':
       return projectSync({

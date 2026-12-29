@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "description": "Security worker on a private mirror (deliver-issue, propose-adr, pr-review on a mirror; owner, 2026-12-29, the security plan). Like github-deliver, but the fork is reached through its own credential, github-security-forks (roles/github-fork-push.json), because a fine-grained token has one owner: this token is discobox-ai's, the fork is the bot's. The mirror itself is fetch-only, so a worker can never move the mirror's default branch: only the manager's mirror sync does. Opens and updates PRs into the mirror, comments, files issues in it, and creates the bot's fork of it. No merge, no labels, no closing.",
+  "parameters": {
+    "owner": {
+      "type": "pathSegment"
+    },
+    "repo": {
+      "type": "pathSegment"
+    }
+  },
+  "routes": [
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}",
+        "/repos/${owner}/${repo}/**"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "paths": [
+        "/search/issues"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "paths": [
+        "/graphql"
+      ],
+      "graphql": {
+        "operations": [
+          "query"
+        ]
+      }
+    },
+    {
+      "hosts": [
+        "github.com"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "paths": [
+        "/${owner}/${repo}.git/info/refs",
+        "/${owner}/${repo}/**"
+      ]
+    },
+    {
+      "hosts": [
+        "github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/${owner}/${repo}.git/git-upload-pack"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}/issues/*/comments"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}/pulls"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "PATCH"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}/pulls/*"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}/pulls/*/comments/*/replies"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "paths": [
+        "/graphql"
+      ],
+      "graphql": {
+        "operations": [
+          "mutation"
+        ],
+        "fields": [
+          "markPullRequestReadyForReview"
+        ]
+      }
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}/forks"
+      ]
+    },
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "paths": [
+        "/repos/${owner}/${repo}/issues"
+      ]
+    }
+  ]
+}
