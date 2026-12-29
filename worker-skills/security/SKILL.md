@@ -52,9 +52,20 @@ not upstream.
 ## CI on a mirror
 
 A mirror runs only its `ci.yml`, once an owner has enabled Actions there.
-Until then, and until the mirror credential can read check results, a mirror
-PR shows no CI result at all. Don't wait for one, and don't count its absence
-as red:
+
+The mirror credential is a fine-grained token, and those have no Checks
+permission, so `gh pr checks` and the check-runs API are refused. Read CI
+from the workflow runs for your PR's head instead (the token has Actions
+read):
+
+```sh
+GH_TOKEN=$GH_TOKEN gh api "repos/<mirror>/actions/runs?head_sha=<head sha>" \
+  --jq '.workflow_runs[] | "\(.name) \(.status) \(.conclusion)"'
+```
+
+Green means every run for the head is `completed` with conclusion
+`success`. Until Actions is on, there are no runs at all. Don't wait for
+one, and don't count its absence as red:
 
 - a worker marks its PR ready when the change is done and tested in its box;
 - a pr-check box runs its Process check on the change itself, and says the
