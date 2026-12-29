@@ -43,6 +43,27 @@
         "owner": "discobox-ai",
         "repo": "vm-security"
       }
+    },
+    {
+      "file": "roles/github-labels.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "discobox-security"
+      }
+    },
+    {
+      "file": "roles/github-labels.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "disco-security"
+      }
+    },
+    {
+      "file": "roles/github-labels.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "vm-security"
+      }
     }
   ],
   "delegate": {
@@ -91,7 +112,7 @@
       }
     ]
   },
-  "justification": "The security mirrors (owner, 2026-12-29): manage their issues and push their default branch for the mirror sync (fast-forward only, scripts/factory mirror-sync); delegate the security worker roles so each mirror worker can push its branch to the mirror and open a PR into it. 30 days.",
+  "justification": "The security mirrors (owner, 2026-12-29): manage their issues and labels (the factory's label set, scripts/factory labels) and push their default branch for the mirror sync (fast-forward only, scripts/factory mirror-sync); delegate the security worker roles so each mirror worker can push its branch to the mirror and open a PR into it. 30 days.",
   "wait": true,
   "grantTTLSeconds": 2592000
 }

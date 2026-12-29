@@ -121,7 +121,7 @@ scoped to only the repositories below.
 
 | Secret, variable | Token's repositories | Request file | Parts |
 |---|---|---|---|
-| `github-security`, `GH_SECURITY_TOKEN` | The three mirrors (resource owner discobox-ai): contents, issues and pull requests, read and write | `security-request.json` | Use: `github-manager` and `github-push` for each mirror (issues, and the mirror sync's push). Delegate: `github-security-work` and `github-triage` for each mirror |
+| `github-security`, `GH_SECURITY_TOKEN` | The three mirrors (resource owner discobox-ai): contents, issues and pull requests, read and write | `security-request.json` | Use: `github-manager`, `github-labels` and `github-push` for each mirror (issues, the factory's label set, and the mirror sync's push). Delegate: `github-security-work` and `github-triage` for each mirror |
 | `github-advisories`, `GH_ADVISORY_TOKEN` | discobox and vm: repository security advisories read, administration read | `advisories-request.json` | Use only: `github-advisories` for each. Never delegated |
 
 One token serves the manager's sync and the workers (owner, 2026-12-29: one
