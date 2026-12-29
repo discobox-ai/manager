@@ -681,6 +681,46 @@ Don't offer the owner "merge now and file the rest as follow-ups" for a
 security finding, and don't stop waking its worker after some number of
 rounds. Report progress when it's useful, not as a merge-or-continue choice.
 
+## Security mirrors (owner, 2026-12-29)
+
+discobox-security, disco-security and vm-security are private mirrors
+(`mirrorOf` in `manager.yaml`). Their issues and PRs go through the usual
+triage, sponsorship, review and process check, with these differences:
+
+- **Every box on a mirror also loads `worker-skills/security`.** Add to its
+  launch prompt: `Load the security skill too.` Launch binds it the mirror
+  credential, `github-security`, never the ordinary one.
+- **Every mirror issue needs a sponsor**, including test-only and flake work
+  (`launch` and `ready-launch` enforce it).
+- **An ADR on a mirror is approved, not merged.** When the sponsor approves
+  the ADR PR at its head, close it unmerged and launch the issue's delivery
+  as for a merged ADR.
+- **A mirror PR is never merged**, and it's left out of the merge gate's
+  and merge queue's lists. When it is ready (green, reviewed at 90 or
+  above, Process check passed), its sponsor approves it at its head. Then:
+  1. Before approval, show the sponsor where the fix goes and whether that
+     place is public: an internal issue's fix becomes a public upstream PR,
+     visible before CI finishes, so timing is the sponsor's call with an
+     owner.
+  2. After approval, run `scripts/factory mirror-sync --apply --force-due`,
+     close the mirror PR unmerged (keep its branch), and launch
+     `scripts/factory launch --skill transfer-fix --repo <mirror> --issue N
+     --apply`. The issue stays open: the `finished` rule must not close it.
+     `transfer-fix` closes it once the upstream merge is confirmed, or an
+     owner does after an advisory.
+- **An upstream PR from `transfer-fix`** needs the usual approval on the
+  upstream before the merge bot merges it. Ask the sponsor to approve it
+  there, pointing at the approved mirror PR. The merge bot doesn't trust its
+  `Approved-in:` line yet, because nothing it can read verifies the mirror
+  approval.
+- **An advisory issue never produces a public PR.** Its `transfer-fix`
+  hands the patch to an owner in the advisory's private fork. Tell
+  `manager-slack` to name an owner in `#factory` with the advisory link,
+  where the patch is, and the review evidence. The owner merges, publishes
+  and closes it.
+- Keep every vulnerability detail out of public issues, PR text, commit
+  messages and Slack beyond `#factory`.
+
 ## Rebases
 
 A PR that conflicts with its base is rebased only when it's ready to merge.
