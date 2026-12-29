@@ -49,6 +49,20 @@ not upstream.
   to where it belongs. Don't ask for it to be merged, and don't treat its
   closing as failure.
 
+## CI on a mirror
+
+A mirror runs only its `ci.yml`, once an owner has enabled Actions there.
+Until then, and until the mirror credential can read check results, a mirror
+PR shows no CI result at all. Don't wait for one, and don't count its absence
+as red:
+
+- a worker marks its PR ready when the change is done and tested in its box;
+- a pr-check box runs its Process check on the change itself, and says the
+  mirror ran no CI;
+- a pr-review box reviews as usual.
+
+The PR still has to be green once CI runs, before its sponsor approves it.
+
 ## Sponsorship
 
 Every mirror issue needs a sponsor, including test-only and flaky-test work
