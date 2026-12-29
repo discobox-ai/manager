@@ -841,11 +841,26 @@ export class FetchGitHub
     }
   }
 
+  /**
+   * Repositories whose REST calls carry their own token: the security mirrors
+   * (roles/README.md, Security mirrors), whose credential the ordinary one
+   * never stands in for. The CLI fills it once from GH_SECURITY_TOKEN.
+   * GraphQL keeps the ordinary token: its query route reads every repository
+   * the bot can see.
+   */
+  static repoTokens = new Map<string, string>()
+
+  /** The token for a REST path: a mirror's own, else the ordinary one. */
+  static tokenFor(path: string, fallback: string): string {
+    const m = /^\/repos\/([^/?]+\/[^/?]+)/.exec(path)
+    return (m && FetchGitHub.repoTokens.get(m[1]!)) || fallback
+  }
+
   private async send(method: string, path: string, body?: unknown): Promise<J> {
     const res = await fetch(`${API}${path}`, {
       method,
       headers: {
-        authorization: `bearer ${this.token}`,
+        authorization: `bearer ${FetchGitHub.tokenFor(path, this.token)}`,
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),

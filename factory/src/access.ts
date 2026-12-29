@@ -12,9 +12,14 @@ export function parseExports(text: string): Record<string, string> {
   return out
 }
 
-/** What `eval "$(discobox-access env)"` would export. */
-export async function accessEnv(): Promise<Record<string, string>> {
-  return parseExports(await runOk(['discobox-access', 'env'], { timeoutMs: 60_000 }))
+let cachedEnv: Promise<Record<string, string>> | undefined
+
+/** What `eval "$(discobox-access env)"` would export, read once per process. */
+export function accessEnv(): Promise<Record<string, string>> {
+  cachedEnv ??= runOk(['discobox-access', 'env'], { timeoutMs: 60_000 }).then(parseExports)
+  // A failed read isn't kept, so the next caller tries again.
+  cachedEnv.catch(() => (cachedEnv = undefined))
+  return cachedEnv
 }
 
 /** GH_TOKEN from the environment, or from `discobox-access env`. */

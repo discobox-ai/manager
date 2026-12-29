@@ -9,6 +9,7 @@ import { projectSync, syncConfig } from './commands/project-sync.ts'
 import { itemStatus } from './commands/item-status.ts'
 import { MirrorStateFile, cliMirrorGit, mirrorSync } from './commands/mirror-sync.ts'
 import { advisoriesScan, restAdvisories } from './commands/advisories.ts'
+import { EventsStateFile, mirrorEvents, restMirrorItems } from './commands/mirror-events.ts'
 import { heartbeat } from './commands/heartbeat.ts'
 import {
   LaunchHold,
@@ -97,6 +98,10 @@ const USAGE = `usage: factory <command> [--apply]
       file one private mirror issue for each security advisory in triage or
       draft on an upstream that has a mirror; report reporting switched off
       or a failed read. Needs GH_ADVISORY_TOKEN and GH_SECURITY_TOKEN.
+  mirror-events
+      a line for each security mirror issue or PR changed since the last
+      run (the security monitor runs it: github-repo monitors can't read the
+      mirrors). Needs GH_SECURITY_TOKEN.
   mirror-sync [--apply] [--force-due]
       fast-forward each security mirror's default branch to its upstream's,
       when due (00, 06, 12 and 18 UTC, catching up after downtime) or with
@@ -352,6 +357,14 @@ async function main(argv: string[]): Promise<number> {
     return cmd || values.help ? 0 : 2
   }
   const config = loadConfig()
+  // The security mirrors' REST calls go with their own credential.
+  const mirrors = config.repos.filter((r) => r.mirrorOf).map((r) => r.name)
+  if (mirrors.length > 0) {
+    const sec =
+      process.env.GH_SECURITY_TOKEN ||
+      (await accessEnv().catch(() => ({}) as Record<string, string>)).GH_SECURITY_TOKEN
+    if (sec) for (const m of mirrors) FetchGitHub.repoTokens.set(m, sec)
+  }
   const dbx = new CliDiscobox()
   const wakes = new FileWakeLog()
   const skillsDir = join(repoRoot, 'worker-skills')
@@ -547,6 +560,20 @@ async function main(argv: string[]): Promise<number> {
       }
       const api = restAdvisories(adv, sec, ordinary)
       return advisoriesScan({ config, api, mirrors: api, apply: values.apply, print })
+    }
+    case 'mirror-events': {
+      const sec = FetchGitHub.repoTokens.values().next().value
+      if (!sec) {
+        printErr('mirror-events: needs GH_SECURITY_TOKEN (roles/README.md, Security mirrors)')
+        return 2
+      }
+      return mirrorEvents({
+        config,
+        gh: restMirrorItems(sec),
+        state: new EventsStateFile(join(stateDir(), 'mirror-events.json')),
+        now: new Date(),
+        print,
+      })
     }
     case 'mirror-sync':
       // git reads the token through its credential helper: the mirror

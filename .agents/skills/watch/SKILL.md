@@ -81,18 +81,28 @@ discobox-monitor enable command --name heartbeat --update \
   -o cmd='cd /workspace/manager && timeout 840 scripts/factory heartbeat --apply' -o every=15m
 ```
 
-A `security` command monitor runs the advisory scan every 5 minutes and the
-mirror sync when it's due (00, 06, 12 and 18 UTC, catching up after
-downtime), once `manager.yaml` has a mirror (owner, 2026-12-29, the security
-plan; `roles/README.md`, Security mirrors). Both print nothing when all is
-well. Every line they print goes to `manager-slack` for an owner: a new
-mirror issue filed from an advisory, a mirror that is ahead or diverged,
-private reporting switched off, or a failed read. Never fix a mirror by
-force-pushing it.
+A `security` command monitor runs three commands every 5 minutes, once
+`manager.yaml` has a mirror (owner, 2026-12-29, the security plan;
+`roles/README.md`, Security mirrors). All three print nothing when all is
+well.
+
+- `mirror-events` prints a `mirror-event:` line for each mirror issue or PR
+  that changed. The mirrors have no `gh-<repo>` monitors: those read with
+  the ordinary credential, which can't reach them. Handle each line as you
+  would a github-repo event for that item: read the item, and act by the
+  gates.
+- `advisories` files a mirror issue for each new security advisory.
+- `mirror-sync` keeps each mirror's `main` equal to its upstream's when due
+  (00, 06, 12 and 18 UTC, catching up after downtime).
+
+Every `advisories:` or `mirror-sync:` line goes to `manager-slack` for an
+owner: a new mirror issue filed from an advisory, a mirror that is ahead or
+diverged, private reporting switched off, or a failed read. Never fix a
+mirror by force-pushing it.
 
 ```sh
 discobox-monitor enable command --name security --update \
-  -o cmd='cd /workspace/manager && scripts/factory advisories --apply; scripts/factory mirror-sync --apply' -o every=5m
+  -o cmd='cd /workspace/manager && scripts/factory mirror-events; scripts/factory advisories --apply; scripts/factory mirror-sync --apply' -o every=5m
 ```
 
 A worker's PR shows up in both `gh-<repo>` and `gh-<repo>-work`; act on an
