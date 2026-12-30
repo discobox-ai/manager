@@ -135,6 +135,16 @@ Monitor(
   `Needs input`, in any words, is their answer (`docs/labels.md`,
   The owner answers by commenting): read it and act on it now. The heartbeat's `owner-answer` rule flags any you
   miss, every run, until the issue's status moves.
+- **A PR merged into discobox-ai/repostd's `main`** (a `gh-repostd` event):
+  repocheck's `managed.repostd-latest` rule now fails every repository that
+  pins repostd. The rule stays. Open a repostd-bump PR in each of those
+  repositories right away (owner, 2026-12-30: "yes bump every repo now, or
+  create PRs for it", "we just need to create PRs basically immediately").
+  For each watched repository whose `go.mod` requires the repostd module,
+  file `Bump repostd to <short sha>` and launch its delivery worker with
+  `--owner-go`, citing that ruling. The ruling is the owner's go for these
+  bumps only, not for anything else. A bump is a plain dependency update: its
+  PR goes through CI, review and the merge gate like any other.
 - Only one pop at a time: never run a bare `discobox-monitor pop` while the
   stream is up, or it takes events away from the stream.
 - While a box waiting on the owner is due to be paused (`workers`, Power),
