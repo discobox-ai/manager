@@ -703,9 +703,10 @@ triage, sponsorship, review and process check, with these differences:
      visible before CI finishes, so timing is the sponsor's call with an
      owner.
   2. After approval, run `scripts/factory mirror-sync --apply --force-due`,
-     close the mirror PR unmerged (keep its branch), and launch
-     `scripts/factory launch --skill transfer-fix --repo <mirror> --issue N
-     --apply`. The issue stays open: the `finished` rule must not close it.
+     close the mirror PR unmerged (keep its branch), retire the issue's
+     delivery box (it still holds the issue, and launch allows one worker
+     per issue), and launch `scripts/factory launch --skill transfer-fix
+     --repo <mirror> --issue N --apply`. The issue stays open: the `finished` rule must not close it.
      `transfer-fix` closes it once the upstream merge is confirmed, or an
      owner does after an advisory.
 - **An upstream PR from `transfer-fix`** needs the usual approval on the
@@ -718,6 +719,18 @@ triage, sponsorship, review and process check, with these differences:
   `manager-slack` to name an owner in `#factory` with the advisory link,
   where the patch is, and the review evidence. The owner merges, publishes
   and closes it.
+- **A sync refused for a workflow file.** The mirror credential has no
+  `workflows` permission, on purpose: it's what keeps mirror workers from
+  changing a mirror's workflows. So when an upstream change touches
+  `.github/workflows/`, `mirror-sync` can't push it, and the mirror stays
+  behind. Don't grant the permission. Ask an owner, through
+  `manager-slack`, to push once and to disable any new workflow that isn't
+  CI:
+  ```
+  git clone --quiet --bare --single-branch --branch main https://github.com/discobox-ai/<repo>.git /tmp/<repo>-sync
+  git -C /tmp/<repo>-sync push https://github.com/discobox-ai/<repo>-security.git main
+  gh api -X PUT repos/discobox-ai/<repo>-security/actions/workflows/<new workflow file>/disable
+  ```
 - Keep every vulnerability detail out of public issues, PR text, commit
   messages and Slack beyond `#factory`.
 
