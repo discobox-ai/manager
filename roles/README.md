@@ -121,7 +121,8 @@ scoped to only the repositories below.
 
 | Secret, variable | Token's repositories | Request file | Parts |
 |---|---|---|---|
-| `github-security`, `GH_SECURITY_TOKEN` | The three mirrors (resource owner discobox-ai): contents, issues and pull requests, read and write | `security-request.json` | Use: `github-manager`, `github-labels` and `github-push` for each mirror (issues, the factory's label set, and the mirror sync's push). Delegate: `github-security-work` and `github-triage` for each mirror |
+| `github-security`, `GH_SECURITY_TOKEN` | The three mirrors (resource owner discobox-ai): contents, issues and pull requests, read and write; Actions and commit statuses read. No Workflows | `security-request.json` | Use: `github-manager` and `github-labels` for each mirror (issues, and the factory's label set). Delegate: `github-security-work` and `github-triage` for each mirror |
+| `github-mirror-sync`, `GH_SYNC_TOKEN` | The three mirrors: contents and workflows, read and write | `mirror-sync-request.json` | Use only: `github-mirror-sync` for each mirror, the sync's push. Never delegated |
 | `github-advisories`, `GH_ADVISORY_TOKEN` | discobox and vm: repository security advisories read, administration read | `advisories-request.json` | Use only: `github-advisories` for each. Never delegated |
 
 One token serves the manager's sync and the workers (owner, 2026-12-29: one
@@ -131,7 +132,10 @@ instructions). A mirror worker is bound
 into it. A git push can name any branch, so what keeps a worker off the
 mirror's default branch is its skill (`worker-skills/security`), not a
 route. `scripts/factory mirror-sync` moves that branch only by fast-forward
-to the upstream, and reports a mirror that is ahead or diverged.
+to the upstream, and reports a mirror that is ahead or diverged. It pushes
+with its own credential, `github-mirror-sync`, the only one with Workflows
+write (owner, 2026-12-30: "Do #1"), so an upstream workflow change syncs
+too while no mirror worker can change a mirror's workflows.
 
 The advisory reader stays with the manager. A report's details reach a
 worker only through the mirror issue the manager files from it.
@@ -141,6 +145,7 @@ same way as `manager-request.json`:
 
 ```sh
 discobox-access request --json < roles/security-request.json
+discobox-access request --json < roles/mirror-sync-request.json
 discobox-access request --json < roles/advisories-request.json
 ```
 

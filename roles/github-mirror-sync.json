@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": "The mirror sync's push: git fetch and push on one security mirror, nothing else (owner, 2026-12-30: \"Do #1\", a separate token used only by the manager's mirror-sync, with Workflows write so an upstream workflow change syncs too). The manager's own use, never delegated: mirror workers keep github-security, which has no Workflows permission, so they can't change a mirror's workflows.",
+  "parameters": {
+    "owner": {
+      "type": "pathSegment"
+    },
+    "repo": {
+      "type": "pathSegment"
+    }
+  },
+  "routes": [
+    {
+      "hosts": [
+        "github.com"
+      ],
+      "paths": [
+        "/${owner}/${repo}.git/**"
+      ]
+    }
+  ]
+}

@@ -576,26 +576,29 @@ async function main(argv: string[]): Promise<number> {
       })
     }
     case 'mirror-sync':
-      // git reads the token through its credential helper: the mirror
-      // credential for a mirror, which alone may push its default branch,
-      // and the ordinary one to fetch its upstream (disco is private, and
-      // the mirror token reaches only the mirrors).
+      // git reads the token through its credential helper. A mirror is
+      // pushed with the sync's own credential, GH_SYNC_TOKEN, the only one
+      // with Workflows write (owner, 2026-12-30: "Do #1"); until it is bound,
+      // with the mirror credential, which can't push a workflow change. Its
+      // upstream is fetched with the ordinary one (disco is private, and the
+      // mirror tokens reach only the mirrors).
       {
         const env = { ...(await accessEnv()), ...process.env }
-        if (!env.GH_SECURITY_TOKEN || !env.GH_TOKEN) {
+        const push = env.GH_SYNC_TOKEN || env.GH_SECURITY_TOKEN
+        if (!push || !env.GH_TOKEN) {
           printErr(
-            'mirror-sync: needs GH_TOKEN and GH_SECURITY_TOKEN (roles/README.md, Security mirrors)',
+            'mirror-sync: needs GH_TOKEN and GH_SYNC_TOKEN (roles/README.md, Security mirrors)',
           )
           return 2
         }
         process.env.GH_TOKEN = env.GH_TOKEN
-        process.env.GH_SECURITY_TOKEN = env.GH_SECURITY_TOKEN
+        process.env.GH_MIRROR_PUSH_TOKEN = push
       }
       return mirrorSync({
         config,
         git: cliMirrorGit(
           (args) => runOk(args, { timeoutMs: 600_000 }),
-          (repo) => (upstreamOf(config, repo) ? 'GH_SECURITY_TOKEN' : 'GH_TOKEN'),
+          (repo) => (upstreamOf(config, repo) ? 'GH_MIRROR_PUSH_TOKEN' : 'GH_TOKEN'),
         ),
         state: new MirrorStateFile(join(stateDir(), 'mirror-sync.json')),
         cacheDir: join(stateDir(), 'mirrors'),

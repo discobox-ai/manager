@@ -1,0 +1,30 @@
+{
+  "name": "github-mirror-sync",
+  "envVar": "GH_SYNC_TOKEN",
+  "policies": [
+    {
+      "file": "roles/github-mirror-sync.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "discobox-security"
+      }
+    },
+    {
+      "file": "roles/github-mirror-sync.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "disco-security"
+      }
+    },
+    {
+      "file": "roles/github-mirror-sync.json",
+      "args": {
+        "owner": "discobox-ai",
+        "repo": "vm-security"
+      }
+    }
+  ],
+  "justification": "Push each security mirror's default branch to match its upstream, fast-forward only (scripts/factory mirror-sync), including upstream workflow changes (owner, 2026-12-30: \"Do #1\"). My own use only, never delegated. 30 days.",
+  "wait": true,
+  "grantTTLSeconds": 2592000
+}
