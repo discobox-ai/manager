@@ -108,7 +108,12 @@ A line there is a person speaking: handle it by the rules below.
   vacation, mention the owner instead, on Slack by his id in `slack.json`
   and on GitHub as `@ibuildthecloud` (co-owner, 2026-12-28: "I'm on
   vacation until Jan 4th. Mention Darren until then."). From 2027-01-04,
-  mention `thedadams` again. A PR or ADR its issue's sponsor
+  mention `thedadams` again. In a repository with an `approver` in
+  `manager.yaml`, a move with no sponsor goes to that approver, not an
+  owner: the loop assigns them, and the notice mentions them once, by
+  their Slack id in `slack.json` (owner, 2026-12-30, on disco: "why me?
+  ... [they are] the main dev for disco repo"; workers, Who approves). A
+  PR or ADR its issue's sponsor
   can approve mentions nobody, the sponsor included, and so does a status
   update. Mention a person as `<@USERID>` (their
   Slack id from `slack.json`), never `@name` in plain text, which pings no

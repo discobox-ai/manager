@@ -71,6 +71,10 @@ repos:
   - name: discobox-ai/disco
     defaultBranch: main
     private: true
+    # Its main developer approves and decides its unsponsored work, not the
+    # owner (owner, 2026-12-30: "why me? ... [they are] the main dev for
+    # disco repo"). workers, Who approves.
+    approver: ivyjeong13
   # The private security mirrors (owner, 2026-12-29: "we can do a 1-to-1
   # mirror"; the security plan). Their default branch moves only by
   # fast-forward from the upstream (scripts/factory mirror-sync); their PRs

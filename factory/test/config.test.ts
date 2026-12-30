@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ConfigError, loadConfig, mirrorFor, parseConfig, upstreamOf } from '../src/config.ts'
+import {
+  ConfigError,
+  approverFor,
+  loadConfig,
+  mirrorFor,
+  parseConfig,
+  upstreamOf,
+} from '../src/config.ts'
 import { readFixture } from './helpers.ts'
 
 test('the real manager.yaml parses', () => {
@@ -92,4 +99,28 @@ test('a security mirror: private, of a watched repository, one per upstream (own
       ),
     /more than one mirror/,
   )
+})
+
+test("a repository's approver stands in for the owner on its unsponsored work (owner, 2026-12-30)", () => {
+  const base = readFixture('manager.yaml')
+  const c = parseConfig(
+    base.replace(
+      '  - name: example-org/tools\n    defaultBranch: main\n',
+      '  - name: example-org/tools\n    defaultBranch: main\n    approver: a-dev\n',
+    ),
+  )
+  assert.equal(approverFor(c, 'example-org/tools'), 'a-dev')
+  assert.equal(approverFor(c, 'example-org/app'), c.owner)
+  assert.throws(
+    () =>
+      parseConfig(
+        base.replace(
+          '  - name: example-org/tools\n    defaultBranch: main\n',
+          '  - name: example-org/tools\n    defaultBranch: main\n    approver: "a dev"\n',
+        ),
+      ),
+    /is not a GitHub login/,
+  )
+  // The real manager.yaml: disco's main developer.
+  assert.equal(approverFor(loadConfig(), 'discobox-ai/disco'), 'ivyjeong13')
 })

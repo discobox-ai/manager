@@ -25,6 +25,13 @@ export type Repo = {
    * approved fix moves to the upstream or to an advisory's private fork.
    */
   mirrorOf?: string
+  /**
+   * Who approves and decides for this repository when its work has no
+   * sponsor, in place of the owner (owner, 2026-12-30, on disco: "why me?
+   * why not [them]? [They are] the main dev for disco repo."). A GitHub
+   * login. Assigning them to the issue makes them its sponsor.
+   */
+  approver?: string
 }
 
 /** A feature track (workers, Feature tracks): its epic's issues branch from `branch`. */
@@ -186,6 +193,13 @@ export function parseConfig(text: string): Config {
     if (o.harness !== undefined) repo.harness = str(o, 'harness', `repos[${i}]`)
     if (o.private !== undefined) repo.private = bool(o, 'private', `repos[${i}]`)
     if (o.mirrorOf !== undefined) repo.mirrorOf = str(o, 'mirrorOf', `repos[${i}]`)
+    if (o.approver !== undefined) {
+      repo.approver = str(o, 'approver', `repos[${i}]`)
+      if (!/^[A-Za-z0-9-]+$/.test(repo.approver))
+        throw new ConfigError(
+          `manager.yaml: repos[${i}].approver ${repo.approver} is not a GitHub login`,
+        )
+    }
     if (o.includes !== undefined) {
       repo.includes = list(o, 'includes', `repos[${i}]`).map((x, j) => {
         if (typeof x !== 'string' || !/^[\w.-]+\/[\w.-]+(@[\w./-]+)?$/.test(x))
@@ -326,3 +340,7 @@ export const mirrorFor = (c: Config, upstream: string): Repo | undefined =>
 /** A repository's upstream when it is a security mirror. */
 export const upstreamOf = (c: Config, repo: string): string | undefined =>
   c.repos.find((r) => r.name === repo)?.mirrorOf
+
+/** Who approves for a repository's unsponsored work: its `approver`, else the owner. */
+export const approverFor = (c: Config, repo: string): string =>
+  c.repos.find((r) => r.name === repo)?.approver ?? c.owner

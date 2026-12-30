@@ -681,6 +681,17 @@ Don't offer the owner "merge now and file the rest as follow-ups" for a
 security finding, and don't stop waking its worker after some number of
 rounds. Report progress when it's useful, not as a merge-or-continue choice.
 
+## Who approves (owner, 2026-12-30)
+
+A repository with an `approver` in `manager.yaml` (disco's is its main
+developer) sends its unsponsored work to that person, not the owner (owner:
+"why me? ... [they are] the main dev for disco repo"). When an issue or PR
+there has no sponsor and needs an approval, a design review or a decision,
+assign the approver to the issue. That makes them its sponsor, so their
+approval counts for the merge bot like any assignee's. Then ask them for it.
+A repository with no `approver` sends these to the owner, as before. The
+owner and co-owners can still approve or decide anything.
+
 ## Security mirrors (owner, 2026-12-29)
 
 discobox-security, disco-security and vm-security are private mirrors
