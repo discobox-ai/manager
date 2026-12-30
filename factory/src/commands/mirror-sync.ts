@@ -157,16 +157,17 @@ const short = (sha: string) => sha.slice(0, 7)
 
 /**
  * MirrorGit through the git CLI. `tokenVar` names the environment variable
- * holding the token for a repository: the mirror credential for a mirror,
- * the ordinary one for its upstream.
+ * holding the token for a repository and operation: a push to a mirror uses
+ * the sync's own credential; a fetch uses the mirror credential for a mirror
+ * and the ordinary one for its upstream.
  */
 export function cliMirrorGit(
   run: (args: string[], cwd?: string) => Promise<string>,
-  tokenVar: (repo: string) => string = () => 'GH_TOKEN',
+  tokenVar: (repo: string, op: 'fetch' | 'push') => string = () => 'GH_TOKEN',
 ): MirrorGit {
   const helper = (v: string) =>
     '!f() { echo username=x-access-token; echo "password=$' + v + '"; }; f'
-  const git = (cache: string, args: string[], repo?: string) =>
+  const git = (cache: string, args: string[], repo?: string, op: 'fetch' | 'push' = 'fetch') =>
     run([
       'git',
       '-C',
@@ -174,7 +175,7 @@ export function cliMirrorGit(
       '-c',
       'credential.helper=',
       '-c',
-      `credential.helper=${helper(repo ? tokenVar(repo) : 'GH_TOKEN')}`,
+      `credential.helper=${helper(repo ? tokenVar(repo, op) : 'GH_TOKEN')}`,
       ...args,
     ])
   const ensure = async (cache: string) => {
@@ -213,7 +214,7 @@ export function cliMirrorGit(
     },
     async push(cache, repo, sha, branch) {
       // No `+` and no --force: GitHub refuses anything but a fast-forward.
-      await git(cache, ['push', '--quiet', url(repo), `${sha}:refs/heads/${branch}`], repo)
+      await git(cache, ['push', '--quiet', url(repo), `${sha}:refs/heads/${branch}`], repo, 'push')
     },
   }
 }

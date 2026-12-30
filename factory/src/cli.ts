@@ -593,12 +593,18 @@ async function main(argv: string[]): Promise<number> {
         }
         process.env.GH_TOKEN = env.GH_TOKEN
         process.env.GH_MIRROR_PUSH_TOKEN = push
+        process.env.GH_SECURITY_TOKEN = env.GH_SECURITY_TOKEN || push
       }
       return mirrorSync({
         config,
         git: cliMirrorGit(
           (args) => runOk(args, { timeoutMs: 600_000 }),
-          (repo) => (upstreamOf(config, repo) ? 'GH_MIRROR_PUSH_TOKEN' : 'GH_TOKEN'),
+          (repo, op) =>
+            !upstreamOf(config, repo)
+              ? 'GH_TOKEN'
+              : op === 'push'
+                ? 'GH_MIRROR_PUSH_TOKEN'
+                : 'GH_SECURITY_TOKEN',
         ),
         state: new MirrorStateFile(join(stateDir(), 'mirror-sync.json')),
         cacheDir: join(stateDir(), 'mirrors'),
