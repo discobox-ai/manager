@@ -81,6 +81,19 @@ discobox-monitor enable command --name heartbeat --update \
   -o cmd='cd /workspace/manager && timeout 840 scripts/factory heartbeat --apply' -o every=15m
 ```
 
+A `project-done` command monitor runs `project-sync` every 30 minutes. That
+is what sets a closed or merged item to Done in the Factory project
+(`docs/labels.md`): the heartbeat's `project-sync` rule walks only open
+items, and GitHub closing an issue through a PR's closing keyword moves
+nothing in the project (2026-12-30: 231 closed items were still showing
+In review, In progress or New). It prints a line per item it moves. Those
+are routine, so act only on a `FAILED` line.
+
+```sh
+discobox-monitor enable command --name project-done --update \
+  -o cmd='cd /workspace/manager && timeout 600 scripts/factory project-sync --apply' -o every=30m
+```
+
 A `security` command monitor runs three commands every 5 minutes, once
 `manager.yaml` has a mirror (owner, 2026-12-29, the security plan;
 `roles/README.md`, Security mirrors). All three print nothing when all is
