@@ -140,9 +140,13 @@ Monitor(
   pins repostd. The rule stays. Open a repostd-bump PR in each of those
   repositories right away (owner, 2026-12-30: "yes bump every repo now, or
   create PRs for it", "we just need to create PRs basically immediately").
-  For each watched repository whose `go.mod` requires the repostd module,
-  file `Bump repostd to <short sha>` and launch its delivery worker with
-  `--owner-go`, citing that ruling. The ruling is the owner's go for these
+  For each watched repository whose `go.mod` requires the repostd module:
+  file `Bump repostd to <short sha>` with labels `type/chore` and
+  `priority/high`, set its Status to Triaged (`scripts/factory item-status
+  <repo>#<N> Triaged --apply`), and launch `scripts/factory launch next
+  --repo <repo> --issue <N> --owner-go --apply`, citing that ruling. A bump
+  needs no triage, and a New issue would get a triage box instead of
+  delivery. The ruling is the owner's go for these
   bumps only, not for anything else. A bump is a plain dependency update: its
   PR goes through CI, review and the merge gate like any other.
 - Only one pop at a time: never run a bare `discobox-monitor pop` while the
