@@ -154,7 +154,7 @@ test('wake into a dialog types nothing and says why', async () => {
   assert.deepEqual(d.calls, [['start', 'sbx_x']])
 })
 
-test("wake dismisses Claude Code's autocompact notice with Escape, then types (2026-12-09)", async () => {
+test("wake answers Claude Code's autocompact notice with Enter, never Escape, then types (2026-12-31)", async () => {
   const picker = [
     ' Autocompact now defaults to 400k tokens',
     '',
@@ -165,11 +165,13 @@ test("wake dismisses Claude Code's autocompact notice with Escape, then types (2
     ' Enter to confirm · Esc to cancel',
   ].join('\n')
   const d = new FakeDiscobox([], picker)
-  d.afterEscape = '❯ '
+  // Escape now quits Claude Code to the shell (2026-12-31); Enter takes the default.
+  d.afterEscape = '$ '
+  d.afterDialogEnter = '❯ '
   await wake(d, 'sbx_x', 'carry on', { pollMs: 1, tries: 3 })
   assert.deepEqual(d.calls, [
     ['start', 'sbx_x'],
-    ['sendKey', 'sbx_x', 'Escape'],
+    ['sendKey', 'sbx_x', 'Enter'],
     ['send', 'sbx_x', 'carry on'],
     ['sendKey', 'sbx_x', 'Enter'],
   ])

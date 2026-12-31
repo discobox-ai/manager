@@ -288,10 +288,11 @@ export function screenState(screen: string): ScreenState {
 }
 
 /**
- * A notice the harness shows on resume that asks nothing of the job, and
- * that Escape dismisses, keeping the current setting (2026-12-09: Claude
- * Code's "Autocompact now defaults to 400k tokens" picker, with no
- * countdown, held resumed workers until someone pressed Esc).
+ * A notice the harness shows on resume that asks nothing of the job
+ * (2026-12-09: Claude Code's "Autocompact now defaults to 400k tokens"
+ * picker, with no countdown, held resumed workers). Enter takes its default,
+ * "Apply (all models)". Escape no longer dismisses it: since 2026-12-31 it
+ * quits Claude Code to the shell, leaving the worker at a bare prompt.
  */
 const DISMISSABLE = [/Autocompact now defaults to/i]
 export const dismissable = (screen: string): boolean => DISMISSABLE.some((re) => re.test(screen))
@@ -345,7 +346,7 @@ export async function wake(
       throw new Error(`${id}: still a bare shell after a restart; nothing typed`)
     if (state === 'dialog' && dismissable(text) && escapes < 3) {
       escapes++
-      await d.sendKey(id, 'Escape')
+      await d.sendKey(id, 'Enter')
       continue
     }
     if (state === 'dialog')

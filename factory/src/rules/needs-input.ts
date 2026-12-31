@@ -98,7 +98,7 @@ function run(w: World): Action[] {
     ) {
       flag(
         box,
-        `its agent shows a dialog and it isn't tagged needs-input: read its screen (a question: tag it; a mechanical prompt: answer it; Claude Code's "Autocompact now defaults to" picker: Escape)`,
+        `its agent shows a dialog and it isn't tagged needs-input: read its screen (a question: tag it; a mechanical prompt: answer it; Claude Code's "Autocompact now defaults to" picker: Enter, never Escape, which quits Claude Code)`,
         'a dialog without its tag',
       )
     }

@@ -236,9 +236,15 @@ export class FakeDiscobox implements Discobox {
   }
   /** The screen after Escape, when it changes. */
   afterEscape: string | undefined
+  /** The screen after an Enter with nothing typed (a dialog answered), when it changes. */
+  afterDialogEnter: string | undefined
   sendKey(id: string, key: string) {
     this.calls.push(['sendKey', id, key])
     if (key === 'Escape' && this.afterEscape !== undefined) this.screenText = this.afterEscape
+    if (key === 'Enter' && this.typed === '' && this.afterDialogEnter !== undefined) {
+      this.screenText = this.afterDialogEnter
+      this.afterDialogEnter = undefined
+    }
     if (key === 'Enter' && this.takes === 'take' && this.typed !== '') {
       this.screenText = `> ${this.typed}\n\n✶ Working… (3s · esc to interrupt)\n\n❯ `
       this.typed = ''
