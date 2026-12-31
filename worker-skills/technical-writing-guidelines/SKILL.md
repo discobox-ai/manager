@@ -48,6 +48,20 @@ These are guidelines to help you sound more human in the way you write.
 36. Clear comes before short. If cutting words makes the reader work harder, put them back.
 37. Before you finish, reread it as someone new to the project. Rewrite every sentence they would have to read twice.
 
+## Leave no sentence open to two readings
+
+Write so a tired engineer understands on the first read.
+
+38. When a rule here makes a sentence worse, fix the sentence another way or leave it alone.
+39. When you refer to a specific symbol, file, flag, or command, write its exact name, not a synonym or a description of it.
+40. Be specific. Not "schema changes can cause issues" but "a column rename fails the build".
+41. Keep "only" and "not" next to the word they change.
+42. Make every "it", "they", and "this" point at one obvious thing. Never use "this" or "which" to point at a whole clause.
+43. Keep the small words that show structure, such as "that".
+44. Repeat the article in a series when it prevents a misread. Say which parts "and" or "or" joins.
+45. No semicolons, no slashes, and no "(s)". Make text in parentheses a full grammatical unit.
+46. No idioms, colloquialisms, or Latin abbreviations ("e.g.", "i.e.", "etc.").
+
 ### Before and after
 
 Before:
