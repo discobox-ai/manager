@@ -114,6 +114,13 @@ it anymore.").
 Run the tests of what you touched and the repository's own checks (lint,
 generated files, hooks) as it says.
 
+**E2E tests** (owner, 2026-12-31). In a repository with CLI end-to-end
+tests (discobox's `test/e2e` today), when your change can alter what a CLI
+command does, update the affected e2e tests in the same PR. Start from the
+triage comment's `E2E:` line, and check it against your diff. Run them with
+`go tool task test:e2e:cli RUN=<TestName>` if your box can. If it can't,
+say so in the PR, and the E2E CLI workflow runs them there.
+
 Status line: `implemented: <what>, tests <pass/fail>, checks <state>`.
 
 ## 2. Review

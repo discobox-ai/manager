@@ -184,6 +184,13 @@ $ go test ./internal/pools -run TestSupersededReconcileDoesNotBackOff
 <sub>From `discobox://…`</sub>
 ````
 
+**E2E tests** (owner, 2026-12-31). In a repository with CLI end-to-end
+tests (discobox's `test/e2e` today), the comment also has an `E2E:` line,
+just before **Next**. It names the e2e CLI tests the fix must change, or the
+new test it needs, or says `none affected`. Delivery then updates those tests
+in the same PR, rather than finding the break when the E2E CLI workflow fails
+on it.
+
 `Next` is one of:
 
 - ready to deliver (the manager moves it to `Triaged`: it starts once a
