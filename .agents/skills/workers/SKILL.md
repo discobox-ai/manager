@@ -790,6 +790,17 @@ rebase reruns CI, and the next merge makes most of them conflict again.
 
 ## Retire
 
+**A box kept as evidence is protected, never retired** (2026-12-31: an
+evidence box for discobox#2885 was archived by mistake while its other
+issue closed, and was purged 15 minutes later). The moment a box is to be
+kept, for an investigation, a bug report or an owner who asked, run
+`discobox protect <id>` and say so on the issue it's evidence for. While a
+box is protected, `discobox rm` and purges refuse it, whoever asks, and only
+a person can clear it with `discobox unprotect`. So a retire that reaches it
+fails instead of deleting it. A list kept only in a session is no
+protection. When the evidence is no longer needed, ask the owner to
+unprotect it.
+
 **A triage box is the exception:** it stays, asleep, until its issue
 closes, so the owner can go back and talk to it (owner, 2026-12-21). Never
 retire one while its issue is open; the `finished` rule retires it when the
