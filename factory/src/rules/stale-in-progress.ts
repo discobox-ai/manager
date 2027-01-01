@@ -4,6 +4,11 @@
 // Reconcile); none is acted on here, because each needs a judgement or a
 // launch.
 //
+// The untriaged and ready-idle lines are a safety net behind ready-launch,
+// which queues the same launch in the same run: acting on them at once
+// started a second worker (2026-12-31: #3006, #3023, #3109). They say to
+// act only when the line comes back a heartbeat later.
+//
 // gates.md rows:
 //   "An issue is `In progress` but no box of yours holds it" (orphan).
 //   "New issue, Status `New`, in a migrated repository" (untriaged).
@@ -51,7 +56,7 @@ function run(w: World): Action[] {
       if (status.length === 0 && live.length === 0 && !tracking && !i.verdict) {
         flag(
           name,
-          `untriaged, no box: start triage with scripts/factory launch next (${i.title})`,
+          `untriaged, no box (${i.title}): ready-launch queues its triage in this same run, so don't launch it too. Still here next heartbeat: the launch failed; read launch-runner.log, check discobox ls, then launch it by hand`,
           'no status label',
           GATES.newIssue,
         )
@@ -69,7 +74,7 @@ function run(w: World): Action[] {
       ) {
         flag(
           name,
-          `ready, no box: start its worker with scripts/factory launch next (${i.title})`,
+          `ready, no box (${i.title}): ready-launch queues its worker in this same run, so don't launch it too. Still here next heartbeat: the launch failed; read launch-runner.log, check discobox ls, then launch it by hand`,
           'status/ready',
           GATES.readySlot,
         )
