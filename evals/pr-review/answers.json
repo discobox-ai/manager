@@ -118,7 +118,7 @@
     "summary": "Remove three mechanisms: two pool guards and the seed",
     "comment": "https://github.com/discobox-ai/discobox/pull/2639#issuecomment-7955732616",
     "at": "2026-12-22T14:58:37Z",
-    "after90": true
+    "after90": false
   },
   {
     "id": "F12",

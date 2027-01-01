@@ -60,14 +60,25 @@ export const ask: AskFn = async (a) => {
   }
 }
 
-/** Runs fn over items, at most n at a time, and keeps their order. */
-export async function pool<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = []
+/**
+ * Runs fn over items, at most n at a time, and keeps their order. One item that
+ * fails does not stop the others or lose their results, which cost money.
+ */
+export async function pool<T, R>(
+  items: T[],
+  n: number,
+  fn: (item: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = []
   let next = 0
   const worker = async (): Promise<void> => {
     while (next < items.length) {
       const i = next++
-      out[i] = await fn(items[i] as T)
+      try {
+        out[i] = { status: 'fulfilled', value: await fn(items[i] as T) }
+      } catch (reason) {
+        out[i] = { status: 'rejected', reason }
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker))

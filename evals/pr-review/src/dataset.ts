@@ -41,7 +41,7 @@ export type Answer = {
   /** The comment that raised it. */
   comment: string
   at: string
-  /** The PR had already scored 90 or more when the comment was written. */
+  /** The commit the comment is about had already scored 90 or more when it was written. */
   after90: boolean
 }
 

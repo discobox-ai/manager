@@ -65,6 +65,17 @@ export function scores(p: ClosedPr): Score[] {
   })
 }
 
+/** The last score that the commit a remark is about had when the remark was written. */
+export function scoreAt(all: Score[], r: Remark): Score | undefined {
+  const { sha } = r
+  if (!sha) return undefined
+  return all
+    .filter((s) => sha.startsWith(s.sha) || s.sha.startsWith(sha))
+    .filter((s) => Date.parse(s.at) < Date.parse(r.at))
+    .toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .at(-1)
+}
+
 /**
  * The PR's head when a plain comment was written: the newest thing before it
  * that names a commit, which is a commit, a factory comment, or a force push. A
@@ -200,6 +211,8 @@ export type Drafts = {
   /** When these PRs are accepted, the next load starts after this time. */
   through: string
   prs: number[]
+  /** The PRs that AI gave no usable answer for. Another load reads them again. */
+  failed: number[]
   /** What the script could not work out, for the person to look at. */
   notes: string[]
   cases: (Case & Keep)[]
@@ -232,12 +245,13 @@ export async function draft(
       .map((p) => p.closedAt)
       .toSorted((a, b) => Date.parse(b) - Date.parse(a))[0] as string,
     prs: prs.map((p) => p.number),
+    failed: [],
     notes: [],
     cases: [],
     answers: [],
   }
   try {
-    const picked = await pool(prs, o.concurrency, async (p) => {
+    const settled = await pool(prs, o.concurrency, async (p) => {
       const said = remarks(p)
       if (!said.length) return { p, said, problems: [] as Pick[] }
       const input = {
@@ -252,8 +266,18 @@ export async function draft(
         cwd: empty,
         files: false,
       })
-      return { p, said, problems: (reply.value as { problems: Pick[] }).problems }
+      const { problems } = reply.value as { problems: Pick[] }
+      const wrong = problems.find((x) => !said[x.remark - 1])
+      if (wrong) throw new Error(`AI named remark ${wrong.remark}, which is not there`)
+      return { p, said, problems }
     })
+    const picked = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []))
+    for (const [i, s] of settled.entries()) {
+      const n = prs[i]?.number
+      if (s.status === 'fulfilled' || n === undefined) continue
+      d.failed.push(n)
+      d.notes.push(`#${n}: not read: ${(s.reason as Error).message}`)
+    }
     const clean: (Case & Keep)[] = []
     for (const { p, said, problems } of picked) {
       if (truncated(p))
@@ -282,8 +306,7 @@ export async function draft(
         }
       }
       for (const x of problems) {
-        const r = said[x.remark - 1]
-        if (!r) throw new Error(`#${p.number}: AI named remark ${x.remark}, which is not there`)
+        const r = said[x.remark - 1] as Remark
         let id: string | null = null
         // A case can't show what the sponsor wanted, so an intent answer gets none.
         if (x.source !== 'intent') {
@@ -308,7 +331,7 @@ export async function draft(
           summary: x.summary,
           comment: r.url,
           at: r.at,
-          after90: all.some((s) => s.total >= PASS && Date.parse(s.at) < Date.parse(r.at)),
+          after90: (scoreAt(all, r)?.total ?? 0) >= PASS,
           quote: x.quote,
         })
       }
@@ -327,6 +350,18 @@ export async function draft(
     return d
   } finally {
     rmSync(empty, { recursive: true, force: true })
+  }
+}
+
+/** Joins a second reading of the PRs that failed to the drafts, which a person may have edited. */
+export function retried(old: Drafts, again: Drafts): Drafts {
+  const notes = old.notes.filter((n) => !again.prs.some((p) => n.startsWith(`#${p}: not read: `)))
+  return {
+    ...old,
+    failed: [...old.failed.filter((n) => !again.prs.includes(n)), ...again.failed],
+    notes: [...notes, ...again.notes],
+    cases: [...old.cases, ...again.cases],
+    answers: [...old.answers, ...again.answers],
   }
 }
 
@@ -350,6 +385,10 @@ export function seenBefore(d: Dataset, drafted: Drafts['answers']): string[] {
  * that is already saved stays as it is, and new answers join it.
  */
 export function accept(d: Dataset, drafts: Drafts): Dataset {
+  if (drafts.failed.length)
+    throw new Error(
+      `#${drafts.failed.join(', #')} could not be read: run load again, or empty "failed" to leave them out`,
+    )
   const items = [...drafts.cases, ...drafts.answers]
   const open = items.filter((x) => x.keep !== 'yes' && x.keep !== 'no').length
   if (open) throw new Error(`${open} drafts still need "keep": "yes" or "no"`)

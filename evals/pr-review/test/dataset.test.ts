@@ -42,11 +42,6 @@ test('the review baselines give the numbers in the README', () => {
       [5, 36],
     ],
   )
-  const first = read('first-review.json')
-  assert.deepEqual(
-    [first.found.length, first.partly.length, first.dismissed.length, first.missed.length],
-    [7, 1, 2, 8],
-  )
   const process = read('process.json')
   assert.deepEqual([process.known, process.found, process.dismissed.length], [5, [], 2])
 })

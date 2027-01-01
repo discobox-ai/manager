@@ -97,6 +97,8 @@ scripts/pr-review-eval compare <before>.json <after>.json
 
 `run process` tests the Process check in the same way. `run steps` and `run upgrade` run the two trial checks.
 
+`confirm` takes each mark by name, so that nobody confirms a mark without reading it. If `mark` fails on some readings, it keeps the others. Run it again to mark the rest.
+
 `--case 2987` reads one PR. `--repeat 2` reads each PR twice. Two readings of the same PR often differ, so never judge a rule change on one reading.
 
 Run the eval when:
@@ -113,7 +115,7 @@ Do not run it on every pull request. One reading of all 12 PRs takes about 4 min
 scripts/pr-review-eval load --limit 20
 ```
 
-`load` reads the next 20 PRs that closed after the last load. `loaded.json` holds that time. AI picks out the comments that ask for a change, and the command writes `drafts.json`. Git ignores that file.
+`load` reads the next 20 PRs that closed after the last load. `loaded.json` holds that time. AI picks out the comments that ask for a change, and the command writes `drafts.json`. Git ignores that file. If AI gives no usable answer for a PR, `failed` lists it. Run `load` again to read only those PRs.
 
 Open `drafts.json` and set each `keep` to `yes` or `no`. Check these for each draft:
 
@@ -149,7 +151,7 @@ A grader is counted only against the sources it can read. `pr-review` is counted
 
 ## How the first PRs were chosen
 
-The first 12 cases came from 114 closed pull requests in `discobox-ai/discobox`. The 114 are the last 100 closed pull requests on 2027-01-01, and 14 older ones from the owner's last 50.
+The first 12 cases came from 114 closed pull requests in `discobox-ai/discobox`. The 114 are the last 100 closed pull requests on 2027-01-01, and 14 older ones from the owner's last 50. They closed over 11 days, between 2026-12-21 and 2027-01-01.
 
 - **Problems.** People asked for 33 fixes, on 13 of the 114 pull requests. The answer key has changed a little since then.
 - **Cases with known problems.** Seven of those 13 pull requests became cases. The other six had no problem that a saved copy could fairly test.
@@ -157,24 +159,27 @@ The first 12 cases came from 114 closed pull requests in `discobox-ai/discobox`.
 
 ## Results on 2027-01-01
 
-No person has confirmed these marks yet.
+**These numbers are unconfirmed.** AI made all 36 marks in `review.json` and all 5 in `process.json`. Nobody has checked the 22 other findings in `review.json` or the 2 in `process.json`, so we do not know how many are false alarms.
 
 | What ran | File | Found | Noticed, but dismissed | Missed |
 |---|---|---|---|---|
 | `pr-review`, 12 PRs, 2 readings each | `review.json` | 4 of 18, and 2 in part | 1 | 11 |
 | `pr-check`, 12 PRs, 1 reading each | `process.json` | 0 of 5 | 2 | 3 |
-| `pr-review`, started by hand, 13 readings | `first-review.json` | 7 of 18, and 1 in part | 2 | 8 |
-| Trial step check, started by hand, 3 PRs | `first-steps.json` | 1 of 2 | 0 | 1 |
-| Trial upgrade check, started by hand, 3 PRs | `first-upgrade.json` | 3 of 10, and 1 in part | 0 | 6 |
 
 What the results show:
 
 - **Scores are steadier than findings.** In `review.json`, two readings of one PR differ by at most 5 points: PR 2814 scored 85 and 90. Only one of those two readings found its known problem, F15.
 - **A single full review does not stop most of these PRs.** In `review.json`, 3 of 14 readings of PRs with known problems scored below 90. Two of the three were PR 2639.
 - **The reviewer often sees a problem and dismisses it.** In `review.json` it only ever dismissed F07. It raised F13, F15, and F31 in one reading, and dismissed each in the other. The Process check noticed two problems and never raised them.
-- **Some problems were never noticed.** No reading of `pr-review` noticed eight of them: F01, F02, F04, F05, F06, F09, F28, and F33. Six are about upgrades and removed code in PR 2639. Two are steps in an issue.
+- **Some problems were never noticed.** No reading of `pr-review` noticed eight of them, not even the earlier readings described below: F01, F02, F04, F05, F06, F09, F28, and F33. Six are about upgrades and removed code in PR 2639. Two are steps in an issue.
 
-The runs started by hand came before this tool. They used subagents that were only told to stay in their folder, and the `pr-review` rules from before the 2026-12-28 cap of 89 for a longer timeout. They found more in each reading, 29% against 14%. We do not know how much of that is chance, the rules, or the way the reviewer was started. For example, PR 2789 scored 87 when started by hand, and 90 and 92 in `review.json`. So compare a new run with `review.json`, and not with `first-review.json`.
+### Earlier runs, started by hand
+
+Three runs came before this tool. Their files are not saved here, because they cannot be compared fairly with a new run. Nothing enforced that the reviewers stayed in their folder, and nobody recorded the exact model or the cost. They also used the `pr-review` rules from before the 2026-12-28 cap of 89 for a longer timeout.
+
+- **`pr-review`, 13 readings.** They found 7 of 18 problems, and 1 in part. One reading alone found 29% on average, against 14% in `review.json`. We do not know why.
+- **Trial step check, 3 PRs.** It found 1 of 2 problems.
+- **Trial upgrade check, 3 PRs.** It found 3 of 10 problems, and 1 in part.
 
 PR 2749 is marked clean, but every reading reported the same problem in it: moving a protected box can print "Archived" when the server refused to archive it. Nobody has run it to check.
 

@@ -18,7 +18,7 @@ export type Summary = {
   /** Found in at least one attempt and not in all. */
   unsteady: string[]
   unmarked: string[]
-  /** Attempts on cases with known problems that scored below 90, of all of them. */
+  /** Attempts on cases with problems its grader could know that scored below 90, of all of them. */
   stopped: [number, number]
   /** Attempts on clean cases that scored 90 or more, of all of them. */
   passedClean: [number, number]
@@ -48,7 +48,8 @@ export function summarize(d: Dataset, r: Run): Summary {
     (a) => a.case,
   )
   for (const [id, attempts] of byCase) {
-    for (const w of expected(d, r, id)) {
+    const want = expected(d, r, id)
+    for (const w of want) {
       s.known++
       const v = attempts.map((a) => r.marks[`${a.id}:${w.id}`]?.verdict)
       if (v.includes(undefined)) s.unmarked.push(w.id)
@@ -63,7 +64,7 @@ export function summarize(d: Dataset, r: Run): Summary {
     const kind = d.cases.find((c) => c.id === id)?.kind
     for (const a of attempts) {
       const total = a.result?.total
-      if (total !== undefined && kind === 'known') {
+      if (total !== undefined && want.length) {
         s.stopped[1]++
         if (total < PASS) s.stopped[0]++
       }
@@ -71,7 +72,7 @@ export function summarize(d: Dataset, r: Run): Summary {
         s.passedClean[1]++
         if (total >= PASS) s.passedClean[0]++
       }
-      for (const x of extras(r, a)) {
+      for (const x of extras(d, r, a)) {
         const v = r.marks[x]?.verdict
         if (v === 'real') s.extra.real.push(x)
         else if (v === 'false-alarm') s.extra.falseAlarm.push(x)
@@ -84,6 +85,17 @@ export function summarize(d: Dataset, r: Run): Summary {
 
 const list = (ids: string[]): string => (ids.length ? ` (${ids.join(', ')})` : '')
 
+/** Says that a run's numbers rest on marks and findings that no person has checked. */
+function unconfirmed(s: Summary): string[] {
+  const why = [
+    ...(s.aiMarks ? [`AI made ${s.aiMarks} of the marks`] : []),
+    ...(s.extra.unchecked.length
+      ? [`nobody has checked ${s.extra.unchecked.length} other findings`]
+      : []),
+  ]
+  return why.length ? [`**Unconfirmed numbers:** ${why.join(', and ')}.`] : []
+}
+
 export function report(d: Dataset, r: Run): string {
   const s = summarize(d, r)
   const g = GRADERS[r.grader]
@@ -92,6 +104,7 @@ export function report(d: Dataset, r: Run): string {
     '',
     `Rules: ${g.rules ?? `prompts/${g.prompt} (a trial check, not in the factory)`}, version ${r.promptSha256.slice(0, 12)}, commit ${r.commit}. Model: ${r.model}.`,
     ...(r.note ? ['', `Note: ${r.note}`] : []),
+    ...unconfirmed(s).flatMap((l) => ['', l]),
     '',
     `- Found ${s.found.length} of ${s.known} known problems${list(s.found)}.`,
     `- Partly found ${s.partly.length}${list(s.partly)}.`,
@@ -115,7 +128,6 @@ export function report(d: Dataset, r: Run): string {
     `- Other findings: ${s.extra.real.length} real, ${s.extra.falseAlarm.length} false alarms, ${s.extra.unchecked.length} nobody has checked.`,
   )
   if (s.failed.length) out.push(`- Failed, and not counted: ${s.failed.join(', ')}.`)
-  if (s.aiMarks) out.push(`- ${s.aiMarks} marks are AI's and no person has confirmed them.`)
   out.push(
     '',
     '| Reading | PR | Kind | Factory score | Score now | Findings |',
@@ -156,6 +168,15 @@ function falseAlarms({ extra }: Summary): string {
 const perReading = ({ hits: [n, of] }: Summary): string =>
   of ? `${n} of ${of} (${Math.round((100 * n) / of)}%)` : 'none to find'
 
+/** Whether some case was read only once. */
+function readOnce(r: Run): boolean {
+  const byCase = Map.groupBy(
+    r.attempts.filter((a) => a.result),
+    (a) => a.case,
+  )
+  return [...byCase.values()].some((a) => a.length < 2)
+}
+
 /** Why two runs cannot be compared fairly. Empty when they can. */
 export function unfair(a: Run, b: Run): string[] {
   const out: string[] = []
@@ -192,6 +213,14 @@ export function compare(d: Dataset, before: Run, after: Run): string {
           'A small change may be chance. Two readings with the same rules often find different problems.',
           '',
         ]),
+    ...(readOnce(before) || readOnce(after)
+      ? [
+          '**Too few readings:** at least one run read some PRs only once. Use `run --repeat 2` or more.',
+          '',
+        ]
+      : []),
+    ...unconfirmed(x).flatMap((l) => [`Before: ${l}`, '']),
+    ...unconfirmed(y).flatMap((l) => [`After: ${l}`, '']),
     '| | Before | After |',
     '|---|---|---|',
     row(
@@ -204,12 +233,12 @@ export function compare(d: Dataset, before: Run, after: Run): string {
     ...(GRADERS[after.grader].scores
       ? [
           row(
-            'PRs with known problems scored below 90',
+            'Readings of PRs with known problems that scored below 90',
             x.stopped.join(' of '),
             y.stopped.join(' of '),
           ),
           row(
-            'Approved PRs scored 90 or more',
+            'Readings of approved PRs that scored 90 or more',
             x.passedClean.join(' of '),
             y.passedClean.join(' of '),
           ),

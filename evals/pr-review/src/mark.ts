@@ -60,12 +60,16 @@ export function readMarks(a: Attempt, want: Answer[], reply: Reply): Record<stri
   return out
 }
 
-/** Marks what is not marked yet. Marks a person made are never replaced. */
+/**
+ * Marks what is not marked yet. Marks a person made are never replaced. A
+ * reading whose marks fail is named in `failed` and left unmarked, so that
+ * marking again asks only about it.
+ */
 export async function markRun(
   d: Dataset,
   r: Run,
   o: { ask: AskFn; model: string; concurrency: number; log: (l: string) => void },
-): Promise<Run> {
+): Promise<{ run: Run; failed: string[] }> {
   const prompt = readFileSync(join(ROOT, 'prompts/mark.md'), 'utf8')
   const empty = mkdtempSync(join(tmpdir(), 'pr-review-eval-mark-'))
   try {
@@ -73,7 +77,7 @@ export async function markRun(
       const want = expected(d, r, a.case).filter((w) => !r.marks[`${a.id}:${w.id}`])
       return a.result && want.length ? [{ a, want }] : []
     })
-    const marks = await pool(todo, o.concurrency, async ({ a, want }) => {
+    const settled = await pool(todo, o.concurrency, async ({ a, want }) => {
       const findings = (a.result?.findings ?? []).map((f, i) => ({ number: i + 1, ...f }))
       const setAside = [...(a.result?.setAside ?? []), ...(a.result?.questions ?? [])]
       if (!findings.length && !setAside.length)
@@ -101,32 +105,32 @@ export async function markRun(
       o.log(`${a.id}: marked ${want.length}`)
       return readMarks(a, want, reply.value as Reply)
     })
-    return { ...r, marks: Object.assign({}, r.marks, ...marks) as Run['marks'] }
+    const marks = { ...r.marks }
+    const failed: string[] = []
+    for (const [i, s] of settled.entries()) {
+      if (s.status === 'fulfilled') Object.assign(marks, s.value)
+      else failed.push(`${todo[i]?.a.id}: ${(s.reason as Error).message}`)
+    }
+    return { run: { ...r, marks }, failed }
   } finally {
     rmSync(empty, { recursive: true, force: true })
   }
 }
 
 /** The findings no known problem accounts for, as `<attempt>:x<n>`. */
-export function extras(r: Run, a: Attempt): string[] {
+export function extras(d: Dataset, r: Run, a: Attempt): string[] {
   const used = new Set(
-    Object.entries(r.marks).flatMap(([k, m]) =>
-      k.startsWith(`${a.id}:F`) ? (m.findings ?? []) : [],
-    ),
+    expected(d, r, a.case).flatMap((w) => r.marks[`${a.id}:${w.id}`]?.findings ?? []),
   )
   return (a.result?.findings ?? []).flatMap((_, i) =>
     used.has(i + 1) ? [] : [`${a.id}:x${i + 1}`],
   )
 }
 
-/** A person's marks, as `<key>=<verdict>`. `--ai` confirms every AI mark as it is. */
+/** A person's marks, as `<key>=<verdict>`. Each is named, so that nobody confirms a mark unread. */
 export function confirm(d: Dataset, r: Run, args: string[]): Run {
   const marks = { ...r.marks }
   for (const arg of args) {
-    if (arg === '--ai') {
-      for (const [k, m] of Object.entries(marks)) marks[k] = { ...m, by: 'person' }
-      continue
-    }
     const [key = '', verdict = ''] = arg.split('=')
     const a = r.attempts.find((x) => key.startsWith(`${x.id}:`))
     const item = a ? key.slice(a.id.length + 1) : ''

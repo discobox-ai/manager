@@ -13,7 +13,12 @@ const reply =
 const found = { id: 'F01', verdict: 'found', findings: [2], why: 'same' }
 const missed = { id: 'F02', verdict: 'missed', findings: [], why: 'absent' }
 const opts = (ask: AskFn) => ({ ask, model: 'opus', concurrency: 1, log: () => {} })
-const marked = (r: Run = aRun()): Promise<Run> => markRun(data, r, opts(reply([found, missed])))
+const markOk = async (r: Run, o: ReturnType<typeof opts>): Promise<Run> => {
+  const { run, failed } = await markRun(data, r, o)
+  assert.deepEqual(failed, [])
+  return run
+}
+const marked = (r: Run = aRun()): Promise<Run> => markOk(r, opts(reply([found, missed])))
 
 test('AI marks only what the grader could know, and the rest of its findings are left unchecked', async () => {
   const r = await marked()
@@ -31,16 +36,32 @@ test('AI marks only what the grader could know, and the rest of its findings are
   )
 })
 
-test('a reply that skips a problem or names no real finding is refused', async () => {
-  await assert.rejects(markRun(data, aRun(), opts(reply([found]))), /F02 was marked 0 times/)
-  await assert.rejects(
-    markRun(data, aRun(), opts(reply([{ ...found, findings: [9] }, missed]))),
-    /not there/,
-  )
-  await assert.rejects(
-    markRun(data, aRun(), opts(reply([{ ...found, findings: [] }, missed]))),
-    /names no finding/,
-  )
+test('a reply that skips a problem or names no real finding marks nothing, and is named', async () => {
+  for (const [marks, why] of [
+    [[found], /1-aaaaaaa.1: .*F02 was marked 0 times/],
+    [[{ ...found, findings: [9] }, missed], /not there/],
+    [[{ ...found, findings: [] }, missed], /names no finding/],
+  ] as const) {
+    const { run, failed } = await markRun(data, aRun(), opts(reply([...marks])))
+    assert.deepEqual(run.marks, {})
+    assert.match(failed.join(), why)
+  }
+})
+
+test('one reading that fails keeps the marks of the others, and only it is asked about again', async () => {
+  const a = aRun().attempts[0] as Run['attempts'][number]
+  const r = aRun({ attempts: [a, { ...a, id: '1-aaaaaaa.2' }, { ...a, id: '1-aaaaaaa.3' }] })
+  let asked = 0
+  const secondFails: AskFn = (q) => {
+    asked++
+    return asked === 2 ? Promise.reject(new Error('limit')) : reply([found, missed])(q)
+  }
+  const first = await markRun(data, r, opts(secondFails))
+  assert.deepEqual(first.failed, ['1-aaaaaaa.2: limit'])
+  assert.equal(Object.keys(first.run.marks).length, 4)
+  const again = await markRun(data, first.run, opts(secondFails))
+  assert.deepEqual([again.failed, asked], [[], 4])
+  assert.equal(Object.keys(again.run.marks).length, 6)
 })
 
 test('no findings means missed, with no question asked', async () => {
@@ -48,14 +69,13 @@ test('no findings means missed, with no question asked', async () => {
     attempts: [{ id: '1-aaaaaaa.1', case: '1-aaaaaaa', effort: 'medium', result: result(100) }],
   })
   const never: AskFn = () => Promise.reject(new Error('asked'))
-  assert.deepEqual(summarize(data, await markRun(data, r, opts(never))).missed, ['F01', 'F02'])
+  assert.deepEqual(summarize(data, await markOk(r, opts(never))).missed, ['F01', 'F02'])
 })
 
 test("a person's mark stands, and marking again never replaces it", async () => {
   const r = confirm(data, await marked(), ['1-aaaaaaa.1:F01=missed', '2-aaaaaaa.1:x1=real'])
   assert.equal(r.marks['1-aaaaaaa.1:F01']?.by, 'person')
-  const again = await markRun(
-    data,
+  const again = await markOk(
     r,
     opts(() => Promise.reject(new Error('asked'))),
   )
@@ -63,7 +83,8 @@ test("a person's mark stands, and marking again never replaces it", async () => 
   const s = summarize(data, r)
   assert.deepEqual(s.missed, ['F01', 'F02'])
   assert.deepEqual(s.extra.real, ['2-aaaaaaa.1:x1'])
-  assert.equal(summarize(data, confirm(data, r, ['--ai'])).aiMarks, 0)
+  assert.equal(summarize(data, r).aiMarks, 1)
+  assert.throws(() => confirm(data, r, ['--ai']), /has no --ai/)
 })
 
 test('confirm refuses what the run does not have', async () => {
@@ -92,8 +113,7 @@ test('a problem found once in two readings counts as found, and as unsteady', as
 })
 
 test('compare says what changed, and when it is not fair', async () => {
-  const before = await markRun(
-    data,
+  const before = await markOk(
     aRun(),
     opts(reply([{ ...found, verdict: 'missed', findings: [] }, missed])),
   )
@@ -109,6 +129,30 @@ test('compare says what changed, and when it is not fair', async () => {
   assert.match(compare(data, before, before), /same rules, so any difference is chance/)
   assert.equal(unfair(before, { ...after, model: 'sonnet' }).length, 1)
   assert.equal(unfair(before, { ...after, attempts: after.attempts.slice(1) }).length, 1)
+})
+
+test('compare calls a reading a reading, and warns when a PR was read only once', async () => {
+  const once = await marked()
+  const twice = {
+    ...once,
+    attempts: once.attempts.flatMap((a) => [a, { ...a, id: `${a.case}.2` }]),
+  }
+  const text = compare(data, twice, twice)
+  assert.match(text, /\| Readings of PRs with known problems that scored below 90 \| 2 of 2 \|/)
+  assert.match(text, /\| Readings of approved PRs that scored 90 or more \| 2 of 2 \|/)
+  assert.doesNotMatch(text, /Too few readings/)
+  assert.match(compare(data, twice, once), /Too few readings/)
+})
+
+test('a score on a PR whose problems the grader cannot know is not counted', () => {
+  const d = { ...data, answers: data.answers.filter((a) => a.source === 'process') }
+  assert.deepEqual(summarize(d, aRun()).stopped, [0, 0])
+})
+
+test('a finding that matches a known problem is no extra, whatever the id looks like', () => {
+  const d = { ...data, answers: data.answers.map((a) => ({ ...a, id: a.id.replace('F', 'Q') })) }
+  const r = aRun({ marks: { '1-aaaaaaa.1:Q01': { verdict: 'found', by: 'ai', findings: [2] } } })
+  assert.deepEqual(summarize(d, r).extra.unchecked, ['1-aaaaaaa.1:x1', '2-aaaaaaa.1:x1'])
 })
 
 test('compare counts false alarms only among the findings a person checked', async () => {
@@ -135,7 +179,10 @@ test('the report names failures and unconfirmed marks', async () => {
   r.attempts.push({ id: '2-aaaaaaa.2', case: '2-aaaaaaa', effort: 'medium', error: 'boom' })
   const text = report(data, r)
   assert.match(text, /Failed, and not counted: 2-aaaaaaa.2/)
-  assert.match(text, /2 marks are AI's/)
+  assert.match(
+    text,
+    /Unconfirmed numbers:\*\* AI made 2 of the marks, and nobody has checked 2 other/,
+  )
 })
 
 test('a problem the grader noticed and set aside is dismissed, not missed', async () => {
@@ -146,8 +193,7 @@ test('a problem the grader noticed and set aside is dismissed, not missed', asyn
     return Promise.resolve({ value: { marks: [seen, missed] }, models: [], costUsd: 0, seconds: 0 })
   }
   const quiet = { ...result(95), setAside: ['a.go:1: the empty list fails, but rarely'] }
-  const r = await markRun(
-    data,
+  const r = await markOk(
     aRun({
       attempts: [{ id: '1-aaaaaaa.1', case: '1-aaaaaaa', effort: 'medium', result: quiet }],
     }),

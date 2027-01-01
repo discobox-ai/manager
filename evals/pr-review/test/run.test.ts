@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Ask } from '../src/claude.ts'
 import { claudeArgs, pool } from '../src/claude.ts'
 import { GRADERS, checkResult } from '../src/graders.ts'
-import { bodyAt, issuesNamed } from '../src/prepare.ts'
+import type { Body } from '../src/prepare.ts'
+import { bodyAt, issuesNamed, titleAt } from '../src/prepare.ts'
 import { runGrader } from '../src/run.ts'
 import { aCase, result } from './helpers.ts'
 
@@ -12,7 +15,8 @@ const body = (...nodes: { editedAt: string; diff: string }[]) => ({
   title: 't',
   body: 'now',
   createdAt: '2026-12-01T00:00:00Z',
-  userContentEdits: { nodes },
+  userContentEdits: { pageInfo: { hasNextPage: false }, nodes },
+  timelineItems: { nodes: [] },
 })
 
 test('text is read as it stood at the time, whatever order the edits come in', () => {
@@ -29,6 +33,44 @@ test('text is read as it stood at the time, whatever order the edits come in', (
 test('text that did not exist yet, or is not known, is never filled in from today', () => {
   assert.equal(bodyAt(body(), '2026-11-01T00:00:00Z'), null)
   assert.equal(bodyAt(body(edit('2026-12-05T00:00:00Z', 'late')), '2026-12-04T00:00:00Z'), null)
+})
+
+test('on a real PR, GitHub gives the whole text of each edit', () => {
+  // PR 2665 as GitHub returned it, without the lines that name a box or a session.
+  const path = join(import.meta.dirname, 'fixtures/pr-2665.json')
+  const pr = JSON.parse(readFileSync(path, 'utf8')) as Body
+  const first = bodyAt(pr, '2026-12-21T05:30:00Z')
+  const last = bodyAt(pr, '2026-12-21T06:27:57Z')
+  assert.equal(last, pr.body)
+  assert.notEqual(first, last)
+  for (const text of [first, last])
+    assert.match(text ?? '', /^After its reads stop, [^]*## Evidence/)
+})
+
+test('text whose edits are past the first page is refused, not guessed', () => {
+  const late = body(edit('2026-12-05T00:00:00Z', 'late'))
+  const more = {
+    ...late,
+    userContentEdits: { ...late.userContentEdits, pageInfo: { hasNextPage: true } },
+  }
+  assert.throws(() => bodyAt(more, '2026-12-04T00:00:00Z'), /more than 100 times/)
+  assert.equal(bodyAt(more, '2026-12-06T00:00:00Z'), 'late')
+})
+
+test('a title is read as it stood before a later rename', () => {
+  const renamed = {
+    ...body(),
+    title: 'third',
+    timelineItems: {
+      nodes: [
+        { createdAt: '2026-12-03T00:00:00Z', previousTitle: 'first' },
+        { createdAt: '2026-12-05T00:00:00Z', previousTitle: 'second' },
+      ],
+    },
+  }
+  assert.equal(titleAt(renamed, '2026-12-02T00:00:00Z'), 'first')
+  assert.equal(titleAt(renamed, '2026-12-04T00:00:00Z'), 'second')
+  assert.equal(titleAt(renamed, '2026-12-06T00:00:00Z'), 'third')
 })
 
 test('the issues a description names', () => {
@@ -128,6 +170,19 @@ test('pool keeps order and its limit', async () => {
     now--
     return ms
   })
-  assert.deepEqual(out, [30, 10, 20, 5])
+  assert.deepEqual(
+    out.map((s) => s.status === 'fulfilled' && s.value),
+    [30, 10, 20, 5],
+  )
   assert.equal(most, 2)
+})
+
+test('pool finishes the other items when one fails', async () => {
+  const out = await pool([1, 2, 3], 1, (n) =>
+    n === 1 ? Promise.reject(new Error('x')) : Promise.resolve(n),
+  )
+  assert.deepEqual(
+    out.map((s) => s.status),
+    ['rejected', 'fulfilled', 'fulfilled'],
+  )
 })

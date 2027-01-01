@@ -36,7 +36,7 @@ export type Mark = { verdict: Verdict; by: 'ai' | 'person'; why?: string; findin
 export type Run = {
   grader: GraderName
   at: string
-  /** What the first run, made by hand before this tool existed, did differently. */
+  /** Anything about how this file was made that its other fields do not say. */
   note?: string
   rules: string | null
   /** Hash of the prompt and the rules together: two runs with the same hash used the same rules. */
@@ -80,7 +80,8 @@ export async function runGrader(g: Grader, cases: Case[], o: RunOptions): Promis
   )
   const dirs = new Map<string, string>()
   for (const c of cases) dirs.set(c.id, await o.prepare(c))
-  const attempts = await pool(todo, o.concurrency, async ({ c, id }): Promise<Attempt> => {
+  const commit = await commitNow(g)
+  const settled = await pool(todo, o.concurrency, async ({ c, id }): Promise<Attempt> => {
     const base = { id, case: c.id, effort: c.effort }
     try {
       const reply = await o.ask({
@@ -113,9 +114,10 @@ export async function runGrader(g: Grader, cases: Case[], o: RunOptions): Promis
     at: o.now.toISOString(),
     rules: g.rules,
     promptSha256: sha256,
-    commit: await commitNow(g),
+    commit,
     model: o.model,
-    attempts,
+    // Each reading catches its own failure, so that the run file names it.
+    attempts: settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : [])),
     marks: {},
   }
 }

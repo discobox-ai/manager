@@ -6,7 +6,7 @@ import { ask } from './claude.ts'
 import { ROOT, loadDataset, saveDataset, writeJson } from './dataset.ts'
 import { graderNamed } from './graders.ts'
 import type { Drafts } from './load.ts'
-import { accept, closedAfter, draft, resolveOnGitHub, seenBefore } from './load.ts'
+import { accept, closedAfter, draft, resolveOnGitHub, retried, seenBefore } from './load.ts'
 import { confirm, markRun } from './mark.ts'
 import { fetchCommits, prepare } from './prepare.ts'
 import { compare, report } from './report.ts'
@@ -17,11 +17,12 @@ const USAGE = `usage: scripts/pr-review-eval <command>
   run <review|process|steps|upgrade> [--case <id or PR>]... [--repeat N]
       Reads the saved PRs with one grader, and writes runs/<name>.json.
   mark <run.json>             AI marks the run against the answer key.
-  confirm <run.json> --ai | <item>=<verdict>...
-      A person's marks. --ai confirms every AI mark as it is.
+  confirm <run.json> <item>=<verdict>...
+      A person's marks, each one named.
   report <run.json>           What the run found and missed.
   compare <before> <after>    Whether a rule change helped.
   load [--limit N]            Drafts new cases and answers from newly closed PRs.
+                              Run again, it reads the PRs that failed.
   accept                      Adds the drafts a person said yes to.
   check                       Whether the dataset is valid. Reads no network.
 
@@ -49,7 +50,6 @@ async function main(argv: string[]): Promise<number> {
       concurrency: { type: 'string', default: '4' },
       limit: { type: 'string', default: '20' },
       model: { type: 'string', default: 'opus' },
-      ai: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   })
@@ -101,12 +101,16 @@ async function main(argv: string[]): Promise<number> {
     return r.attempts.some((a) => a.error) ? 1 : 0
   } else if (command === 'mark') {
     const path = file(0)
-    writeRun(path, await markRun(d, readRun(path), { ask, model, concurrency, log }))
-    print(report(d, readRun(path)))
+    const { run, failed } = await markRun(d, readRun(path), { ask, model, concurrency, log })
+    writeRun(path, run)
+    print(report(d, run))
+    for (const f of failed) log(`not marked: ${f}`)
+    if (failed.length) log(`${failed.length} readings are not marked: run mark again`)
+    return failed.length ? 1 : 0
   } else if (command === 'confirm') {
     const path = file(0)
-    const marks = [...(values.ai ? ['--ai'] : []), ...args.slice(1)]
-    if (!marks.length) throw new Error('confirm needs --ai or <item>=<verdict>')
+    const marks = args.slice(1)
+    if (!marks.length) throw new Error('confirm needs <item>=<verdict>')
     writeRun(path, confirm(d, readRun(path), marks))
     print(report(d, readRun(path)))
   } else if (command === 'report') {
@@ -114,18 +118,25 @@ async function main(argv: string[]): Promise<number> {
   } else if (command === 'compare') {
     print(compare(d, readRun(file(0)), readRun(file(1))))
   } else if (command === 'load') {
-    if (existsSync(DRAFTS))
+    const old = existsSync(DRAFTS) ? (JSON.parse(readFileSync(DRAFTS, 'utf8')) as Drafts) : null
+    if (old && !old.failed.length)
       throw new Error(`${DRAFTS} is not accepted yet: accept it, or delete it to start again`)
     const { through } = JSON.parse(readFileSync(LOADED, 'utf8')) as { through: string }
-    const prs = await closedAfter(through, count('limit', values.limit))
+    const closed = await closedAfter(through, old ? old.prs.length : count('limit', values.limit))
+    const prs = old ? closed.filter((p) => old.failed.includes(p.number)) : closed
     log(`reading ${prs.length} PRs closed after ${through}`)
-    const drafts = await draft(prs, { ask, model, concurrency, resolve: resolveOnGitHub })
-    drafts.notes.push(...seenBefore(d, drafts.answers))
+    const read = await draft(prs, { ask, model, concurrency, resolve: resolveOnGitHub })
+    read.notes.push(...seenBefore(d, read.answers))
+    const drafts = old ? retried(old, read) : read
     writeJson(DRAFTS, drafts)
     print(
       `${drafts.cases.length} cases and ${drafts.answers.length} answers drafted in ${DRAFTS}\n` +
         'Set each "keep" to "yes" or "no", correct what is wrong, then run accept.\n',
     )
+    if (drafts.failed.length) {
+      log(`could not read #${drafts.failed.join(', #')}: run load again to retry them`)
+      return 1
+    }
   } else if (command === 'accept') {
     const drafts = JSON.parse(readFileSync(DRAFTS, 'utf8')) as Drafts
     const next = accept(d, drafts)

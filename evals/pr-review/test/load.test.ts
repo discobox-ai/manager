@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { AskFn } from '../src/claude.ts'
 import { check } from '../src/dataset.ts'
 import type { ClosedPr } from '../src/load.ts'
-import { accept, draft, headAt, remarks, seenBefore } from '../src/load.ts'
+import { accept, draft, headAt, remarks, retried, scoreAt, seenBefore } from '../src/load.ts'
 import { aCase, data, sha } from './helpers.ts'
 
 const page = { pageInfo: { hasNextPage: false } }
@@ -126,6 +126,42 @@ test('a comment the answer key already cites is flagged, unless a person said no
   assert.match(seenBefore(known, d.answers).join(), /F01 cite .*issuecomment-2/)
   d.answers[0].keep = 'no'
   assert.deepEqual(seenBefore(known, d.answers), [])
+})
+
+test('a PR that fails is named, the others are kept, and accept waits for it', async () => {
+  const bad = pr({ number: 8 })
+  const wrong = { ...problem, remark: 9 }
+  let n = 0
+  const ask: AskFn = (q) => reply([++n === 2 ? wrong : problem])(q)
+  const d = await draft([pr(), bad], opts(ask))
+  assert.deepEqual([d.failed, d.answers.map((a) => a.pr)], [[8], [7]])
+  assert.match(d.notes.join(), /#8: not read: AI named remark 9/)
+  for (const x of [...d.cases, ...d.answers]) x.keep = 'yes'
+  assert.throws(() => accept(data, d), /#8 could not be read/)
+  const both = retried(d, await draft([bad], opts(reply([problem]))))
+  assert.deepEqual([both.failed, both.through, both.prs], [[], d.through, [7, 8]])
+  assert.deepEqual(
+    both.answers.map((a) => [a.pr, a.keep]),
+    [
+      [7, 'yes'],
+      [8, '?'],
+    ],
+  )
+  assert.doesNotMatch(both.notes.join(), /not read/)
+})
+
+test('only a score on the commit the comment is about counts as its score', () => {
+  const at = '2027-01-01T11:00:00Z'
+  const remark = (s: string | null) => ({ at, body: '', url: '', sha: s })
+  const all = [
+    { at: '2027-01-01T09:00:00Z', sha: sha('a'), total: 95 },
+    { at: '2027-01-01T10:00:00Z', sha: 'ccccccc', total: 84 },
+    { at: '2027-01-01T12:00:00Z', sha: sha('c'), total: 100 },
+  ]
+  assert.equal(scoreAt(all, remark(sha('a')))?.total, 95)
+  assert.equal(scoreAt(all, remark(sha('c')))?.total, 84, 'the 100 came after the comment')
+  assert.equal(scoreAt(all, remark(sha('d'))), undefined)
+  assert.equal(scoreAt(all, remark(null)), undefined)
 })
 
 test('what only the sponsor wanted gets no case', async () => {
