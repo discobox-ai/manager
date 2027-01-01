@@ -24,6 +24,8 @@ export type Box = {
   pool: string
   createdBy: string
   createdAt: string
+  /** `discobox protect`: rm and purge refuse it until a person unprotects it. */
+  protected?: boolean
 }
 
 export interface Discobox {
@@ -83,6 +85,7 @@ export function parseBoxes(text: string): Box[] {
       pool: typeof b.pool?.name === 'string' ? b.pool.name : '',
       createdBy: b.createdBySandboxId ?? '',
       createdAt: b.createdAt ?? '',
+      ...(b.protected === true ? { protected: true } : {}),
     }
   })
 }

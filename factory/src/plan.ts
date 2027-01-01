@@ -18,7 +18,15 @@ import { routeStatus } from './status.ts'
 import type { WakeLog } from './state.ts'
 import { LONG_LIVED_JOBS, NORM_JOB, OWNER_JOBS } from './world.ts'
 
-export type BoxRef = { id: string; job: string; repo: string; issue: string; pr: string }
+export type BoxRef = {
+  id: string
+  job: string
+  repo: string
+  issue: string
+  pr: string
+  /** Protected with `discobox protect`: never retired by a rule. */
+  protected?: boolean
+}
 
 export const boxRef = (b: Box): BoxRef => ({
   id: b.id,
@@ -26,6 +34,7 @@ export const boxRef = (b: Box): BoxRef => ({
   repo: b.tags.repo ?? '',
   issue: b.tags.issue ?? '',
   pr: b.tags.pr ?? '',
+  ...(b.protected ? { protected: true } : {}),
 })
 
 /** What a label goes on: an issue, or a PR known to be open. */
@@ -269,6 +278,10 @@ export function enforceGates(
       no("only snapshots are typed into Norm's box: its skills are copied, nothing typed")
       continue
     }
+    // A protected box is kept on purpose, and rm refuses it anyway (it
+    // timed out each heartbeat, 2027-01-01: #2923's evidence box). Dropped
+    // quietly, not refused, so it isn't a line on every heartbeat.
+    if (a.kind === 'retireBox' && a.box.protected) continue
     if (a.kind === 'retireBox' && LONG_LIVED.includes(a.box.job)) {
       no('a long-lived box is never retired (workers, long-lived.md)')
       continue

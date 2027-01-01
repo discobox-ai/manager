@@ -388,3 +388,25 @@ test('the guard refuses a refresh while stopped, and a milestone on a PR not ope
   } as unknown as Action
   assert.match(enforceGates([ms], ctx(config())).refused[0]?.reason ?? '', /merged or closed/)
 })
+
+test('a protected box is never retired by a rule, and says nothing each heartbeat (2027-01-01)', () => {
+  const retire = (prot: boolean): Action =>
+    ({
+      kind: 'retireBox',
+      rule: 'finished',
+      box: {
+        id: 'sbx_keep',
+        job: 'triage',
+        repo: APP,
+        issue: '7',
+        pr: '',
+        ...(prot ? { protected: true } : {}),
+      },
+      why: 'its issue closed',
+      gate: GATES.finished,
+    }) as Action
+  const kept = enforceGates([retire(true)], ctx(config()))
+  assert.deepEqual(kept.kept, [])
+  assert.deepEqual(kept.refused, [])
+  assert.equal(enforceGates([retire(false)], ctx(config())).kept.length, 1)
+})
