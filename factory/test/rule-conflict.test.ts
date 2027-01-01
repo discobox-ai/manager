@@ -141,3 +141,9 @@ test('localClosed: a stopped local-only job on Default may start under localOnly
   const worker = box({ job: 'deliver', issue: '7' })
   assert.equal(closedHere(world({ config: c, boxes: [worker] }), worker), true)
 })
+
+test('mayWake: a box tagged held is never woken by a rule (2026-12-31)', () => {
+  const w = world({ boxes: [] })
+  assert.equal(mayWake(w, box({ issue: '5', job: 'deliver' })), true)
+  assert.equal(mayWake(w, box({ issue: '5', job: 'deliver', held: 'owner' })), false)
+})

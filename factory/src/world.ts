@@ -318,6 +318,9 @@ export function mayLaunch(w: World, issue: number): boolean {
 export function mayWake(w: World, b: Box): boolean {
   const { stopped, paused, pausedExcept } = w.config.workers
   if (stopped || (OWNER_JOBS as readonly string[]).includes(b.tags.job ?? '')) return false
+  // `held`: off on purpose until the owner says (start §3c). No rule wakes
+  // it (2026-12-31: stuck-drafts kept waking a worker the owner had held).
+  if ('held' in b.tags) return false
   if (closedHere(w, b)) return false
   return !paused || pausedExcept.includes(Number(b.tags.issue))
 }
