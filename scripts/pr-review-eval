@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# pr-review-eval: tests the rules that grade pull requests
+# (evals/pr-review/README.md). Node runs the TypeScript with no build.
+set -euo pipefail
+root=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+if [ ! -d "$root/node_modules" ]; then
+  (cd "$root" && pnpm install --frozen-lockfile --silent) >&2
+fi
+exec node "$root/evals/pr-review/src/cli.ts" "$@"

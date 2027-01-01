@@ -14,5 +14,5 @@
     "noImplicitOverride": true,
     "skipLibCheck": true
   },
-  "include": ["factory/**/*.ts", "oxfmt.config.ts"]
+  "include": ["factory/**/*.ts", "evals/**/*.ts", "oxfmt.config.ts"]
 }

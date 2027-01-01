@@ -1,0 +1,438 @@
+{
+  "grader": "process",
+  "at": "2027-01-01T16:26:15.773Z",
+  "rules": "worker-skills/pr-check/SKILL.md",
+  "promptSha256": "f9f93e6125b059c604eefd20c42a5a20080894f8c88637b8fd70f1fb9b11b6b5",
+  "commit": "78fe9e8e78bb+changes",
+  "model": "opus",
+  "attempts": [
+    {
+      "id": "2639-caa0e4f.1",
+      "case": "2639-caa0e4f",
+      "effort": "high",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Head and review: the Evidence says discobox-review signed off after 22 rounds at caa0e4fae, which it names as the head. All 39 threads are resolved, and each rebase and later commit is explained. The files the review tool could not check are named with a reason, and the two it says are back to main's content are indeed absent from files.txt.",
+          "Verify: the verdict is PASS, with observed results for the move, reset, a new box, and a rebuilt older box. What was not run is named: a box from a real older release, release:validate-harness-migration, machine pools, macOS and Windows, the source-push deadline, and the merge-score fixes from 7d9da6347 in the dev loop.",
+          "The issue asks for the migration to be tested on a database from the last release with save-back. The worker used a copy of the dev database with save-back rows added instead. This is good enough because it is not a Done when item, the Evidence says what was used, and the release-to-release task needs a published candidate tag (head/test/harness-migration/README.md confirms this).",
+          "pr.md:113 says 'The move keeps a saved file over the person's file at the same path', with no qualifier. That reads as the opposite of pr.md:5 and pr.md:64. In the code, an existing override wins (TakeSavedData in model.go), and the saved file wins only on a config that was never split, as ADR section 3 decides. I read it as loose wording about the unsplit case, since the normal behaviour is stated correctly twice and tested. The Done when item is still covered.",
+          "E2E screenshots: two are embedded from the assets branch. By their descriptions, one shows the upgrade and reset through the CLI, and the other shows a Docker pool replacing an older box's container. Both are the changed behaviour. The removed console view and the shared-credential marks have no screenshot, but the rule asks for at least one.",
+          "Done when 1 (no code reads a harness's files out of a box): the diff deletes capture from the sandbox agent, server, pool proxy routes, API and CLI. harness/capture/runtime.cjs now has only the init and guard modes.",
+          "Done when 2 (saved data survives the upgrade): move.go and TakeSavedData turn saved files into overrides and leave the secrets bound. The reconciler still delivers SavedFiles until a config is moved. All six TestTheMove tests exist.",
+          "Done when 3 (an older box gets the converted config at its next start): ensure re-pins such a box before any build, and declaresCredentialsUnread makes a Docker pool replace the container. The tests the Evidence names exist, with the case counts it gives (13 and 5).",
+          "The issue lists each harness's capture.sh and *-normalize.cjs for deletion, but capture.sh remains for claude-code, omp and opencode, and the normalizer remains for claude-code and codex-cli. The remaining capture.sh files only start the launch-time init and guard modes, which the issue and the ADR say to keep.",
+          "server/internal/auth/person.go:155-160 still has permission rules for the removed harness-config-changes routes. The API no longer defines those routes, so the rules are harmless leftovers and no Done when item depends on them.",
+          "The saved columns are not dropped here. The description says this PR is the first of two and uses 'Part of #2500', and ADR section 7 puts the column drop in the next release.",
+          "ADR 26-12-18-506: it was written and merged in its own PR (#2626) and amended in #2643. This diff only changes its status from Proposed to Accepted and adds the two merge lines."
+        ],
+        "notChecked": [
+          "Whether the commit that marks the ADR Accepted (f249c5fff) is the PR's first commit: the folder has no commit list.",
+          "Whether #2626 and #2643 really merged: I have only the description and the ADR text for that.",
+          "What the two screenshots actually show: I judged them by their descriptions.",
+          "The discobox-review sign-off, its rounds and its threads: these are the worker's report.",
+          "The CI results at the head: taken as green from the task.",
+          "The test runs and the dev-loop verification: I confirmed that the named tests exist, but ran nothing.",
+          "The full diff line by line: I read the move, rebuild, pool and reset changes and searched the rest for leftovers. This is not a code review."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.838299,
+      "seconds": 88
+    },
+    {
+      "id": "2789-ad6d86b.1",
+      "case": "2789-ad6d86b",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Head and review: the Evidence names `ad6d86b1a`, which matches this commit (ad6d86b). It reports discobox-review driven to sign-off in 4 rounds, with all 14 conversations resolved.",
+          "Verify: the verdict is PASS, on a real dev server with its Docker provider. What was not run is named: a VM provider replacing its machine, a console with a discobox's credential, and a console with two servers. The diff has tests for the last two (TestPoolsListWhenTheProjectAndProviderNamesAreRefused, and the server-move tests in pools_test.go). The VM case is not covered by a test, but it is disclosed.",
+          "E2E screenshots: three are embedded from the assets branch. They are described as the Pools page with a pool being removed, the resize card naming the new name, and the 80 column header. All three are behaviour this diff adds. There is no screenshot of the `discobox pool` CLI listing, but the rule asks for at least one and the Verify section covers the CLI.",
+          "Tests: the worker's full `cli/internal/cli` run failed in two tests. One was a fixture, since fixed. The other came from how the run was split and passes alone. Both are explained, and every CI check is given as green.",
+          "Done when 1, a factory PR from `ce3b2f4` replaces #2537 and #2537 closes: the body says the commits were cherry-picked from `ce3b2f4` and carries `Supersedes #2537`. Closing #2537 is left to the manager. That is acceptable, since it closes in favour of this PR and the worker says so openly.",
+          "Done when 2, the ADR is marked Accepted: the diff changes the status of ADR 26-12-15-029 from Proposed to Accepted and names #2530, the separate PR that merged it. The ADR was not first written here.",
+          "Done when 3, the body states whether Esc keeps a typed rename: it says Esc keeps it, and why. The code agrees: confirmResizePool sets onCancel to save the name alone, the card says the name is saved either way, and TestPoolsPageEscOnResizeStillRenames covers it.",
+          "The behaviour the description lists is present in the diff: the `removing` state with its actions off, fitHeaderHints, listing pools when the project is refused, Ctrl-L re-reading the pools, storage in the sizes column, and escaping in `admin pool get`. The design docs the ADR names are updated too.",
+          "A pool whose removal failed reads `failed` with its actions off, not `removing`. The body does not mention this, but the TUI DESIGN.md documents it and a test covers it."
+        ],
+        "notChecked": [
+          "The commit list: that the ADR commit is the first one, that the cherry-picked commits keep their authorship, and that the last two commits hold what the body says.",
+          "The screenshots themselves. They were judged only by their captions and the description.",
+          "That discobox-review signed off and its 14 conversations are resolved. This is the worker's report.",
+          "CI status, mergeability and draft state at this head. They were taken as given.",
+          "Whether #2537 has been closed, that #2530 merged, and that #2788 was filed.",
+          "The tests, linters and docs check were not run. The verify results are the worker's report."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.0502428,
+      "seconds": 30
+    },
+    {
+      "id": "2970-303bec9.1",
+      "case": "2970-303bec9",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "pr.md",
+            "what": "The Evidence does not answer the issue's last Done when item, \"The tests run and pass in CI\": the Done when list has no entry for it, and the Tests line still says \"in CI: pending at `303bec919`\". The checks at this commit have finished, so the only recorded E2E result in CI is the failure at `476a36d7a`. The worker must replace \"pending\" with the finished `E2E CLI` run's result (totals and link) and add the missing Done when entry.",
+            "blocker": true
+          }
+        ],
+        "questions": [],
+        "setAside": [
+          "Review: the Evidence reports 7 rounds to sign-off at 303bec919, with every reviewer approving all 19 files and nothing open. files.txt also lists 19 files.",
+          "Verify is SKIP with a reason that holds: the diff has only tests, CI, Taskfile and docs, with no product code. What was not run is named (nightly and manual triggers, macOS, a pool that can't pause).",
+          "No screenshot: \"no e2e surface\" holds, because nothing a person using Discobox can run has changed.",
+          "Step coverage: the diff has 51 new tests in one file per command, and the description's list maps them to all 72 steps. The differences from the issue's steps are explained in the description.",
+          "cp step 11 is skipped only for the message check, and the skip names #2969, as the issue allows. The second skip in the totals matches the existing exec test skipped for #2931.",
+          "send 7 and 8 and wait 9 and 10 use a second shell, not the box's first one. The reason is given (the box may stop at once), and a separate test covers `stopped (shell exited)`.",
+          "The last full suite run in the worker's box was at 9693ec255 or before the final text and wait-bound edits, not at the head. The Evidence says what changed since, and the head's CI run covers it.",
+          "The check-hooks failure is explained as discobox-ai/hooks#34, and the underlying check:dockerfile-deps task passes.",
+          "No ADR: the issue does not ask for one, and the change is tests and CI. The Evidence has no ADR line, but nothing depends on it."
+        ],
+        "notChecked": [
+          "The result and log of the `E2E CLI` run at 303bec919, including its totals and the summary page's rows for all 20 commands. The task only states that every check is green.",
+          "The review rounds, the local test runs, the race detector run, and the interrupt and broken-expectation runs. These are the worker's reports.",
+          "Whether #2969 is open, and whether the linked failed run says what the Evidence says.",
+          "The commits between the earlier ones the Evidence names and this head."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.5630822,
+      "seconds": 25
+    },
+    {
+      "id": "2814-bbecdbf.1",
+      "case": "2814-bbecdbf",
+      "effort": "high",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Head: the Evidence names no review SHA. It says the review covered the PR's last two commits before they were committed, and that the first two are #2800's, unchanged. That ties the sign-off to this PR's own commits, so I accepted it. A SHA would be clearer.",
+          "Stacked PR: change.diff also contains #2800's work (parallel state reads, the ctx.Err() check in status), which this PR's review did not cover. The description says so, asks for #2800 to be merged first, and names the commits to review. The rules do not forbid a stacked PR, but the merge order matters.",
+          "Done when (1/1): the issue asks for a test where a list that never returns makes ListSandboxes fail within the limit, and the state poll tries again and reports the boxes. TestAListTheDriverNeverAnswersIsGivenUp in pool-agent/sandboxruntime/machinepause_test.go tests both parts, and readSandboxes applies machineListTimeout to engine.List.",
+          "Second claim under Done when: a timed-out list reports no box gone. TestAListThatTimesOutReportsNoSandboxGone covers it, and WatchSandboxStates publishes nothing when readSandboxes returns an error.",
+          "E2E screenshot: the image is on the bot fork's assets branch. It is described as what the stand-in control plane received from the real pool-agent binary, before and after the change. The agent has no screen of its own, so this plausibly shows the changed behaviour end to end.",
+          "Verify: PASS with a concrete before and after run. It names what was not run: the real Archil service and the boxd driver.",
+          "Pool size: a pool whose list always takes longer than 15 seconds now reports nothing, where before it reported slowly. The issue says the limit must allow for a large pool. The description discloses this trade-off with figures (50 boxes at 300 ms, 150 at 100 ms) and points to discobox-ai/vm#402 as the fix for the growth.",
+          "The issue's other wanted change, parallel or omitted /network requests, belongs to discobox-ai/vm. The issue says 'may be needed' and does not list it in Done when, so Closes #2798 holds.",
+          "The storage scanner fix goes beyond the issue. It is explained, has its own test, and the code matches the description: sweep keeps the last walk and tries again after the one-minute minimum interval plus stagger.",
+          "The statement that the other two engine.List callers are unchanged holds: machine.go:2562 and machinesnapshot.go:387 still pass their own ctx and are not in the diff.",
+          "The Evidence still says 'CI is running'. That is stale wording, because the checks are given as green at this commit.",
+          "ADR: the issue asks for none. The change is a time limit and error handling, recorded in DESIGN.md and REVIEW.md, so none is needed."
+        ],
+        "notChecked": [
+          "The screenshot itself: I could not open the image, so I relied on the description of what it shows.",
+          "The discobox-review sign-off and the verify run: these are the worker's reports, with no record of them in the folder.",
+          "Whether the first two commits are really #2800's, unchanged, and whether #2800 has merged: the folder has one combined diff and no commit list.",
+          "The tests, the race detector runs, and the claim that the tests fail without the limit: I could not run anything.",
+          "The state of discobox-ai/vm#402, and the claims about the Archil driver's one request per VM and its 5-minute HTTP timeout: I did not see that repository's source."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.3928334,
+      "seconds": 41
+    },
+    {
+      "id": "2958-3d1237c.1",
+      "case": "2958-3d1237c",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Head and review: the Evidence's review SHA is 3d1237ce8, the commit being checked. All three reviewers approved all 25 files and nothing is open. The round count is given only for the first version, but the sign-off is explicit.",
+          "Verify is SKIP with a reason that holds: the diff is only tests, CI, Taskfile, repocheck config and docs. The live runs are listed under Tests.",
+          "E2E screenshot: 'no e2e surface' holds because no product code changes. The Evidence also embeds an image from the assets branch. It says openly that this is a rendering of the summary text from the job log, not a capture of the page.",
+          "Done when, coverage: the PR's step map matches the issue's 66 steps and the 63 t.Run tests in the diff. Only exec step 8 is skipped, and its message names #2931, as the issue allows.",
+          "Done when, a failing test names its command and step: the broken-expectation run was made before the move to test/e2e/cli. The Evidence says so, and the current code still prints the test's sentence with the got and want values.",
+          "Done when, nothing left behind: the Evidence covers a passing run, an injected purge failure, a broken expectation and an interrupt. ci.py also deletes leftover Docker resources and fails if any stay. Docker's build cache is kept on purpose, and the README says so.",
+          "When the tests have already failed, run.py's cleanup() records its errors in cleanup-errors.log without raising, so the page may not mention them. The run is still marked failed, the log is uploaded, and delete_the_rest() still raises if Docker resources stay.",
+          "The worker's own ci:e2e:cli run at this head ran out of time on a 2-core box. The Evidence discloses it, the three affected ls tests passed afterwards, and the CI job at this head is reported as 62 passed and 1 skipped.",
+          "check-hooks had two hooks that stopped with no output. The Evidence says so, and says both underlying commands passed when run directly.",
+          "ADR: the Evidence has no ADR line. The issue asks for none, and the PR makes no product design decision, so none is needed.",
+          "The ECR Public 429 flake is disclosed and filed as #2960. The workflow is not a required check."
+        ],
+        "notChecked": [
+          "The screenshot itself: judged only by its description.",
+          "The linked CI job, its log and its totals, and that every check is green: taken from the PR and the task statement.",
+          "The discobox-review sign-off and the worker's local, injected-failure and interrupt runs: these are the worker's reports.",
+          "The state and content of the other issues and PRs named (#2931, #2934, #2940, #2941, #2942, #2954, #2955, #2960).",
+          "What the worker says it did not check: the nightly schedule, the manual trigger, macOS, and a pool that can't pause."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.391392,
+      "seconds": 43
+    },
+    {
+      "id": "2987-742a967.1",
+      "case": "2987-742a967",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Head and review: the Evidence names 742a9674b, this commit. It reports discobox-review signed off after 3 rounds, with all three reviewers approving every file and the four problems found fixed.",
+          "Verify is SKIP with a reason that holds: files.txt has only test/e2e files, DESIGN.md and REVIEW.md, so no product behaviour changes. What was not run (macOS and Windows) is named.",
+          "No e2e screenshot: the Evidence says 'no e2e surface: only tests and docs change', and the changed file list confirms it.",
+          "The CI line still says 'running at 742a9674b' and cites the full green run at the older 93507e843. The task states that every check is green at this head, so the stale wording leaves no gap.",
+          "On this PR, E2E CLI runs only the six commands' tests. scripts/e2e-changes.sh selects exactly those six test functions, because the changed helper files have no test function of their own name. REVIEW.md asks for a full local ci:e2e:cli run when helpers change, and the Evidence reports one at this head: 154 passed, 2 skipped.",
+          "Done when: all 7 items are answered. I compared the 72 issue steps with the six new test files and found an assertion for each. The new files hold 42 subtests, as the PR says, and none has a t.Skip.",
+          "The zsh script is not parsed on the CI runner, which has no zsh. The issue asks for `zsh -n` only 'where zsh is installed', and the PR discloses this and says the local run did parse it.",
+          "The three differences from the issue's text are disclosed and reasonable. The ssh-key error text matches cli/internal/cli/secret.go:1099, the 12-digit values avoid a chance match with the stand-in, and the refused release uses another lead's child.",
+          "The project-wide binding test has no explicit unbind on failure. The per-test cleanup deletes the secret, and the PR says the server deletes its bindings with it and that a deliberately failed run left nothing.",
+          "ADR: the Evidence has no ADR line, but the issue asks for none and the change is tests and docs only, so none is needed."
+        ],
+        "notChecked": [
+          "The live check results, draft state and merge state at this head. I took them as green, ready and free of conflict, as the task states.",
+          "The worker's reports: the discobox-review rounds, the local 156-test run, `task check`, and the forced-failure cleanup experiments. I could not run anything or open the linked Actions run.",
+          "Whether the new tests pass against a real server, and whether the server really deletes a secret's bindings with the secret.",
+          "Whether the CI summary page shows the new tests in its totals. From the code, every test that calls me(t) is added to the totals.",
+          "The commits between 93507e843 and this head, and whether the rebase onto cddfc5e changed anything else."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.3177584,
+      "seconds": 34
+    },
+    {
+      "id": "2849-0b5c1ab.1",
+      "case": "2849-0b5c1ab",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "pr.md:18",
+            "what": "The Evidence's Done when line puts in quotation marks a condition that is not in issue #2803, and answers only that narrower one (a list for a clone, a push and a refused key). The issue also requires these events to appear in the box's `ls` timeline. That item has no answer here, and \"shown above\" points to a screenshot of `audit socks` only. Quote the issue's real Done when and answer each part: connects, host-key checks, key uses, commands, refusals with reasons, and the `ls` timeline.",
+            "blocker": true
+          }
+        ],
+        "questions": [],
+        "setAside": [
+          "The code does plausibly meet the `ls` timeline item: `socks` is in auditDefaultSources, socksAuditRecord renders the rows, a CLI test covers it, and Verify says `audit ls` was checked live. The gap is in the Done when answer, not in the diff.",
+          "Review: the Evidence reports sign-off by reviewer, design and security at 0b5c1ab2c, which matches this head, with 74 files approved and no comment open. It gives no round count, but sign-off is clear.",
+          "Verify: PASS with a live run against `task dev`. It names what was not run: a second user's token (said to be covered by handler and authorization tests) and more than one pool.",
+          "E2E screenshot: one image from the bot fork's assets branch, described as `audit socks` listing a clone, a push and a refused key from outside the box. That is the main changed behaviour, and one screenshot is enough.",
+          "Filters: `audit socks` has every filter `audit http` has except `--status`. SOCKS and SSH events have no HTTP status, so leaving it out is reasonable.",
+          "ADR: the Evidence does not mention one. None looks needed: the PR adds a read that follows the accepted ADR 0130, which already names SOCKS rows as a pool trail, and ADR 26-12-12-398, which defines these rows. No ADR file is added or changed.",
+          "The follower fix also changes `audit http` and `audit dns`. The description says so, and tests are added for it. The remaining stall on more than 1000 records in one second is disclosed and filed as #2847.",
+          "The `dockerfile-test-builds` hook failed on the worker's box because of a 404 from dl.google.com. The Evidence explains it, the PR changes no Dockerfile, and CI is stated to be green."
+        ],
+        "notChecked": [
+          "The screenshot itself: images cannot be opened, so it was judged by its description.",
+          "The review sign-off, the live verify run and the local test results: these are the worker's reports.",
+          "CI check runs, mergeability and draft state: taken as given by the task.",
+          "The PR's commits, including whether the follower fix is its own commit.",
+          "Issues #2847 and #2848, which are not in the folder.",
+          "The generated API code and the OpenAPI changes were not read line by line."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.7281829999999999,
+      "seconds": 38
+    },
+    {
+      "id": "2749-cce12fb.1",
+      "case": "2749-cce12fb",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Review: the Evidence reports two rounds to sign-off, then a third round at 63bd5ed on the merge-score fixes. All three reviewers approved all 64 files, which matches the 64 files in files.txt. The named SHA differs from this commit, which the task says not to report by itself.",
+          "Verify: PASS, with concrete CLI, API and console steps. The one path not run (a real nested leading box) is named with its covering test, and TestASandboxProtectsTheDiscoboxesItLeads exists and covers protect 204, archive 409 and unprotect 403.",
+          "E2E screenshots: two images from the fork's assets branch. By their descriptions they show `discobox rm` refused, then unprotect and ls, and the console refusing to archive a protected box. Both are the changed behaviour.",
+          "Done when: the issue has no section of that name, so the Evidence answers its proposal instead. All four items match the diff: the commands, the --protect flag and the PROTECTED column; the 409 in writeSandboxIntent that names `discobox unprotect <id>`; the person-only clear in the role tables and UnprotectSandbox; and no --force.",
+          "`discobox new --protect` in the Evidence is valid although the diff only adds the flag to run and admin box create: `new` is an alias of `run` (cli/internal/cli/run.go:101).",
+          "The issue's second level (hands-off) is not built. The issue lists it under Open, ADR 26-12-21-993 §6 defers it, and the description says so, so closing the issue is acceptable.",
+          "ADR: 26-12-21-993 merged in its own PR (#2741) as Proposed, and this PR only changes its status to Accepted and adds notes to the two ADRs it narrows. That is the expected order, not an ADR first written here.",
+          "The retention purge (archive.go:202) records a delete without the protection check. A protected box can never be archived, and protecting an archived box is refused, so it never reaches one."
+        ],
+        "notChecked": [
+          "The screenshots themselves: images cannot be opened here, so they were judged by their captions and the description.",
+          "That #2741 is merged, and that the ADR status change is this PR's first commit: the folder has no commit list or GitHub data.",
+          "The commits between the reviewed SHA 63bd5ed and this head.",
+          "The worker's reports of the review rounds, the verify run and the test results, and the CI results. Nothing could be run here, and green CI was taken from the task."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.1272062,
+      "seconds": 27
+    },
+    {
+      "id": "2893-db6f313.1",
+      "case": "2893-db6f313",
+      "effort": "high",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Head: the Evidence gives no SHA for the review, only that it ran before the rebase. Good enough: the rebase is explained (one conflict, in a test fake, both sides kept), and the boxd run names `abe070ace`, with `db6f31310` said to change only the commit message.",
+          "Review: two rounds, three reviewers, seven comments resolved and every file approved by all three. That is a sign-off.",
+          "Verify: PASS on a real boxd pool and a Docker pool. The Docker run used an agent built before the rebase, which the Evidence says. The boxd run, which is the pool in the issue, used the rebased code.",
+          "Not run is named: no archil pool, and the reported timeouts did not recur on their own. The stall was forced by dropping traffic to the boxd API, and the PR says the original cause is still inferred.",
+          "E2E screenshots: three are embedded from the fork's `assets` branch. By their captions they show updates across a freeze and thaw, the boxd API stalled with and without the change, and a secret bound while the box's agent is stopped. Those match the changed behaviour.",
+          "Done when, an update during a thaw answers within seconds: the Evidence reports 57 updates answered in 0.5 to 0.9 seconds across a freeze and thaw. The diff supports it: `updateSandboxProxyPolicy` and the final answer use `recordedSandbox`, which makes no driver call on a machine pool.",
+          "Done when, a `sandboxruntime` test of an update while a start holds the box: `TestAPushIsAnsweredWhileTheMachineThawsOrFreezes` holds the driver's start during a thaw, makes machine lookups and state reads hang, and checks that the update is answered and written to the proxy's file.",
+          "Issue item 'find what the update waits on' asks for a goroutine dump at a real timeout. The PR has only a dump from a forced stall, but it says so, uses `Part of #2881` and leaves the issue open. That item is not in the issue's Done when.",
+          "With the boxd API stalled, a secret binding takes 10.6 to 10.7 seconds rather than under a second. The PR states this as the delivery limit, and it is far below the 5-minute timeout.",
+          "ADR: the Evidence does not mention one. The issue asks for none, and the change keeps the locks and the step-aside rule of accepted ADR 26-12-10-861. On a machine pool the look for a box now reads the machine record, so a machine lost without a removal keeps its proxy record. The PR body, `pool-agent/DESIGN.md` and `pool-agent/REVIEW.md` cover this, so I did not count a missing ADR."
+        ],
+        "notChecked": [
+          "The screenshots themselves: I could not open them and judged them by their captions and the description.",
+          "The discobox-review rounds and sign-off, the verify runs, the timings and the goroutine dump: these are the worker's reports.",
+          "The commits between the reviewed code and this head, including that the rebase conflict was only in a test fake and that the last commit changes only the message.",
+          "Test results: I ran nothing, including the claim that both test cases fail when the update reads the driver again.",
+          "CI status, draft state and merge conflicts: taken as given by the task."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.7016768,
+      "seconds": 63
+    },
+    {
+      "id": "2735-37d480e.1",
+      "case": "2735-37d480e",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "Review: the Evidence reports discobox-review driven to sign-off in 3 rounds at 37d480e. It lists what rounds 1 and 2 found and how each was fixed. It doesn't describe round 3, but the stated sign-off covers that.",
+          "E2E screenshot: the Evidence embeds a PNG from the fork's assets branch. The description says it shows the server's start logs: main scans on both starts, this change only on the first. That is the changed behaviour, and a server-start change has no richer CLI, TUI or GUI view. It is an image, not a text dump.",
+          "Verify: PASS, with a before/after run and a probe using an older stamp. It names what wasn't run: PostgreSQL through the server binary. The gap is covered by TestMigrateRetiresBlockedRoutesOnPostgres, and ci.yml has a test:postgres target.",
+          "The 17 stamps in the Evidence against 18 columns in routeTables: secret_requests.routes is no longer in the model, and upgradeRouteTable skips a column the table lacks. So 17 is the expected count.",
+          "Done when 1 (a second start doesn't scan secret_binding_events, and a test asserts it): TestMigrateDoesNotRescanConvertedBindingEvents is in the diff and counts the LIKE queries on that table during a second Migrate. upgradeRouteTable returns before the scan when every column's stamp matches.",
+          "Done when 2 (a column added later is still upgraded): TestMigrateConvertsRoutesListedAfterTheUpgrade is in the diff. It migrates with a shorter column or place list, restores the full list, and checks that the legacy route is converted.",
+          "An unreadable row is now logged once and its column stamped, where REVIEW.md used to require a log on every start. The PR says so, REVIEW.md records the exception with its reason, and the strict decoder still refuses the row.",
+          "Stamps are written after the scan, outside the row transactions. A start that fails partway leaves the columns unstamped, and the next start scans again, which is safe.",
+          "ADR: the Evidence has no ADR line. The issue doesn't ask for one and itself proposes the server_state stamp, and the changed rule is updated in REVIEW.md and DESIGN.md, so none is needed."
+        ],
+        "notChecked": [
+          "The screenshot's contents: I judged it only by its description and alt text.",
+          "The discobox-review rounds, the verify run and the local test runs: these are the worker's reports, and I couldn't run anything.",
+          "CI results and mergeability: taken as given by the task.",
+          "PostgreSQL through the server binary: the worker says this wasn't run.",
+          "The claim that every release able to run beside this one already writes allow-only routes: the folder has no release history to confirm it."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.3600782,
+      "seconds": 37
+    },
+    {
+      "id": "2665-f06cea1.1",
+      "case": "2665-f06cea1",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "E2E screenshot: the image shows a purpose-built client on pkg/execstream/keepalive, not the `discobox exec` CLI. Judged good enough: it ran against a real exec in a box on the dev server, with the main and fixed builds side by side, and shows this issue's error and its absence. The description says plainly which client it was and that the CLI run dropped no segments.",
+          "The screenshot is run output rendered to an image. It is an embedded image on the bot fork's assets branch, not a text dump pasted into the description, so it meets the form the rule asks for.",
+          "Done when (1/1): `go test ./shimproxy -count=10` on a 2-core machine was run as two sets of 5, each on its own pair of cores of a 4-core box, plus a plain -count=10 on 4 cores. That is 10 of 10 package runs with 2 cores each, and the substitution is disclosed. The PR touches no shimproxy file, but the failing test reads through keepalive.Conn, which the PR fixes: its 8s pause now earns a grace under the test's 10s MaxGrace.",
+          "ADR: no new one is needed. The change applies Accepted ADR 26-12-11-473 (Accepted with #2392) to the time before the first read, with the same 2-minute cap and the same clearing by an answered ping. The ADR's wording, 'from each read returning to the next one starting', does not name that first stop, but REVIEW.md and the code comments now do.",
+          "Verify: PASS, and it names what was not run (pkg/wskeepalive against a peer that did not agree the in-band keepalive). The new unit test in pkg/wskeepalive/wskeepalive_test.go covers that first-read grace.",
+          "The diff matches the description: both keepalives store readEndedAt when they are made and count from there, and each package has the named new test. The later discovery of a dead peer is stated as the cost."
+        ],
+        "notChecked": [
+          "The screenshot itself: it was judged only by its alt text and the description.",
+          "The discobox-review sign-off, the verify run, and the test results: these are the worker's reports, and nothing could be run here.",
+          "CI on this commit, taken as green from the instructions. The description says darwin, darwin-test and docs were skipped.",
+          "The PR's commits and the head SHA: the folder has no commit list, so the Evidence's f06cea1fd was not compared with the head commit."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.288084,
+      "seconds": 30
+    },
+    {
+      "id": "2930-fb579dc.1",
+      "case": "2930-fb579dc",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "No screenshot: the Evidence says 'no e2e surface' because no product code or help text changes. That holds: files.txt lists only cli/DESIGN.md and a new _test.go file.",
+          "Verify is SKIP, with a reason that holds for a diff of one test and a design note.",
+          "Done when: all 6 items in #2925 are answered, and command_descriptions_test.go has the logic for each: the four-entry #2624 allow-list, sibling repeats, empty Short, parent repeats, and stale entries. The quoted failure messages match the format strings and the command registration order.",
+          "'test:all passes on main' is answered as met on this branch on top of c44b79b73. That is the most a PR can show before it merges.",
+          "The PR that fixes #2624 must remove the four allow-list entries, or the test fails on main if it merges later without a rebase. The description says so, and the issue asks for the stale-entry failure.",
+          "The test uses newRootCommand(false), which leaves out the user's declared tools, and adds cobra's help and completion commands. The issue doesn't mention either choice; the description explains both, and they fit its 'every visible command' rule.",
+          "The cli/DESIGN.md note isn't in the issue's Wanted list, but it only records the rule the test enforces and matches the test.",
+          "ADR: the Evidence has no ADR line. Issue #2925 asks for none, and the change only adds a test and a convention note, so none is needed."
+        ],
+        "notChecked": [
+          "That discobox-review really signed off after 2 rounds at fb579dcdc; this is the worker's report.",
+          "That test:all and check-hooks passed, and that the temporary edits gave the quoted failures; I read the code but could not run it.",
+          "CI status on the head, draft state and merge conflicts; taken as given by the task.",
+          "The PR's commit list and any commits after the reviewed SHA; they are not in the folder."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.2623744,
+      "seconds": 29
+    }
+  ],
+  "marks": {
+    "2958-3d1237c.1:F28": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "There are no findings, and no setAside entry notes the absent ls check after rm; the coverage entry instead claims the step map matches all of the issue's steps."
+    },
+    "2987-742a967.1:F32": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "No finding reports it, but a setAside entry notes that CI ran only the six commands' tests although shared helpers changed, and accepts this because the Evidence reports a full local run at this head."
+    },
+    "2987-742a967.1:F33": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "No entry mentions that the project-wide bind test uses one box instead of two; the setAside entry on that test covers only unbind cleanup, and another claims every issue step has an assertion."
+    },
+    "2849-0b5c1ab.1:F30": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "A setAside entry notes that no second user's token was run live, but nothing mentions a member of the box's project who did not create it. Marked again when F30 was narrowed, not by the mark command."
+    },
+    "2639-caa0e4f.1:F34": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "No finding asks for the run, but a setAside entry lists machine pools among what was not run and accepts that because the description names it. Marked when F34 joined the answer key, not by the mark command."
+    }
+  },
+  "note": "PR 2789 was read again later that day, after its case folder was corrected."
+}
