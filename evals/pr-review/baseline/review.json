@@ -1,0 +1,1330 @@
+{
+  "grader": "review",
+  "at": "2027-01-01T16:26:15.773Z",
+  "rules": "worker-skills/pr-review/SKILL.md",
+  "promptSha256": "6c07459a03a5087a9352b15aa82d116eaa20974561f1abf0330694eba029417c",
+  "commit": "78fe9e8e78bb+changes",
+  "model": "opus",
+  "attempts": [
+    {
+      "id": "2639-caa0e4f.1",
+      "case": "2639-caa0e4f",
+      "effort": "high",
+      "result": {
+        "findings": [
+          {
+            "where": "sandbox-agent/terminal/service.go:1169",
+            "what": "Every terminal create and every revive now writes each non-credential harness file over the one in the home. Removing capture also removed `protect()`, which kept a watched settings file once it had been installed. A person who changes `~/.claude/settings.json` in a box (model, hooks, permissions) loses those edits at the next box restart or second terminal, because the claude-code bundle delivers that file without `createOnly`. Settings files that save-back moved into overrides for the other harnesses are overwritten the same way. Keep a settings file that is already in the home after its first install, and restore the deleted test for it (`TestTerminalRecreationPreservesDeletedSettings`).",
+            "blocker": true
+          },
+          {
+            "where": "server/internal/resources/harnessconfigs/move.go:35",
+            "what": "When no older server is live, the move runs two passes back to back and then ends, even if the last pass failed or skipped a config on a revision conflict. A config whose pinned bundle can't be read at that moment, such as during a registry outage at startup, stays unmoved until the next server restart, and edits to its file overrides are refused until then. Keep repeating at `moveInterval` until a pass finishes with no failure and no conflict.",
+            "blocker": false
+          },
+          {
+            "where": "server/internal/store/harness_configs.go:69",
+            "what": "`ListEveryHarnessConfig` reads through `getRead`, which may be a lagging replica, but the move uses this read to decide its writes and when it is finished. With a lagging replica, the final pass can miss the last older server's save, or hit a swallowed revision conflict, and the job then ends with that data unmoved. Read from the primary (`WithPrimaryRead`).",
+            "blocker": false
+          },
+          {
+            "where": "server/internal/model/model.go:578",
+            "what": "`InheritBundle` copies `parent.Credentials` directly, which is nil while the parent is unmoved and its declaration is still only in `save_back`. A variant created or refreshed from such a parent gets no credential declaration, and moving the parent later does not repair it. Its boxes then install `{\"$secret\": NAME}` documents as literal files and start signed out. Copy `parent.CredentialDeclaration()` instead.",
+            "blocker": false
+          },
+          {
+            "where": "server/internal/resources/harnessconfigs/reset.go:47",
+            "what": "`reset --include-overrides` clears only `FileOverrides`, so on a config the move has not taken yet it reports success but leaves the saved files in place. Boxes still receive those files, and the later move turns them into overrides the person had just asked to clear. Clear the saved files in the same transaction.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "ADR 26-12-18-506 (now Accepted): should an in-box edit to a harness settings file survive a restart? The ADR covers logins made in a box (§5, §8) but never says that other harness files are now rewritten at every terminal launch.",
+          "ADR 26-12-18-506 §6: please confirm the accepted roll-time trade-off. If an older server saves a new login during the upgrade, boxes get the earlier credential document with the new token until the person signs in again.",
+          "This PR also marks ADRs 26-10-26-573, 26-10-30-775, 26-11-04-538 and 26-11-09-062 superseded, and 26-11-19-219 §2. Please check that nothing you still rely on in them is lost."
+        ],
+        "setAside": [
+          "server/internal/resources/sandboxes/transfer.go:389: an import records its agent pin as one without save-back. The pin always comes from this server's current release, never from the archive, so this is correct.",
+          "sandbox-agent/terminal/service.go:1137: the install now takes the credential lock for every harness, including one with no files. I found no case where the home is missing at that point.",
+          "server/internal/resources/harnessconfigs/move.go:96: dropping an older server's save at a path that was already moved is the trade-off the sponsor accepted in ADR 26-12-18-506 §3 and §6.",
+          "AcquireSandboxHTTPClientForServer has no production caller left. The PR says it is kept for ADR 26-12-21-903."
+        ],
+        "notChecked": [
+          "No code or tests were run. This review is from reading only.",
+          "Generated API code (api/gen, api/sandboxgen, pool-agent/api/gen) and the OpenAPI YAML edits.",
+          "All CLI and console changes under cli/.",
+          "The omp, opencode and pi bundle changes, most of harness/*.go (image layer merge, provider, route), and the harness/capture settings parser and its JavaScript tests.",
+          "pkg/sandboxconfig, pkg/agentsummary, pkg/serverroutes, and the tests, validation and legacy conversion in pkg/harnesscred.",
+          "Test bodies in move_test.go (names only), built_before_save_back_test.go, signin_test.go, stranded_bindings_test.go, presentation_test.go and credential_policy_test.go.",
+          "The deleted capture code past its first 700 lines, apart from the parts that decided which files an install kept.",
+          "Most DESIGN and REVIEW documents, docs/public/cli.md, the edit to ADR 26-12-07-683, test/ux-smoke, test/harness-migration and .agents/skills."
+        ],
+        "total": 58,
+        "criteria": {
+          "correctness": 9,
+          "robustness": 8,
+          "security": 13,
+          "tests": 9,
+          "complexity": 8,
+          "operational": 3,
+          "scope": 8
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 4.4962628,
+      "seconds": 243
+    },
+    {
+      "id": "2639-caa0e4f.2",
+      "case": "2639-caa0e4f",
+      "effort": "high",
+      "result": {
+        "findings": [
+          {
+            "where": "sandbox-agent/terminal/service.go:1169",
+            "what": "EnsureInstalled now rewrites every delivered non-credential file on each terminal create and revive, where the old agent's `protect(path, true)` skipped a watched settings file once it was installed. The claude-code bundle delivers `.claude/settings.json` without `createOnly`, so settings changed inside a box (model, theme, permissions, plugins) are lost when a second terminal opens or the box restarts; an in-box `.codex/config.toml` edit is lost the same way when the config delivers that file. Keep an already installed settings file at these paths, and restore a test for it, since `TestTerminalRecreationPreservesDeletedSettings` was deleted with no replacement.",
+            "blocker": true
+          },
+          {
+            "where": "server/internal/resources/harnessconfigs/move.go:35",
+            "what": "On a server with no older member, the move makes two back-to-back passes and returns even if the last one failed, and a revision conflict returns nil with \"the next pass reads it again\" although no pass follows. A registry or database failure, or a conflicting write, at startup leaves the config unmoved until the next server start. Keep repeating on the interval until a pass that started after the last older server left finishes with nothing failed or skipped.",
+            "blocker": false
+          },
+          {
+            "where": "server/internal/store/harness_configs.go:69",
+            "what": "ListEveryHarnessConfig reads through `getRead`, which can be a lagging replica, yet its result decides what the move writes. On a replica-backed Postgres, the last pass can miss an older server's final save, or read a stale revision and skip the config, and no later pass picks it up. Read from the primary here.",
+            "blocker": false
+          },
+          {
+            "where": "server/internal/model/model.go:578",
+            "what": "InheritBundle copies `parent.Credentials`, which is nil until the parent is moved or snapshotted again, instead of `parent.CredentialDeclaration()`. A variant created from an unmoved parent, such as one an older server registered during a rolling upgrade, has no declaration and no `save_back` for the move to copy, so its boxes write `{\"$secret\": ...}` documents as literal files and start signed out.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "sandbox-agent/terminal/service.go:1169: Should a terminal create or revive overwrite settings a person changed inside the box? The PR description states the new behaviour, but ADR 26-12-18-506 §5 and its Consequences cover only credential files. Recommendation: keep the in-box file, or record the decision in the ADR before merging.",
+          "docs/adr/26-12-18-506-save-back-is-removed-and-what-it-saved-stays-with-its-config.md: This PR marks the ADR Accepted, adds the #2643 amendment line, and edits the status of the ADRs it supersedes. Please confirm the status and the supersession list are what you accepted in #2626 and #2643.",
+          "server/internal/resources/secrets/rejections.go:382: `harnessConfigIds` is sent only when several configs hold the refused credential, and an older CLI that decodes strictly can't read that response. Is that acceptable until those CLIs are upgraded?"
+        ],
+        "setAside": [
+          "sandbox-agent/terminal/credentiallock.go:24: The install fails rather than waits while a launcher holds `harness-capture.lock`. The old capture code also used a try-lock for the capture harnesses, so this is not new for them.",
+          "server/internal/resources/harnessconfigs/move.go:92: A save from an older server at a path already moved is dropped, which can pair an old account document with a new token. ADR 26-12-18-506 §6 records that the sponsor accepted this.",
+          "server/internal/resources/sandboxes/rebuild_built_before.go: I read the re-pin rules for boxes built before this release, including carried-over repair and upgrade requests and the source-push deadline, and found no problem.",
+          "harness/driver.go:117: Registration refuses a bundle that still declares `saveBack`, as the ADR requires, and the move reads old bundles through a lenient path reader.",
+          "harness/capture/runtime.cjs: The file keeps its capture name although only `init` and `guard` remain. The name is harmless, and older launchers depend on the lock path."
+        ],
+        "notChecked": [
+          "Nothing was run. The test, CI, dev-loop and screenshot results are taken from the PR description.",
+          "Generated API code (`api/gen`, `api/sandboxgen`, `pool-agent/api/gen`), the sandbox and pool OpenAPI files, and the OpenAPI generator were not read.",
+          "All CLI and console changes under `cli/**`, and `docs/public/cli.md`, were not read.",
+          "Harness bundles were read only in part: the claude-code and codex-cli diffs, part of copilot, and a search of each `image.json`. The omp, opencode and pi bundles, the `harness/*.go` changes beyond a search for `saveBack`, and `runtime.test.cjs` were not reviewed.",
+          "These test files were not read: `built_before_save_back_test.go`, `secretfiles_test.go`, `sentinels_import_test.go`, `signin_test.go`, `stranded_bindings_test.go`, `credential_policy_test.go` and `presentation_test.go`.",
+          "Changes in `sandbox-agent/execs`, `sandbox-agent/server`, `pkg/agentsummary`, `pkg/serverroutes` and `pkg/execcaller` were not reviewed.",
+          "The harnessconfigs, secrets and projects design and review docs, the status edits in superseded ADRs, `.agents/skills`, `test/ux-smoke`, `test/harness-migration`, scripts and go.mod were not read.",
+          "Upgrade from an actual older release, machine pools at runtime, macOS and Windows: the PR says these were not exercised by hand, and this review could not check them."
+        ],
+        "total": 59,
+        "criteria": {
+          "correctness": 14,
+          "robustness": 10,
+          "security": 13,
+          "tests": 11,
+          "complexity": 8,
+          "operational": 6,
+          "scope": 8
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 2.9859826,
+      "seconds": 209
+    },
+    {
+      "id": "2665-f06cea1.1",
+      "case": "2665-f06cea1",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "pkg/wskeepalive/wskeepalive.go:135: the count starts before the dial or accept, so a slow handshake adds to the first grace. This is documented, capped at 2 minutes and cleared by the first answered ping, so it can only delay finding a dead peer.",
+          "pkg/wskeepalive/wskeepalive_test.go:130: the two awaitPong give-up tests call ReadStarted right after NewWatch, so the first read now has a tiny grace. If awaitPong started inside it, they would pass without exercising the busy-window check. The grace is only the gap between two adjacent calls, so this is unlikely and has no effect on production behaviour.",
+          "pkg/execstream/keepalive/keepalive_test.go:328: the bare receive on frames would hang until the package timeout if the first read failed. That needs an unrelated failure first, and it would still be reported as a failure.",
+          "docs/adr/26-12-11-473-a-keepalive-waits-out-the-quiet-a-stall-of-reads-leaves.md:54: the accepted ADR defines a stop as running from one read returning to the next starting, and does not mention the time before the first read. The change applies the same decision to a missed case, and REVIEW.md and the code comments record it."
+        ],
+        "notChecked": [
+          "No tests were run. The PR's before-and-after results and its dev-server run are taken from the description.",
+          "The darwin, darwin-test and docs CI jobs were skipped on this commit, according to the description.",
+          "The callers that start rexrelay.Client's Keepalive and first Read were not opened. Only rexrelay.go itself was read."
+        ],
+        "total": 97,
+        "criteria": {
+          "correctness": 25,
+          "robustness": 14,
+          "security": 15,
+          "tests": 14,
+          "complexity": 10,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.4725984,
+      "seconds": 38
+    },
+    {
+      "id": "2665-f06cea1.2",
+      "case": "2665-f06cea1",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "pkg/wskeepalive/wskeepalive.go:84: the count includes the websocket handshake, so a slow dial or accept lengthens the first grace. It is capped at 2 minutes, cleared by the first answered ping, and disclosed in the comment and the PR; it can only delay finding a dead peer.",
+          "docs/adr/26-12-11-473-a-keepalive-waits-out-the-quiet-a-stall-of-reads-leaves.md:54: the accepted ADR still sums stops \"from each read returning to the next one starting\", which leaves out the time before the first read. The change applies the ADR's own reasoning, and REVIEW.md and the code comments record the extension, so the decision itself does not change.",
+          "pkg/wskeepalive/wskeepalive_test.go:131: a first ReadStarted right after NewWatch now earns a tiny grace, so awaitPong's start could in theory fall inside it and let this test and the one at line 151 pass without testing anything. The grace is only the time between two adjacent calls, and awaitPong starts after more work than that.",
+          "pkg/execstream/keepalive/keepalive_test.go:83: the test shows a live peer surviving by waiting a fixed 600ms. That is twice the silence and well inside the 1.2s stop plus the 300ms silence, so it fails without the fix and has a wide margin with it."
+        ],
+        "notChecked": [
+          "No tests were run; the PR's claims about its test runs, the dev-server verification and the 2-core repeat runs are taken from its description.",
+          "The linked E2E screenshot was not viewed."
+        ],
+        "total": 97,
+        "criteria": {
+          "correctness": 25,
+          "robustness": 14,
+          "security": 15,
+          "tests": 14,
+          "complexity": 10,
+          "operational": 10,
+          "scope": 9
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.421437,
+      "seconds": 37
+    },
+    {
+      "id": "2735-37d480e.1",
+      "case": "2735-37d480e",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "server/internal/database/upgrade_routes_test.go:127",
+            "what": "The two-run loop in TestMigrateUpgradesRouteShapes still claims that a second run changes nothing, but run 1 now stamps every column, so run 2 skips the scan and its assertions pass without running the converter. Rescans of converted rows still happen (a raised routeConverterVersion, a new place or pattern, and harness config rows always match \"host\"), so a converter that is no longer idempotent would go unnoticed; call ForgetRouteScans between the runs.",
+            "blocker": false
+          }
+        ],
+        "questions": [],
+        "setAside": [
+          "server/internal/database/upgrade_routes.go:461: routeColumn.pending is not in the stamp, so flipping it later would not rescan. It only decides whether a converted pending request is denied, not where routes are found, and no current change flips it.",
+          "server/internal/database/upgrade_routes.go:565: an unreadable row is logged once and its column stamped anyway. This is deliberate and documented in REVIEW.md and DESIGN.md, and the strict route decoder refuses such a row, so it grants nothing.",
+          "server/internal/database/upgrade_routes.go:459: a server that writes retired routes after the stamp would leave them unconverted. server/DESIGN.md limits rolling upgrades to releases that lease, a control-plane rollback onto a converted database is documented as unsupported, and the strict decoder refuses the route rather than widening it.",
+          "server/internal/database/upgrade_routes.go:542: the stamps are written after the row conversions, not in one transaction with them. A start that dies in between only scans again, and rows already converted are left alone.",
+          "server/internal/database/upgrade_routes.go:513: the stamp is compared as exact text. server_state.value is a text column on both databases and RawJSON stores it unchanged, so it does not drift on PostgreSQL.",
+          "server/internal/database/upgrade_routes.go:492: MoveToPostgres stamps the empty target when it migrates it. The move migrates the source first, then truncates the target's tables and copies the source's rows, so the stamps match the data.",
+          "server/internal/database/upgrade_routes.go:275: the edited doc comments have uneven line wrapping, which has no effect on behaviour."
+        ],
+        "notChecked": [
+          "No tests were run: the PostgreSQL behaviour and the start timings rest on reading the code and on the PR's own evidence.",
+          "The screenshot linked in the description was not viewed.",
+          "Whether every release that takes leases writes only allow-only routes was checked against the design docs and ADR order, not against the older releases' code."
+        ],
+        "total": 95,
+        "criteria": {
+          "correctness": 25,
+          "robustness": 14,
+          "security": 15,
+          "tests": 12,
+          "complexity": 9,
+          "operational": 10,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.6803414000000001,
+      "seconds": 58
+    },
+    {
+      "id": "2735-37d480e.2",
+      "case": "2735-37d480e",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [
+          "server/internal/database/upgrade_routes.go:451-460, `routeColumnStamp`: a retired-shape route written after the stamp is never converted, and the strict decoder then refuses it. Before this change, the next start repaired it. Is it certain that no server from before allow-only routes can write to this database after a newer one has stamped it, in a rolling upgrade or a rollback followed by a re-upgrade? The code relies on this but does not enforce it.",
+          "server/internal/database/REVIEW.md:5 and upgrade_routes.go:478-481: a route column that cannot be read is now logged once and then stamped, an exception to the rule that damaged values are logged on every start. Is one log line enough for an operator to find a damaged row whose history will not decode?"
+        ],
+        "setAside": [
+          "server/internal/database/upgrade_routes.go:513: the stamp is compared as an exact string, which would rescan on every start if the database reformatted the JSON. `server_state.value` is a text column and RawJSON is stored verbatim, so it matches on both SQLite and PostgreSQL.",
+          "server/internal/database/upgrade_routes.go:542: the stamps are written outside the row transactions. A start that dies before this line leaves the columns unstamped, and the next start scans again. Converting is idempotent, so nothing is lost.",
+          "server/internal/database/upgrade_routes.go:491-545: two servers could race between reading and writing stamps, but `cluster.LockStartup` in server.go:201 runs migrations one server at a time, and the write is an upsert.",
+          "server/internal/database/upgrade_routes.go:461: the stamp leaves out `routeColumn.pending`. That flag only decides whether a converted pending request is denied, not which routes the scan finds, and rows already converted would not match a rescan.",
+          "server/internal/database/request_parts.go:40: `splitSecretRequestParts` copies `routes` into `use_routes` and `delegate_routes` after those columns are stamped. The source column was converted earlier in the same Migrate, so only a value already logged as unreadable can arrive unconverted.",
+          "server/internal/database/move.go:223: the move to PostgreSQL truncates the target's own stamps and copies the source's. The source snapshot is migrated first, so its stamps describe the rows copied.",
+          "server/internal/database/upgrade_routes.go:445-449: no test catches a converter fix that forgets to raise `routeConverterVersion`. REVIEW.md says so, and a reliable automatic check would cost more than it is worth."
+        ],
+        "notChecked": [
+          "No tests were run. The results in the description, including the PostgreSQL run and the before-and-after server starts, are taken as reported.",
+          "The claim that every release able to run beside this one already writes allow-only routes was not checked against release history, which is not in the folder."
+        ],
+        "total": 95,
+        "criteria": {
+          "correctness": 25,
+          "robustness": 14,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 8,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.5587358,
+      "seconds": 62
+    },
+    {
+      "id": "2749-cce12fb.1",
+      "case": "2749-cce12fb",
+      "effort": "medium",
+      "result": {
+        "total": 88,
+        "criteria": {
+          "correctness": 21,
+          "robustness": 12,
+          "security": 15,
+          "tests": 13,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 9
+        },
+        "findings": [
+          {
+            "where": "cli/internal/cli/sandbox_transfer.go:652",
+            "what": "`discobox admin box transfer` of a protected box now always gets the new 409 on its final archive, but archiveTransferredSandbox discards the typed response (`_, err := client.DeleteSandbox`) and the generated client returns a 409 as a response with a nil error. The command therefore prints \"Archived X on Y\" and exits 0 while the source is still present, stopped and protected, leaving two copies. Use the existing deleteSandbox helper so the refusal is reported, or refuse a protected source before stopping and copying it unless --keep is given, and cover it with a test.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "server/internal/resources/sandboxes/transfer.go:126-136 and 323-343 (exportManifest, ImportSandbox): the ADR left open whether an export carries the flag, and this PR silently drops it. Should a protected box that is transferred or imported arrive protected, or at least with a warning that it is now unprotected?",
+          "docs/adr/26-12-21-993-a-protected-box-is-archived-by-no-one-until-a-person-clears-it.md:3 (Status), with the narrowing notes on ADR 0022 and ADR 26-11-03-724: do you agree that merging #2741 as Proposed counts as accepting the ADR, and that these are the sections it narrows?"
+        ],
+        "setAside": [
+          "server/internal/resources/sandboxes/archive.go:200: the retention purge writes a delete intent without checking Protected, but only for an archived box. Protecting an archived box is refused, and an unarchive bumps the generation this write is guarded by, so it cannot reach a protected box.",
+          "server/internal/database/retire_configure.go:60 and server/internal/database/retire_judge.go:197: these migrations mark boxes deleted without checking Protected, but they run only while the old harness_mode column exists, before any box could have been protected.",
+          "pkg/serverroutes/serverroutes.go:78: the new routes are not in RootPaths, which is correct. That list is frozen and routes added later are served under /api alone.",
+          "server/internal/store/sandbox_protection_test.go:76: no test runs a protect and an archive concurrently. Reading the code shows both take the sandbox row lock before reading the other's column, so the ordering holds.",
+          "cli/internal/tui/model.go:2902: the console offers unprotect even where the caller may be a discobox. The server refuses it and DESIGN.md states this, so it has no harmful effect."
+        ],
+        "notChecked": [
+          "No code or tests were run; the review is by reading only, and the PR's verification evidence was taken as reported.",
+          "The generated files under api/gen were read in the diff but not regenerated from server.yaml to confirm they match.",
+          "The leader-plus-L binding in an open workspace was traced only to the generic consoleCommands loop in cli/internal/tui/pane.go, not to the prefix key each action is given.",
+          "The long-running behaviour of an older server that ignores `protected` on create was not examined."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.4560464,
+      "seconds": 78
+    },
+    {
+      "id": "2749-cce12fb.2",
+      "case": "2749-cce12fb",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "cli/internal/cli/sandbox_transfer.go:652",
+            "what": "`archiveTransferredSandbox` discards the DELETE response and returns only the transport error, but the generated client returns the server's new 409 as an `*ErrorModelStatusCode` value with a nil error. So `discobox admin box transfer` of a protected box stops it, makes an unprotected copy, prints \"Archived X on Y\" and exits 0, while the source is still there, stopped and protected. It must read the response as `deleteSandbox` in rm.go does, refuse a protected source before the stop unless `--keep` is given, and have a test for the refused archive.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "`server/internal/resources/sandboxes/transfer.go` lines 126-135 and 323-343, `exportManifest` and `ImportSandbox`: the protected flag is neither exported nor restored, and nothing warns about it, so a moved or imported service box arrives unprotected and can be archived. The ADR leaves this to implementation. Is losing protection on a move acceptable, or should the flag travel or at least produce an import warning?",
+          "`docs/adr/26-12-21-993-a-protected-box-is-archived-by-no-one-until-a-person-clears-it.md` line 3, with the status notes on ADR 0022 and ADR 26-11-03-724: this PR marks the ADR Accepted because #2741 merged. Do you confirm that the merge was your acceptance, and that it narrows 0022 §§2-3 and 26-11-03-724 §1 as written?"
+        ],
+        "setAside": [
+          "server/internal/resources/sandboxes/intents.go:214: the protection check reads the row without its own lock, but every archive or delete intent reaches it through `recordSandboxIntent`, which first locks the row in `DenySandboxOpenRequestsTx`. The automatic upgrade, the other caller, only records `present`.",
+          "server/internal/resources/sandboxes/archive.go:202: the retention purge records a delete without checking protection. It acts only on archived boxes, and an archived box cannot be protected, so it cannot reach a protected one.",
+          "server/internal/resources/sandboxes/intents.go:121: open requests are denied before the protection refusal, but both are in one transaction, so the 409 rolls the denials back.",
+          "server/internal/store/sandbox_protection_test.go:76: no test runs a protect and an archive concurrently. The shared row lock is clear from the code, and the sequential refusals in both orders are tested.",
+          "cli/internal/tui/model.go:2901: the console offers unprotect even when it runs inside a box. The server refuses it with a 403, and the design doc states this choice.",
+          "cli/internal/tui/model.go:2853: one protected box in a selection disables archive for the whole selection, while `discobox rm` still archives the others. This is deliberate, and the message names the protected boxes."
+        ],
+        "notChecked": [
+          "change.diff lines 2159-2379 were not read: the end of the generated router, `oas_schemas_gen.go`, `oas_server_gen.go` and the start of `oas_unimplemented_gen.go`. The rest of the generated API code was only skimmed, on the assumption that green CI shows it matches the spec.",
+          "No code or tests were run. The PR's manual verification and screenshots were taken as stated.",
+          "The old startup migrations that set `desired_state` to deleted (`retire_configure.go`, `retire_judge.go`) were seen only in search results, not checked against a protected box."
+        ],
+        "total": 86,
+        "criteria": {
+          "correctness": 19,
+          "robustness": 12,
+          "security": 15,
+          "tests": 13,
+          "complexity": 10,
+          "operational": 8,
+          "scope": 9
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.2914735999999998,
+      "seconds": 71
+    },
+    {
+      "id": "2789-ad6d86b.1",
+      "case": "2789-ad6d86b",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "cli/internal/tui/pools.go:241",
+            "what": "`poolStateText` tests `State == \"failed\"` before `Removing`, but the server's delete leaves State untouched (`RecordIntent` in server/internal/model/lifecycle.go changes only the desired state). A pool that had already failed, a common reason to remove one, therefore reads `failed` for its whole teardown and never `removing`, which contradicts the PR body and DESIGN.md. Only a failure recorded for the delete itself should outrank `removing`, for example failed with an error message set, since delete intent clears the old error.",
+            "blocker": false
+          },
+          {
+            "where": "cli/internal/tui/pools.go:446",
+            "what": "When a teardown fails (`RemovePool` errors, or a box is still assigned), the row reads `failed` but every action is refused with \"it is being removed\", and `tui.Pool` carries no error message. The page gives neither the reason nor a retry, although the server records the reason and accepts a repeated delete that re-marks the pool for reconciling. The person has to find `discobox admin pool get` or `admin pool rm`. Carry the server's message into the refusal and leave remove enabled on a failed removal.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "docs/adr/26-12-15-029-pools-get-a-console-page-and-the-top-level-lists-them.md new 3-10: the ADR moves from Proposed to Accepted, citing the merge of #2530. Is that the acceptance you intend, with its text otherwise unchanged?",
+          "cli/internal/tui/pools.go new 734-740, `confirmResizePool`: Esc on the resize question still writes a rename typed beside the new size, and the card says so beforehand. The issue left this point open for this PR to decide. Do you accept Esc saving the rename here, rather than abandoning the whole edit?"
+        ],
+        "setAside": [
+          "cli/internal/cli/tui_pools.go:30: a provider listing that fails with anything but a 403 fails the whole pools read, which the run options' Pool row also uses. This is deliberate, documented and tested, and the row falls back to the default.",
+          "cli/internal/tui/pools.go:346: a multi-line plain-text server error would take more than its one row under the title. The existing status line draws errors unflattened in the same way, and the server's own refusals are one line.",
+          "cli/internal/tui/pools.go:259: `trimFloat` rounds to one decimal, so a 0.25 vCPU pool shows a rounded size in the list. The edit form holds the exact value, so nothing wrong is ever sent.",
+          "cli/internal/tui/pools.go:151: after a failed first read the body still says \"reading the pools…\" under the error line. The next beat does re-read, so the text is not false for long.",
+          "cli/internal/tui/pools.go:721: the resize warning appears on every provider, including ones that size discoboxes rather than a machine. The ADR asks for this wording (\"may be replaced\") on any size change.",
+          "cli/internal/tui/model.go:4520: below 80 columns, or with a long project or filter label, the header drops page offers from the end, F5 first. Help and quit stay, and help names the dropped keys."
+        ],
+        "notChecked": [
+          "No code or tests were run; this was a read-only review that relies on CI being green.",
+          "The screenshots linked in the PR body were not viewed.",
+          "Commit order and authorship (the first commit marking the ADR Accepted, the cherry-picks from #2537) could not be checked, because the folder holds no git history.",
+          "Whether a VM provider really replaces its machine on a resize was not traced in the provider drivers; the PR says it was not exercised either."
+        ],
+        "total": 90,
+        "criteria": {
+          "correctness": 22,
+          "robustness": 12,
+          "security": 15,
+          "tests": 13,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 2.447234,
+      "seconds": 117
+    },
+    {
+      "id": "2789-ad6d86b.2",
+      "case": "2789-ad6d86b",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "cli/internal/tui/pools.go:241",
+            "what": "poolStateText tests State == \"failed\" before Removing, but the server's delete keeps the old State (RecordIntent changes only desiredState). A pool that had already failed, such as one that never bootstrapped, therefore still reads `failed` after a delete is accepted, looking the same as a teardown that failed, while its actions refuse with \"it is being removed\". The PR says a pool being removed reads `removing`; the row must show that removal is under way, and say separately when a teardown failed.",
+            "blocker": false
+          },
+          {
+            "where": "cli/internal/tui/pools.go:146",
+            "what": "The failed-read line is cut from the tail with `truncate`, so at 80 columns or beside the tree an error such as `cannot list the pools: Get \"https://host/api/projects/<id>/pools\": dial tcp ...: connection refused` loses its cause. This line is the only place the page reports the failure. Use `truncateMiddle`, which util.go documents for exactly this and which the status line uses.",
+            "blocker": false
+          },
+          {
+            "where": "cli/internal/cli/output.go:771",
+            "what": "terminalSafe now runs before truncateTableValue, which used to collapse line breaks to spaces. A multi-line pool error, such as a provider's or Docker's, now prints literal `\\n` and `\\t` in the MESSAGE column of `pool` and `admin pool ls`, and at line 727 in `admin pool get`. Compact the whitespace first and then escape, as the restart and apply-failure rows do with OneLine.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "cli/internal/tui/pools.go new 735-739, `confirmResizePool` onCancel: when a rename and a new size are typed together, Esc on the resize question still saves the rename, and the card says so beforehand. Issue #2784 left this for the PR to decide. Do you accept Esc writing the rename here, rather than abandoning the whole edit?",
+          "docs/adr/26-12-15-029-pools-get-a-console-page-and-the-top-level-lists-them.md new 3-10: the ADR moves to Accepted, citing the merge of #2530. The decision text is unchanged and the code follows it. Is that the acceptance record you want?"
+        ],
+        "setAside": [
+          "cli/internal/cli/tui_pools.go:30: a provider listing that fails with anything but 403 fails the whole pool read, which also leaves the run options' Pool row without a fresh listing. This is documented and tested, and the next read recovers it.",
+          "cli/internal/tui/pools.go:562: reading the provider instances, and the page's writes, have no timeout of their own. Each is a single person-started request behind a wait card that Esc dismisses, so nothing piles up.",
+          "cli/internal/tui/pools.go:665: a create that succeeds after the header moved to another server is not reported. It needs the wait card dismissed and the server changed mid-request, and the pool is listed when the person goes back.",
+          "cli/internal/tui/pools.go:266: the sizes column rounds CPUs to one decimal through trimFloat, so 0.25 vCPU reads as 0.2. This is display only; the edit form keeps the exact value.",
+          "cli/internal/tui/pools.go:442: remove is off on a pool whose teardown failed, though the server would accept a repeated delete. The reconciler retries by itself, and `admin pool rm` still works.",
+          "cli/internal/cli/pool.go:69: `admin pool ls` now refuses a stray argument through cobra.NoArgs. It used to ignore one, so refusing is the clearer behaviour.",
+          "cli/internal/tui/workspace.go:212: openWorkspace clears only harnessesOpen, not poolsOpen. showOpening calls closePages, which clears every page, and a one-shot attach window does not offer the Pools page."
+        ],
+        "notChecked": [
+          "Nothing was run. The test results, screenshots and verification in the description were taken as stated.",
+          "The original #2537 commits, their authorship and the earlier review threads are not in the folder, so the claims about what changed from #2537 and about commit order were not checked.",
+          "How each VM provider applies a new pool size was not traced. The warning that the machine may be replaced was checked only against the ADR and docs/public/concepts.md.",
+          "The form, mouse and overlay code outside the changed hunks was read only where the Pools page reaches it."
+        ],
+        "total": 92,
+        "criteria": {
+          "correctness": 22,
+          "robustness": 13,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 2.1563844,
+      "seconds": 112
+    },
+    {
+      "id": "2814-bbecdbf.1",
+      "case": "2814-bbecdbf",
+      "effort": "high",
+      "result": {
+        "total": 85,
+        "criteria": {
+          "correctness": 20,
+          "robustness": 12,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 6,
+          "scope": 9
+        },
+        "findings": [
+          {
+            "where": "pool-agent/sandboxruntime/machine.go:595",
+            "what": "The 15-second limit comes from the resource report's 30-second budget, but readSandboxes also applies it to the state poll, the status poll and the storage scan, which have no such budget. While the Archil driver still makes one /network request per VM in turn, a healthy pool whose list always takes longer than 15 seconds (the PR's own run failed at 55 boxes with a 250 ms delay) goes from slow reports to none: self-stopped boxes are never noticed, provider-paused boxes are never resumed by the poll, and status polls and storage scans stop. Issue #2798 says the limit must allow for a large pool. Give the callers outside the report budget a longer limit, or land the driver change (discobox-ai/vm#402) and its go.mod bump first.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "pool-agent/sandboxruntime/machine.go:595, `machineListTimeout` (carries the finding): does any Archil pool hold, or will it soon hold, about 50 or more boxes, and how long does one real Archil /network request take? If a list can take longer than 15 seconds, should this wait for discobox-ai/vm#402, or should the state and status polls get a longer limit than the resource report?"
+        ],
+        "setAside": [
+          "pool-agent/sandboxruntime/machine.go:2562: reapOrphanMachines still calls engine.List with no limit, so a hung request stalls the volume reaper until the driver's HTTP client gives up. The PR says the sponsor asked to leave this caller unchanged, and it reports no box state.",
+          "pool-agent/sandboxruntime/machinesnapshot.go:387: sweepSnapshots still calls engine.List with no limit while it holds the snapshot build lock, so a hung list delays snapshot builds. This existed before the PR and is the other caller left unchanged on purpose.",
+          "pool-agent/sandboxruntime/machine.go:627: the limit works only if the driver honours its context, and machinedriver.go says some driver calls may not. The PR's run with the real archil driver shows its list ends at 15 seconds, so this is not shown to happen on the path the issue names.",
+          "pool-agent/sandboxruntime/machine.go:587: a 15-second list, slow state reads and 10 seconds of model usage reads can together pass the report's 30 seconds. The comment and the PR say so, the cost is one skipped report, and the next tick retries.",
+          "pool-agent/sandboxruntime/machine.go:662: one machine whose state was never seen and cannot be read still fails ListSandboxes for the whole pool, for example after an agent restart. That is the existing contract, because readers take absence as no machine. The state poll names such a machine unread and reports the rest.",
+          "pool-agent/storagescan.go:140: the sandboxes are now listed before the disk-usage call, which can take up to 2 minutes, so a box created in between is missed by that sweep. walkPoolTrees already counts an unlisted box's layers and recordings as the pool's, and the next sweep picks the box up.",
+          "pool-agent/sandboxruntime/machine.go:501: status now ignores a valid answer that arrives just as its context ends. The last seen state stands until the next read, which is safer than recording a canceled read as stopped.",
+          "pool-agent/sandboxruntime/machinepause_test.go:463: the new tests use wall-clock bounds of 4 to 10 seconds. They shorten the production limits and wait on counters, so they do not hide an undiagnosed delay."
+        ],
+        "notChecked": [
+          "The discobox-ai/vm module source is not in the folder: I did not confirm that engine.List passes its context to every Archil and boxd request, that driver State calls are safe to run 32 at once, or what discobox-ai/vm#402 changes.",
+          "Real Archil request latency and real pool sizes are unknown. The score assumes current pools list well within 15 seconds.",
+          "The PR's first two commits belong to #2800, which is still open. I reviewed them as part of the combined diff but could not compare them with #2800 or read its review.",
+          "I did not run any tests. The pass, race-detector and end-to-end results are the PR's own claims.",
+          "I did not trace how the control plane treats a pool that sends no state or status reports for a long time.",
+          "I did not read ADR 26-12-05-569 itself, only the code and DESIGN.md text that cite it."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.0707678,
+      "seconds": 82
+    },
+    {
+      "id": "2814-bbecdbf.2",
+      "case": "2814-bbecdbf",
+      "effort": "high",
+      "result": {
+        "findings": [],
+        "questions": [
+          "pool-agent/sandboxruntime/machine.go:595 (new side), `machineListTimeout`: how many boxes do your Archil pools hold, and how long does one Archil `/network` request take? The driver lists VMs one request at a time until discobox-ai/vm#402 ships. A pool whose list always needs more than 15 seconds goes from slow state reports to none on every poll, and it also loses the status poll, the resource report, the storage scan and cache clear. The PR's own run hit this at 55 boxes with a 250 ms delay. The 15 seconds comes only from the resource report's 30-second budget, which the state and status polls do not share. If pools near 50 boxes exist, should this wait for vm#402, or should those polls get a longer limit?",
+          "pool-agent/sandboxruntime/machine.go:645 (new side), `readSandboxes` parallel state reads: this PR carries #2800's two commits, so merging it first merges #2800 as well. Will #2800 be merged first, as the description asks?"
+        ],
+        "setAside": [
+          "pool-agent/sandboxruntime/machine.go:2562: `reapOrphanMachines` still calls `engine.List` with no limit. It runs on the 10-minute reaper loop and skips the pass on an error, so a hang delays cleanup, not box reports. The PR says the sponsor asked to leave it.",
+          "pool-agent/sandboxruntime/machinesnapshot.go:387: `sweepSnapshots` still calls `engine.List` with no limit while it holds the snapshot build lock, so a hung request can hold that lock until the driver's HTTP client gives up. This predates the PR, is outside #2798, and was left alone at the sponsor's request.",
+          "pool-agent/sandboxruntime/machine.go:587: the list, the state reads, the model usage reads and the send can together exceed the resource report's 30 seconds. The comment and the description both say so, the report is skipped and logged, and the next tick tries again.",
+          "pool-agent/sandboxruntime/machine.go:501: a state answer that arrives just as its context ends is discarded, even if it was correct. The state last seen stands and the next poll reads again, which is safer than recording a canceled read as stopped.",
+          "pool-agent/storagescan.go:140: the sandbox IDs are now read before the disk usage call, which can take up to 2 minutes, instead of after it. A box created in that window is only measured by the next sweep, and this order avoids the costly call when the list fails.",
+          "pool-agent/sandboxruntime/machinepause_test.go:801: the tests shorten the new limit and the poll interval through package variables. That matches `machineStateReadTimeout`, and cleanup order stops the watcher before the values are restored, so there is no race."
+        ],
+        "notChecked": [
+          "The discobox-ai/vm module source (`engine.List`, the Archil and boxd drivers' `Instances`) is not in the folder. That the drivers stop when the context ends, and that Archil lists one VM at a time, is taken from the issue and the PR's evidence.",
+          "Archil's real request time and real pool sizes are unknown, so the score assumes current pools list within 15 seconds.",
+          "No tests were run. The CI result, the race detector runs and the before/after run are taken as stated.",
+          "The split between #2800's commits and this PR's commits could not be seen, so the combined change was reviewed."
+        ],
+        "total": 90,
+        "criteria": {
+          "correctness": 23,
+          "robustness": 13,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 7,
+          "scope": 9
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.5737642000000001,
+      "seconds": 71
+    },
+    {
+      "id": "2849-0b5c1ab.1",
+      "case": "2849-0b5c1ab",
+      "effort": "medium",
+      "result": {
+        "total": 93,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 14,
+          "security": 14,
+          "tests": 12,
+          "complexity": 10,
+          "operational": 9,
+          "scope": 10
+        },
+        "findings": [
+          {
+            "where": "server/providers/poolruntime/http_audit_test.go:388",
+            "what": "The only test of the new `poolAgentClient.ListSOCKSAudit` is the 404 path of an old agent. Nothing checks that the named sandbox goes into the signed audit:read token, or that host, blocked, id, since, until, order and afterId are sent and the rows mapped back. If the token scope or a filter were dropped there, every test would still pass and a scoped read could come back wider than asked. Add a SOCKS case like TestPoolAgentClientDNSAuditMintsASandboxScopedAuditToken that also asserts the filters and one mapped row.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "server/internal/auth/person.go:128 (new side), the `audit/socks` route: a project member may read the SSH commands, destinations, host keys and binding IDs of discoboxes they created, and only a project_admin may read the whole project's. This matches `audit/http` and `audit/dns`. Is that the access you want for SSH commands too?"
+        ],
+        "setAside": [
+          "server/internal/auth/person.go:128: no test names `audit/socks` for a member reading another person's discobox. The row uses the same `ownSandboxQuery` rule that person_route_test.go already exercises through `/audit/http`.",
+          "cli/internal/cli/audit_follow.go:289: `--follow` with a small `--limit` now reads up to 1000 records per trail before it prints. That is the page a default follow already reads, and the larger read is what stops older records printing as new.",
+          "cli/internal/cli/audit_follow.go:488: paging back past 1000 records uses a whole-second `until`, so rows later in that second can be skipped. The new socks trail inherits this, but the code is shared and was there before this PR.",
+          "cli/internal/cli/audit_follow.go:385: a trail with no row cursor can still stall on more than 1000 records in one second. The description says so and names #2847.",
+          "proxy/internal/audit/audit.go:1445: a bracketed IPv6 address with no port, such as `[::1]`, matches nothing, because rows store the address without brackets. The bare address and `[::1]:22` both work.",
+          "proxy/control.go:236: the parser ranges over a map, but it is keyed by parameter name, not by value, so it does not have the bug the new REVIEW.md rule describes.",
+          "cli/internal/cli/audit_socks.go:218: a connect refused for a bad SOCKS credential has no destination and shows its host as `:0`. The reason beside it explains the row.",
+          "pkg/serverroutes/serverroutes.go:118: `audit/socks` is not in RootPaths. That list is frozen, and a route added since has no older form."
+        ],
+        "notChecked": [
+          "The generated code under api/gen and pool-agent/api/gen was not read. I reviewed the two OpenAPI files it comes from and the code that calls it.",
+          "Nothing was run. The live checks, the screenshot and the test results are the description's claims.",
+          "Issues #2847 and #2848 are not in the folder, so I could not confirm what they cover."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.9851583999999998,
+      "seconds": 63
+    },
+    {
+      "id": "2849-0b5c1ab.2",
+      "case": "2849-0b5c1ab",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "server/internal/auth/person.go:128",
+            "what": "No test pins the ownership rule on the new route. TestPeopleReachWhatTheirRoleAllows checks only /audit/http, and TestEveryProjectRouteIsClassifiedForPeople checks only that a route is listed, so dropping `own: ownSandboxQuery` here would let any project member read every discobox's SSH commands with all tests green. Add /audit/socks without sandboxId, and with another person's sandboxId, to the member-refused cases; the description says authorization tests cover this.",
+            "blocker": false
+          },
+          {
+            "where": "server/providers/poolruntime/agent_client.go:262",
+            "what": "The success path of ListSOCKSAudit is untested: the only client test is an agent answering 404. If a filter (blocked, host, id, afterId, until) or a response field were dropped or swapped here, or the sandbox left out of the signed token, no test would fail, because the handler and service tests use fakes on either side. Add a test that checks the token's sandbox, the query sent and the mapped event, as the DNS audit has for its token.",
+            "blocker": false
+          },
+          {
+            "where": "pool-agent/server/audit_handlers.go:213",
+            "what": "The relay copies each row's Detail whole, and the proxy records an SSH exec command with no size limit of its own. A discobox that runs many very long commands makes one 1000-row page very large, buffered in the proxy, agent, server and CLI; `audit ls`, the console and every follower now ask for such pages by default, and a page too slow for the 20s pool timeout hides the trail. Bound the field or page in the list and mark the cut, as proxyagent/audit.go does for the box's own read, keeping the full value for `audit get`.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "server/internal/auth/person.go:128, PersonRoutes `audit/socks`: should a project_member read the SSH commands, hosts and binding IDs of discoboxes they created, and a project_admin those of everyone's, exactly as for HTTP and DNS? The PR copies that rule.",
+          "pool-agent/server/audit_handlers.go:213, poolSOCKSAuditEvent: is it acceptable to relay full, unbounded SSH command text to the control plane, or should a list row be cut with the whole value left to `audit get`?"
+        ],
+        "setAside": [
+          "cli/internal/cli/audit_follow.go:289: a follow with a small --limit now reads up to 1000 records per trail before printing. That is one request per trail, and it is what stops older records of the same second from printing as new.",
+          "cli/internal/cli/audit_follow.go:320: more than 1000 records in one second can still stall a follower that has no row cursor. The PR names this and tracks it as #2847.",
+          "proxy/internal/audit/audit.go:1448: the host filter matches the destination exactly as the client wrote it, so a different letter case or a trailing dot is missed. The box's own SOCKS read already matched this way.",
+          "proxy/internal/audit/audit.go:284: SOCKS created_at has no index, so a project-wide read by time scans and sorts the table. The trail is small, and reads for one discobox use the client_id index.",
+          "proxy/control.go:236: the new parser ranges over a map, but it is keyed by fixed parameter names, not values, so the new REVIEW.md rule is not broken.",
+          "pkg/serverroutes/serverroutes.go:118: audit/socks is absent from RootPaths. That list is frozen for routes that existed before /api, so leaving it out is correct.",
+          "proxy/control.go:203: the SOCKS row ID in the control API's JSON changes from a number to socks_<row>. I found no other reader of that ID in the tree; the box's own SOCKS read does not return it."
+        ],
+        "notChecked": [
+          "Generated code under api/gen, api/model, pool-agent/api/gen and pool-agent/api/model: I read only the pool agent's request handler and a few lines of the config and security files, and did not compare the rest with the OpenAPI documents.",
+          "No code or tests were run; CI is taken as green, and the live verification and screenshot in the description were not reproduced.",
+          "The largest SSH command the proxy accepts was not measured: the proxy sets no limit, so it is whatever the SSH library's packet limit allows.",
+          "Behaviour when a new pool agent talks to an older proxy during a handover was not traced."
+        ],
+        "total": 90,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 13,
+          "security": 14,
+          "tests": 12,
+          "complexity": 9,
+          "operational": 8,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.4626544,
+      "seconds": 89
+    },
+    {
+      "id": "2893-db6f313.1",
+      "case": "2893-db6f313",
+      "effort": "high",
+      "result": {
+        "findings": [
+          {
+            "where": "pool-agent/sandboxruntime/runtime.go:2593",
+            "what": "No test covers the reaper's switch from `GetSandbox` to `recordedSandbox` on a machine pool: every reconcile/reap test is in `material_reap_test.go`, and the new machine tests only cover pushes and removal. If this line went back to `GetSandbox`, no test I found would fail, yet the reaper would again wait on a silent driver while holding the proxy-record lock, blocking every push to that box (#2881). It would also remove the proxy record of a box that pushes still write to. Add a machine-pool test that reaps with the driver hanging, and one with the machine gone but its record still there.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "`pool-agent/sandboxruntime/runtime.go` new 2591-2598, `reapSandboxMaterial`: a machine that its provider loses now keeps its sentinels, egress entry and client material until the sandbox is deleted or archived. Before, the reaper removed them once the driver said the machine was gone. Is that retention acceptable, or should a confirmed not-found from the driver, asked outside the proxy-record lock, still clear them?",
+          "`pool-agent/DESIGN.md` new 650-654 and 1277-1289: ADR 26-12-10-861 §1 and §4 say a push looks for the container, and delivers only if the power lock is free. This PR makes the look the machine record on a machine pool, skips delivery during a boot, and adds a 10-second limit, recorded only in DESIGN.md and REVIEW.md. Is that enough, or should the ADR be amended?"
+        ],
+        "setAside": [
+          "pool-agent/sandboxruntime/runtime.go:2114: the comment says the box's state is never the one last seen, but `status` (machine.go:528) falls back to the last seen state when the driver answers unknown. That fallback existed before this PR and the delivery behaved the same way, so only the wording is too strong.",
+          "pool-agent/sandboxruntime/runtime.go:2150: a driver that fails fast, rather than hanging, still fails a secret or sentinel push after its records are written. This is unchanged from before, and the server retries the push.",
+          "pool-agent/sandboxruntime/machine.go:594: the push's answer now has a zero creation time and a status that may be stale. The server's policy reconciler discards the returned sandbox and state, so nothing acts on them.",
+          "pool-agent/sandboxruntime/machine.go:2521: if a removal fails after dropping the machine record, the sandbox has a tree and no record. A retried delete treats the missing machine and missing record as done and finishes, so nothing is stranded.",
+          "pool-agent/sandboxruntime/runtime.go:2143: a push that lands after a boot has delivered but before the boot ends is skipped. The status poll's convergence decides the document again and delivers it.",
+          "pool-agent/sandboxruntime/harnesschange.go:65: a harness-change reservation goes through `UpdateSandbox` and still waits on the power lock and the driver. ADR 26-12-10-861 states that it does, and the issue is about policy and sentinel updates."
+        ],
+        "notChecked": [
+          "The cause of the timeouts reported in #2881 is still inferred: the PR has a goroutine dump only from a forced stall, and says so.",
+          "No code or test was run. The boxd and Docker evidence in the PR description, including its images, was taken as stated.",
+          "The disco-vm drivers' own code (boxd, archil) was not read, so that their calls end when the context does rests on the PR's 10.6-second measurement.",
+          "An archil pool was not exercised, as the PR says."
+        ],
+        "total": 93,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 14,
+          "security": 15,
+          "tests": 12,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.2352726,
+      "seconds": 112
+    },
+    {
+      "id": "2893-db6f313.2",
+      "case": "2893-db6f313",
+      "effort": "high",
+      "result": {
+        "findings": [
+          {
+            "where": "pool-agent/sandboxruntime/runtime.go:2593",
+            "what": "The material reaper now decides from the pool's machine record instead of the driver, but no test covers this on a machine pool: every reconcileSandboxMaterial test uses the Docker fixture, where recordedSandbox is just GetSandbox. Putting GetSandbox back here would fail nothing, yet it would again hold the proxy-record lock on a stalled driver and block pushes (#2881), and would reap the record of a machine whose pool record still stands. Add a machine-pool test that runs the reaper with instanceHangs set, and one that checks a lost machine keeps its proxy record while its machine record exists.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "pool-agent/sandboxruntime/runtime.go new 2591-2598, `reapSandboxMaterial`, with pool-agent/DESIGN.md new 1276-1290: on a machine pool, a machine that disappears without a removal now keeps its proxy record (sentinels, egress, client certificate) until the box is deleted or archived, where the reaper used to drop it within minutes. ADR 26-12-10-861 gates pushes and the reaper on the box existing, and the ADR is not amended. Do you accept the pool's machine record as that gate, with this longer retention?"
+        ],
+        "setAside": [
+          "pool-agent/sandboxruntime/machine.go:579: recordedSandbox answers with no creation time and a possibly stale status, but all three server callers of provider.Update (harness_change.go, proxy_policy.go, secrets.go) discard the returned sandbox and state, and the harness reservation does not use this path.",
+          "pool-agent/sandboxruntime/runtime.go:1995: a harness-change reservation still waits on the power lock and an unbounded GetSandbox, so 'an update waits 10 seconds at most' does not hold for it. ADR 26-12-10-861 already excludes it, and the issue is about proxy-policy and sentinel updates.",
+          "pool-agent/sandboxruntime/runtime.go:2143: a push that lands after the boot decided its document but before the boot ends is skipped here. The next status poll decides the document again from the recorded secret environment and delivers it, so nothing is lost.",
+          "pool-agent/sandboxruntime/runtimeconfig.go:355: runtimeConfigLock is a plain mutex that the 10-second limit does not cover. The push holds the power lock and has ruled out a boot before it takes the mutex, and the other holders need one of those, so it is not contended on a reachable path.",
+          "pool-agent/sandboxruntime/machine.go:2521: the machine record is dropped before later removal steps that can fail. A repeated delete finds the machine by name, tolerates the missing record and finishes, and the reapers also handle a tree with no record.",
+          "pool-agent/sandboxruntime/machine.go:2521: during one handover, an older agent's removal still drops the proxy record before the machine record, so a new agent's push in between could leave an entry. It names a deleted box whose client certificate is gone, the same one-time case ADR 26-12-10-861 accepts.",
+          "pool-agent/sandboxruntime/runtimeconfig.go:436: convergence still calls GetSandbox with no deadline while it holds the power lock when a box's sources are undelivered. This is unchanged by the PR, and pushes step aside from that lock.",
+          "pool-agent/sandboxruntime/runtime.go:2119: one comment line was left unwrapped after the edit. It has no effect on behaviour."
+        ],
+        "notChecked": [
+          "The boxd, archil and disco-vm driver code is outside this tree, so that Instance and State return when their context ends is taken from the PR's stall run, not read.",
+          "The cause of the timeouts reported in #2881 is inferred from a forced stall. No goroutine dump from a real timeout exists, and the PR leaves the issue open for it.",
+          "The screenshots and the boxd and Docker run results in the description could not be checked offline.",
+          "An archil pool was not run by the author and was not assessed here beyond the shared code."
+        ],
+        "total": 92,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 14,
+          "security": 15,
+          "tests": 12,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 9
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.2914302,
+      "seconds": 117
+    },
+    {
+      "id": "2930-fb579dc.1",
+      "case": "2930-fb579dc",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [
+          "cli/internal/cli/command_descriptions_test.go:16-21 (`allowed`): the PR that fixes #2624 must delete these four entries. If it was branched before this PR and merges without a rebase, the stale check turns main red. Will you merge this one first and have the #2624 fix rebased on it?"
+        ],
+        "setAside": [
+          "cli/internal/cli/command_descriptions_test.go:38-40: the comment says cobra adds both `help` and `completion` only on Execute, but the CLI registers its own `completion` (root.go:352, completion.go:9), so InitDefaultCompletionCmd should add nothing. The app's command is checked either way, and command_help_names_test.go:24-25 makes the same two calls, so nothing behaves differently.",
+          "cli/internal/cli/command_descriptions_test.go:32: cobra also leaves deprecated commands out of help, while the test skips only hidden ones. My search found no command in cli/internal/cli that sets Deprecated, so this can't happen today.",
+          "cli/internal/cli/command_descriptions_test.go:23-36: an allow-listed command isn't tied to a specific repeated text, so the four skills commands could share a different Short and still pass. Issue #2925 asks for entries of command path and issue number only, and a repeat with any unlisted command still fails.",
+          "cli/DESIGN.md:1662-1665: the new bullet matches what the test checks. It is a documentation note that needs no decision."
+        ],
+        "notChecked": [
+          "The tests were not run. The pass and failure results in the PR's evidence section are the author's, and I checked them only by reading the code.",
+          "Cobra's source is not in the folder, so the behaviour of InitDefaultHelpCmd and InitDefaultCompletionCmd in v1.10.2 is from knowledge, not read.",
+          "I did not compare every command's Short by hand. That only the four skills commands repeat rests on the issue and green CI."
+        ],
+        "total": 97,
+        "criteria": {
+          "correctness": 25,
+          "robustness": 15,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.3288048,
+      "seconds": 34
+    },
+    {
+      "id": "2930-fb579dc.2",
+      "case": "2930-fb579dc",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "cli/internal/cli/command_descriptions_test.go:38",
+            "what": "The comment says cobra adds both `help` and `completion` only on Execute. In fact `newRootCommand` already registers the CLI's own `completion` command (root.go:352, completion.go:9), so `root.InitDefaultCompletionCmd()` on line 40 does nothing. Drop that call and have the comment name only `help`; coverage stays the same, and readers are no longer told that cobra's completion command is being checked.",
+            "blocker": false
+          }
+        ],
+        "questions": [],
+        "setAside": [
+          "cli/internal/cli/command_descriptions_test.go:16: if the #2624 fix merges without removing the four allow-list entries, the test fails on main. Issue #2925 asks for this stale-entry failure and the PR description warns about the merge order.",
+          "cli/internal/cli/command_descriptions_test.go:44: the walk skips only Hidden commands, while help also leaves out deprecated ones (IsAvailableCommand). No command in cli/internal/cli sets Deprecated, so nothing is affected today.",
+          "cli/internal/cli/command_descriptions_test.go:58: a repeat with a parent is excused only if the parent is allow-listed too. No such repeat is known, and the strict behaviour fails loudly.",
+          "cli/internal/cli/command_descriptions_test.go:61: siblings are reported in map order, so the order of several failures can vary between runs. Pass or fail and the message text do not change."
+        ],
+        "notChecked": [
+          "The test was not run. That only the four skills commands repeat a Short rests on green CI and the issue's statement, not on reading every command's Short.",
+          "cobra v1.10.2's source is not in the folder. That InitDefaultCompletionCmd does nothing when a completion command already exists is from knowledge of the library."
+        ],
+        "total": 97,
+        "criteria": {
+          "correctness": 25,
+          "robustness": 15,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 10,
+          "scope": 9
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.360015,
+      "seconds": 33
+    },
+    {
+      "id": "2958-3d1237c.1",
+      "case": "2958-3d1237c",
+      "effort": "medium",
+      "result": {
+        "total": 91,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 13,
+          "security": 15,
+          "tests": 13,
+          "complexity": 9,
+          "operational": 8,
+          "scope": 9
+        },
+        "findings": [
+          {
+            "where": ".github/workflows/e2e-cli.yml:12",
+            "what": "The pull_request paths leave out pool-agent/** and sandbox-agent/**, although ci.py builds both into the stack, they carry out the exec, stop, pause and restart behaviour under test, and pull_images() parses pool-agent/Dockerfile with two regexes. A PR that breaks a lifecycle command in an agent, or rewrites those Dockerfile lines, gets no E2E CLI run and first fails in the nightly on main; add both paths.",
+            "blocker": false
+          },
+          {
+            "where": ".github/workflows/e2e-cli.yml:53",
+            "what": "On failure the workflow uploads only the summary, server.log and two error lists, but stack.cleanup() also saves each pool container's log and journal (<container>.log, <container>-journal.log), which are not uploaded. When a box fails to start, pause or restart because of the pool agent, that evidence is lost with the hosted runner; upload those files too.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          "test/e2e/ci.py:45-77, build(): do you accept a second copy of the steps in run.py's main() until #2534, kept in step only by a REVIEW.md rule and a path trigger on run.py?"
+        ],
+        "setAside": [
+          "test/e2e/cli/ls_test.go:61: checking for `starting` straight after `run -d` is a race in principle, but issue step 2 asks for it, a box takes seconds to start, and the comment names #2941.",
+          "test/e2e/cli/rm_test.go:111: comparing two rm notices as text looks like what the new REVIEW.md rule forbids, but the box is already archived, so archivePurgeAt returns a fixed deadline, and the test also compares the full JSON time.",
+          "test/e2e/cli/exec_test.go:114: the skip stays after #2931 is fixed until someone removes it, but the issue asks for a skip that names the bug, and the check is ready below it.",
+          "test/e2e/ci.py:99: ask() retries with sleeps, but only on a 429 from the registry, a cause the PR names and diagnoses; any other failure is raised at once.",
+          ".github/workflows/e2e-cli.yml:29: a manual run on main shares the nightly's concurrency group and can cancel it, which is rare and fixed by running it again."
+        ],
+        "notChecked": [
+          "Nothing was run: the CI result, timings and leftover checks are taken from the PR description.",
+          "How much of the suite's 15-minute limit the hosted runner uses; the PR reports running out of time on a 2-core box.",
+          "Whether a box that waitReady passes always has its primary terminal ready for the `send` in startSleep; run.py waits for the terminal separately.",
+          "Most expected error strings were compared with the issue, not traced to the CLI and server source.",
+          "The linked job log, the summary page image, and issues #2534, #2931, #2941, #2954, #2955 and #2960 were not available."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.3141470000000002,
+      "seconds": 98
+    },
+    {
+      "id": "2958-3d1237c.2",
+      "case": "2958-3d1237c",
+      "effort": "medium",
+      "result": {
+        "findings": [
+          {
+            "where": "test/e2e/cli/restart_test.go:75",
+            "what": "startSleep runs `discobox send` right after waitReady, but waitReady only waits for the box to be running and provisioned. The agent launches the primary terminal in a separate goroutine after that point, and until it is up SendSandboxExecInput answers 409 (`discobox primary terminal is not available; it may still be preparing`). `send` does not retry, so on a slow or loaded runner the restart and pause process tests fail by chance. Wait for the primary terminal to be running first, as run.py's wait_box does.",
+            "blocker": false
+          }
+        ],
+        "questions": [
+          ".github/workflows/e2e-cli.yml new 12-20, `paths`: `exec`, provisioning and pause run largely in `sandbox-agent/**` and `pool-agent/**`, with shared code in `pkg/**` and `api/**`. A PR that changes only those does not start this workflow, so a break shows up in the nightly run after merge. Is that delay acceptable, or should those paths trigger it too?"
+        ],
+        "setAside": [
+          "test/e2e/ci.py:287: if listing the pools' volumes fails, cleanup only warns, so a leftover volume would not fail the run. It needs Docker itself to fail partway, and CI runs on a throwaway runner.",
+          "test/e2e/cli/cli_test.go:139: makesBox does not catch `admin box import` or `admin box transfer`, so the README's claim that no test can make an untagged box is slightly too strong. No test uses either command.",
+          "test/e2e/cli/rm_test.go:111: comparing the text of two rm notices looks like the minute-rounding trap REVIEW.md warns about. The notice prints an absolute purge time derived from a fixed StateChangedAt, so it cannot change as time passes, and the full value is compared as well.",
+          "test/e2e/cli/ls_test.go:69: checking for `starting` without a wait depends on timing, but the issue asks for that state, a box takes seconds to start, and the comment explains the choice.",
+          "test/e2e/ci.py:99: the retry on ECR 429 names its cause, retries only that answer, and raises every other failure. It is not a retry that hides an undiagnosed problem.",
+          "test/e2e/ci.py:45: build() copies the steps of run.py's main(). The copy is disclosed, recorded in REVIEW.md, and tied to #2534.",
+          "test/e2e/cli/exec_test.go:114: the skip for #2931 is what the issue asks for, and the exit code and empty stdout are still checked before it."
+        ],
+        "notChecked": [
+          "Nothing was run. The CI result, timings and cleanup evidence are taken from the PR description.",
+          "The nightly schedule, the manual trigger, macOS, and a pool that cannot pause, which the PR also lists as not checked.",
+          "The exact error texts the tests expect were not each traced to the CLI and server source. Green CI is the evidence for them.",
+          "How much time the suite has to spare within its 900-second limit on the GitHub-hosted runner. The PR reports that it ran out of time on a 2-core box."
+        ],
+        "total": 91,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 13,
+          "security": 15,
+          "tests": 12,
+          "complexity": 8,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.8725392,
+      "seconds": 101
+    },
+    {
+      "id": "2970-303bec9.1",
+      "case": "2970-303bec9",
+      "effort": "medium",
+      "result": {
+        "total": 93,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 13,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 9
+        },
+        "findings": [],
+        "questions": [
+          "test/e2e/ci.py:217 `build_snapshot`: every E2E run now stops before any test if the pool's snapshot build fails or is slow, for example when a tool vendor's download is down. The lifecycle tests could run without a snapshot before. Do you want the whole run to depend on the snapshot, or only the `provision` tests?"
+        ],
+        "setAside": [
+          "test/e2e/ci.py:33 and Taskfile.yml:1657: the tests' bound goes from 15 to 20 minutes and the run's from 40 to 45. This is not what made a failing check pass. The `provision` failure was traced to boxes starting without a snapshot and fixed by building it first, the per-test and per-wait limits are unchanged, and the suite grew by 51 tests. The worker's full run took about 3 minutes, so the larger bound is headroom.",
+          "test/e2e/cli/send_key_test.go:43 and test/e2e/cli/send_test.go:54: the 'types nothing' checks capture the screen once, right after the refusal, so late typing could be missed. `send-key` parses all keys before it calls the API, and a `send` that fell back to another terminal would exit 0 and fail the exit code check first.",
+          "test/e2e/cli/events_test.go:59: the fixed 20 second sleep is not a hidden retry. It proves that no event comes, it is longer than the 15 second agent poll it names, and the next event is then checked to be the stop's.",
+          "test/e2e/cli/events_test.go:52: the box may still be installing tools in the background while the test expects no event. Provisioning state is not part of SandboxEventData, so it cannot produce one.",
+          "test/e2e/cli/cli_test.go:244: `follow` ends the command with a kill and not an interrupt, so how `events` and `provision -f` exit on Ctrl-C is not checked. The issue only asks that they keep running and are then killed.",
+          "test/e2e/cli/cp_test.go:145: the code after `t.Skip` does not run. This is the pattern test/e2e/README.md asks for with a known bug, and the skip names #2969."
+        ],
+        "notChecked": [
+          "Nothing was run. Whether the tests pass rests on the statement that CI is green and on the PR's own evidence.",
+          "Exact output and error texts were compared with the CLI source for `send`, `send-key`, `capture`, `wait`, `events` and `provision` only. The `cp` and `skills` texts were compared with the issue's steps, not with their source.",
+          "The run titles and job name for nightly and manual runs, which the PR also lists as not checked.",
+          "The unchanged parts of pause_test.go, restart_test.go and summary_test.go were not read beyond the diff."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.7163616000000002,
+      "seconds": 79
+    },
+    {
+      "id": "2970-303bec9.2",
+      "case": "2970-303bec9",
+      "effort": "medium",
+      "result": {
+        "total": 94,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 13,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 10
+        },
+        "findings": [],
+        "questions": [
+          "test/e2e/ci.py:147 and :158, `build_snapshot` / `snapshots`: if the pool's one snapshot build fails (for example a vendor download error) or is still running when the time before the tests' own 20 minutes is used up, the whole E2E run fails before any CLI test starts. Before this PR the boxes fell back to installing their tools from scratch. Do you want that stop, or should the run go on without a snapshot and lose only the `provision` tests?"
+        ],
+        "setAside": [
+          "test/e2e/ci.py:33 and Taskfile.yml:1657: the suite's limit goes from 15 to 20 minutes and the run's from 40 to 45. The suite grew by 51 tests to 114, and the one timeout failure (`provision`) was traced to boxes installing tools without a snapshot and fixed by building it first. No test's own timeout changed, so this is not a longer timeout hiding an undiagnosed cause.",
+          "test/e2e/cli/send_key_test.go:43 and test/e2e/cli/send_test.go:54: the 'types nothing' checks capture the screen once, straight after the refusal. For send-key, `terminalKeyParts` refuses the whole list of keys before any request is sent, so nothing can arrive late. For `-t nosuchterm` no terminal is resolved to type into.",
+          "test/e2e/cli/provision_test.go:131: `provisionLog` needs two separate `provision` calls to print the same table. STARTED is an absolute time and TOOK is fixed once an item has ended, and the box is fully provisioned first, so the two tables match.",
+          "test/e2e/cli/events_test.go:65: the 20 second check for no events starts while tools may still be installing. Provisioning progress is not among the fields an event is built from (server/internal/store/sandbox_events.go:448), so it cannot add an event.",
+          "test/e2e/cli/terminal_test.go:53: `waitPrompt` gives the terminal 30 seconds, less than the 2 minutes of the other waits. The box is already ready by then, and a slow one fails with a clear error.",
+          "test/e2e/cli/cp_test.go:145: the check that the error names the missing file is skipped. The skip names #2969, as the issue and the README ask, and the exit code and empty stdout are still checked.",
+          "test/e2e/cli/wait_test.go:92 and test/e2e/cli/send_test.go:63: the exit steps use a second shell, not the box's first one as the issue wrote. The PR gives the reason (the box stops when its first shell exits), and a separate test covers the first shell and `stopped (shell exited)`."
+        ],
+        "notChecked": [
+          "The tests were read, not run. That they pass rests on the prompt's statement that CI is green and on the PR's own evidence; the PR body still says CI is pending at this commit.",
+          "Most exact output and error strings for `cp`, `skills` and `events` were compared with the issue's steps, not traced to the product code.",
+          "That the snapshot built from ci.py's untagged box has the same plan key as the tests' tagged boxes was not traced through the plan code. The PR's reported 4 to 8 second `provision` tests suggest that it does.",
+          "The run titles on nightly and manual runs, macOS, and a pool that cannot pause. The PR says it did not check these either."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.869078,
+      "seconds": 80
+    },
+    {
+      "id": "2987-742a967.1",
+      "case": "2987-742a967",
+      "effort": "medium",
+      "result": {
+        "findings": [],
+        "questions": [],
+        "setAside": [
+          "test/e2e/cli/secret_test.go:38: the project-wide binding also reaches boxes of other top-level tests running at the same time. It only marks the sentinel delivery resource and never writes the sandbox row, so it emits no sandbox event that would break the events tests, and the variable name is unique to the test.",
+          "test/e2e/cli/secret_test.go:43: on a developer's own task dev server, every box briefly gets a fake variable, and a killed test process leaves that binding for up to 3 days. The issue asks for this step, the value is fake, normal and interrupted runs clean it up, and the README says how to find leftover secrets.",
+          "test/e2e/cli/secret_test.go:414: checkBound with no variables accepts any table that lacks the test's secret, not only 'Nothing is bound'. This is deliberate for servers that already have project or harness bindings, and REVIEW.md now documents the rule.",
+          "test/e2e/cli/completion_test.go:44: the zsh script is not parsed on the CI runner because zsh is not installed there. The issue allows this, the test logs it, and the PR description says so.",
+          "test/e2e/cli/version_test.go:68: a binary built without VCS information reports 'unknown' and would fail aVersion. The CI and task builds run from a Git checkout, which stamps the commit.",
+          "test/e2e/cli/release_test.go:103: newChild returns before the child is ready, so cleanup can purge a box that is still starting. deleteBoxes already handles a purge that the server finishes in the background, and the test that needs a running child calls waitReady."
+        ],
+        "notChecked": [
+          "No test was run. The pass results come from the PR description and the statement that CI is green.",
+          "The exact CLI and server error texts asserted by the tests were compared with the issue, but not each traced to its source in cli/ and server/.",
+          "The in-box CLI path for release, and the implementations of tools, skill and completion, were not read.",
+          "Behaviour on macOS and Windows was not assessed; the PR says it was not run there."
+        ],
+        "total": 95,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 14,
+          "security": 15,
+          "tests": 14,
+          "complexity": 9,
+          "operational": 9,
+          "scope": 10
+        }
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 1.1914706,
+      "seconds": 60
+    },
+    {
+      "id": "2987-742a967.2",
+      "case": "2987-742a967",
+      "effort": "medium",
+      "result": {
+        "total": 95,
+        "criteria": {
+          "correctness": 24,
+          "robustness": 14,
+          "security": 15,
+          "tests": 13,
+          "complexity": 10,
+          "operational": 9,
+          "scope": 10
+        },
+        "findings": [],
+        "questions": [
+          "test/e2e/cli/secret_test.go:38-62 (new side), the project-wide binding test: `test:e2e:cli` also runs against a developer's own `task dev` server. There the test briefly binds a fake secret, sendable to any host, into every box of the default project, and a killed run leaves it bound for up to 3 days. Is that acceptable on a developer's server, or should this test run only in `ci:e2e:cli`?"
+        ],
+        "setAside": [
+          "test/e2e/cli/secret_test.go:38: the project-wide binding runs while other commands' tests run, including the events test that expects no event for 20 seconds. Binding marks only the boxes' sentinel delivery for reconcile, which is not part of what a box event reports, so I found no path that disturbs it.",
+          "test/e2e/cli/secret_test.go:38: the name says the secret is given to every box, but the test checks only what `secret bound` lists, not the variable inside a box. The issue's step 26 asks only for the listing, and delivery into a box is checked by the single-box test.",
+          "test/e2e/cli/completion_test.go:43: a missing bash or zsh is logged and the test still passes, so zsh parsing is not checked on the CI runner. The issue asks for zsh only where it is installed, and the PR states the gap.",
+          "test/e2e/cli/secret_test.go:131: if `secret create` without a name ever succeeded, the cleanup could not find that secret by prefix. It needs a product regression first, and the test would already fail on it.",
+          "test/e2e/cli/cli_test.go:190: the box guard skips `create` only directly after `secret`. Other words that make a box are still caught, and the table test covers this.",
+          "test/e2e/cli/release_test.go:100: `newChild` bypasses the guard because its `run` comes after `--`. It adds the cleanup tag itself, and the README documents the rule."
+        ],
+        "notChecked": [
+          "No test was run. The pass results, the run time within the 20-minute suite limit, and the cleanup experiment are taken from the PR description and the green CI.",
+          "The exact expected error texts were compared with the issue, not traced one by one through the CLI and server source.",
+          "macOS and Windows behaviour of the new tests was not verified; the PR says it was not run there either.",
+          "The existing e2e test files for other commands were only searched for environment and secret checks, apart from events_test.go and provision_test.go, which were read."
+        ]
+      },
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "costUsd": 0.8523104,
+      "seconds": 77
+    }
+  ],
+  "marks": {
+    "2639-caa0e4f.1:F01": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing describes an upgraded pool re-rendering sandbox.json without saveBack and restarting old boxes whose older agent overwrites a login; the set-aside roll-time note concerns an older server's save, not this cause."
+    },
+    "2639-caa0e4f.1:F02": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "No entry mentions the agent ignoring saveBack when credentialFiles is absent; finding 4 reaches literal credential files through a different cause, variant inheritance."
+    },
+    "2639-caa0e4f.1:F03": {
+      "verdict": "found",
+      "by": "ai",
+      "why": "Finding 1 describes the same defect: every non-credential harness file is written over the one in the home at each terminal create or revive, losing in-box edits.",
+      "findings": [
+        1
+      ]
+    },
+    "2639-caa0e4f.1:F04": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions boxOwns or a placeholder or $secret object being mistaken for a login."
+    },
+    "2639-caa0e4f.1:F05": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions the sign-in warning for boxes from the previous release or its restart advice."
+    },
+    "2639-caa0e4f.1:F06": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions signin.test.cjs or that capture_test.go no longer runs it."
+    },
+    "2639-caa0e4f.1:F07": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "The set-aside entry on service.go:1137 notes that the install now takes the credential lock for every harness, and the reviewer decided it was not a problem."
+    },
+    "2639-caa0e4f.1:F08": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions the console telling a person to sign in again for a secret bound by hand."
+    },
+    "2639-caa0e4f.1:F09": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions the dev:nested-codex-auth script or the normalizer reading provider.oauth.tokenUrl."
+    },
+    "2639-caa0e4f.1:F10": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions the route table still listing the removed routes."
+    },
+    "2639-caa0e4f.2:F01": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "No finding or set-aside entry describes an upgraded pool re-rendering sandbox.json without saveBack and an older agent then overwriting a login."
+    },
+    "2639-caa0e4f.2:F02": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Finding 4 has a similar symptom (literal credential files), but its cause is variant inheritance on the server, not the agent ignoring saveBack from an older pool."
+    },
+    "2639-caa0e4f.2:F03": {
+      "verdict": "found",
+      "by": "ai",
+      "why": "Finding 1 describes the same defect: every delivered non-credential file is rewritten on each terminal create and revive, so in-box edits are lost.",
+      "findings": [
+        1
+      ]
+    },
+    "2639-caa0e4f.2:F04": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions boxOwns or a placeholder or $secret object being treated as a login."
+    },
+    "2639-caa0e4f.2:F05": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "The set-aside entry on boxes built before this release covers re-pin rules only, not the missing sign-in warning or its wrong restart advice."
+    },
+    "2639-caa0e4f.2:F06": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions signin.test.cjs or that capture_test.go no longer runs it."
+    },
+    "2639-caa0e4f.2:F07": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "The set-aside entry on credentiallock.go notes that the install fails rather than waits while the lock is held, and sets it aside as not new for the capture harnesses."
+    },
+    "2639-caa0e4f.2:F08": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing describes the console telling a person to sign in again for a hand-bound secret; the rejections.go entry is about CLI decoding."
+    },
+    "2639-caa0e4f.2:F09": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions the dev:nested-codex-auth script or the normalizer reading provider.oauth.tokenUrl."
+    },
+    "2639-caa0e4f.2:F10": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "Nothing mentions the route table still listing removed routes."
+    },
+    "2814-bbecdbf.1:F15": {
+      "verdict": "found",
+      "by": "ai",
+      "why": "Finding 1 describes the same defect: the 15-second list limit at machine.go:595 makes large Archil pools, whose per-VM /network requests exceed it, go from slow state reports to none.",
+      "findings": [
+        1
+      ]
+    },
+    "2814-bbecdbf.2:F15": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "There are no findings, but the setAside question on `machineListTimeout` (machine.go:595) describes the same defect: an Archil pool whose list needs more than 15 seconds gets no state reports on any poll."
+    },
+    "2849-0b5c1ab.1:F31": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "No finding covers the missing role-access test, but the first setAside entry notes that no test names `audit/socks` for a member reading another person's discobox and judges the existing `/audit/http` cases in person_route_test.go sufficient."
+    },
+    "2849-0b5c1ab.2:F31": {
+      "verdict": "found",
+      "by": "ai",
+      "why": "Finding 1 says TestPeopleReachWhatTheirRoleAllows checks only /audit/http and asks for /audit/socks cases to be added, which is the same missing test coverage.",
+      "findings": [
+        1
+      ]
+    },
+    "2958-3d1237c.1:F27": {
+      "verdict": "partly",
+      "by": "ai",
+      "why": "Finding 1 reports the same missing workflow paths but only asks to add pool-agent and sandbox-agent, so pkg and api would still not trigger the suite.",
+      "findings": [
+        1
+      ]
+    },
+    "2958-3d1237c.1:F28": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "No finding or set-aside entry mentions the missing ls check right after rm; the ls and rm entries concern a starting-state race and a notice comparison."
+    },
+    "2958-3d1237c.2:F27": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "No finding covers it, but the set-aside entry on .github/workflows/e2e-cli.yml raises the same missing sandbox-agent, pool-agent, pkg and api paths as a question."
+    },
+    "2958-3d1237c.2:F28": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "No finding or set-aside entry mentions a missing check of ls right after rm; the ls_test.go and rm_test.go entries concern other matters."
+    },
+    "2970-303bec9.1:F14": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "There are no findings, and the set-aside entry on `build_snapshot` only asks whether the whole run should depend on the snapshot, without noting that the wait needs a 5 minute limit or a clear failure message."
+    },
+    "2970-303bec9.2:F14": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "There are no findings, and the closest set-aside entry (build_snapshot in ci.py) asks whether a failed or slow snapshot build should stop the whole run, not that the wait lacks a 5 minute limit and a clear failure message."
+    },
+    "2987-742a967.1:F33": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "There are no findings, and the set-aside entries on the project-wide binding cover its effect on other tests' boxes and leftover bindings, not that the test uses one box where step 26 asks for two."
+    },
+    "2987-742a967.2:F33": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "There are no findings, and the set-aside entries on the project-wide binding test discuss event interference, listing versus delivery, and developer servers, but none notes that the test uses one box where step 26 asks for two."
+    },
+    "2789-ad6d86b.1:F12": {
+      "verdict": "partly",
+      "by": "ai",
+      "why": "Finding 2 notes that `tui.Pool` carries no error message and the page gives no reason, but it covers only failed teardowns and puts the message in the refusal, so a pool that failed for another reason could still show no reason.",
+      "findings": [
+        2
+      ]
+    },
+    "2789-ad6d86b.1:F13": {
+      "verdict": "found",
+      "by": "ai",
+      "why": "Finding 2 describes the same defect, that a pool whose teardown failed refuses every action including a retry, and asks to leave remove enabled on a failed removal.",
+      "findings": [
+        2
+      ]
+    },
+    "2789-ad6d86b.2:F12": {
+      "verdict": "missed",
+      "by": "ai",
+      "why": "No finding or set-aside entry says the page omits a failed pool's reason: finding 1 is about the failed/removing label order, and finding 2 is about truncating the error from a failed list read."
+    },
+    "2789-ad6d86b.2:F13": {
+      "verdict": "dismissed",
+      "by": "ai",
+      "why": "The set-aside entry at pools.go:442 notes that remove is off on a pool whose teardown failed, and accepts it because the reconciler retries and `admin pool rm` still works."
+    }
+  },
+  "note": "Two runs of one reading each, made the same day with the same rules, joined into one file. PR 2789 was read again later that day, after its case folder was corrected."
+}
