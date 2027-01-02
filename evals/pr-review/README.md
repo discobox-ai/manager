@@ -7,7 +7,7 @@ Use it to answer two questions:
 - What does the PR review miss today?
 - Did a change to the rules help, or did it only add noise?
 
-The Merge score comments already on the old pull requests cannot answer these questions, because they show only how `pr-review` did with the rules it had then. They would also find about none of the problems in the answer key, because the key leaves out every problem that the factory's own review had already raised as a finding.
+The Merge score comments already on the old pull requests cannot answer these questions, because they show only how `pr-review` did with the rules it had then. They also list about none of the problems in the answer key as findings, because the key leaves out every problem that the factory's own review had already raised as a finding.
 
 It does not review new pull requests, and it does not merge anything. It posts nothing to GitHub.
 
@@ -109,7 +109,7 @@ Run the eval when:
 - the AI model that does the reviews changes, or
 - new cases join the dataset.
 
-Do not run it on every pull request. One reading of the first 12 cases took about 4 minutes. At list prices it cost about 16 US dollars for `review` and 8 for `process`. Nobody has run all 15 cases yet. At the same average cost per case, one reading of all 15 would cost about 20 US dollars for `review` and 10 for `process`.
+Do not run it on every pull request. One reading of the first 12 cases took about 4 minutes. At list prices it cost about 16 US dollars for `review` and 8 for `process`. Nobody has run all 23 cases yet. At the same average cost per case, one reading of all 23 would cost about 31 US dollars for `review` and 15 for `process`. It may cost more, because two of the new cases are very large.
 
 ## Add new PRs
 
@@ -124,7 +124,7 @@ Open `drafts.json` and set each `keep` to `yes` or `no`. Check these for each dr
 - The summary says what the person meant, and names nobody.
 - The commit is the one that the person was looking at. The `notes` list names the ones that `load` could not work out.
 - A clean case really is clean.
-- The factory's own review had not already raised it as a finding. That review is the grader being tested, so its own findings can't be its answer key. This rule leaves out the sponsor's answers to the review on PRs 2772 and 2814. A problem that the review noticed and dismissed still counts, when a person then asked for the fix.
+- The factory's own review had not already raised it as a finding. That review is the grader being tested, so its own findings can't be its answer key. This rule leaves out the sponsor's answers to the review's findings on PRs 2772 and 2814. A problem still counts when the review dismissed it, or only asked a question about it, and a person then asked for the fix.
 - The problem is new. The `notes` list names each draft from a comment that `answers.json` already cites. One comment can hold several problems, so decide which it is.
 - `effort` is `high` for a change to migrations, retries, locks, or high availability. `load` always writes `medium`.
 
@@ -158,11 +158,14 @@ The first 12 cases came from 114 closed pull requests in `discobox-ai/discobox`.
 - **Problems.** People asked for 33 fixes, on 13 of the 114 pull requests. The answer key has changed a little since then.
 - **Cases with known problems.** Seven of those 13 pull requests became cases at first.
 - **Clean cases.** Five came from 80 merged pull requests that scored 90 or more and that people approved without asking for a fix. Nobody recorded why those five were picked.
-- **Cases added later.** Three more cases test F21, F22, F24, and F29. They are PR 2772, PR 2800, and an earlier commit of PR 2958. The dataset now has 15 cases from 14 pull requests.
+- **Cases added later for known answers.** Four more cases test F21, F22, F24, F29, and F35. They are PR 2772, PR 2800, an earlier commit of PR 2958, and a later commit of PR 2639.
+- **Cases added from a wider search.** Seven more cases, with F36 to F42, came from the 578 pull requests that closed between 2026-12-01 and 2027-01-02. In each one, a person asked for a fix on a commit that had already scored 90 or more. In two of them the review had not raised the problem at all. In three it had dismissed the problem, and in two it had only asked a question about it. The same search found F43 to F46, which have no case because only the sponsor could have known them.
+
+The dataset now has 23 cases from 21 pull requests.
 
 ## Results on 2027-01-01
 
-These results cover only the first 12 cases. No run has read the three cases added later.
+These results cover only the first 12 cases. No run has read the 11 cases added later.
 
 **These numbers are unconfirmed.** AI made all 36 marks in `review.json` and all 5 in `process.json`. Nobody has checked the 22 other findings in `review.json` or the 2 in `process.json`, so we do not know how many are false alarms.
 
@@ -190,8 +193,7 @@ PR 2749 is marked clean, but every reading reported the same problem in it: movi
 
 ## What this eval cannot tell you
 
-- **The dataset is small, and one comment dominates it.** 10 of the 19 problems that `pr-review` is now counted against come from one comment on PR 2639. That comment scores the PR on the `pr-review` rubric, so it looks like another rubric review. For those 10, the eval may compare one rubric review with another.
-- **F35 is never tested.** It has no case. The comment behind it answers a question that the factory's own review had asked, so F35 may not belong in the answer key.
+- **The dataset is small, and one comment dominates it.** 10 of the 27 problems that `pr-review` is now counted against come from one comment on PR 2639. That comment scores the PR on the `pr-review` rubric, so it looks like another rubric review. For those 10, the eval may compare one rubric review with another.
 - **The results for PR 2789 are a later run.** Its first folder held issue 2788, which was linked to the PR only later. `review.json` and `process.json` hold the run made after that was fixed.
 - **The answer key may be incomplete.** It lists what a person asked for before the merge. One entry can hold several small requests, and people miss things too.
 - **The reviewer is not set up exactly like the factory's.** It has no shell and no git history, and the effort for each PR is fixed in `cases.json`.
@@ -199,7 +201,8 @@ PR 2749 is marked clean, but every reading reported the same problem in it: movi
 - **It tests a first full review only.** The factory's later reviews read only what changed since the last one, and this eval does not replay them.
 - **Part of the Process check is not tested.** The reviewer cannot open screenshots or see CI results.
 - **The trial checks were written after seeing what was missed.** Test them on new PRs before you trust their numbers.
-- **Seven answers are about what the sponsor wanted.** No rule about code can find those.
+- **Some answers test whether the reviewer acts on what it sees.** In six of the eight newest cases, the factory's own review had already noticed the problem: F35, F38, F39, F40, F41, and F42. For F39 and F42, the PR's description also says that the problem is there.
+- **Eleven answers are about what the sponsor wanted.** No rule about code can find those.
 
 ## Before you push
 

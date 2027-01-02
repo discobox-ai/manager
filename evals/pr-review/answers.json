@@ -354,12 +354,133 @@
   {
     "id": "F35",
     "pr": 2639,
-    "case": null,
+    "case": "2639-f7ee01c",
     "source": "code",
     "category": "edge_case",
     "summary": "A launch fails when harness-files.json cannot be written, though the harness file is already in place; log a warning and go on",
     "comment": "https://github.com/discobox-ai/discobox/pull/2639#issuecomment-7962309855",
     "at": "2026-12-22T18:14:12Z",
+    "after90": true
+  },
+  {
+    "id": "F36",
+    "pr": 1618,
+    "case": "1618-dbb1edd",
+    "source": "code",
+    "category": "design_scope",
+    "summary": "The pool agent sets a machine box's hostname; the sandbox agent knows the name and should set it itself",
+    "comment": "https://github.com/discobox-ai/discobox/pull/1618#issuecomment-7567829237",
+    "at": "2026-12-09T22:25:15Z",
+    "after90": true
+  },
+  {
+    "id": "F37",
+    "pr": 2291,
+    "case": "2291-8b8624c",
+    "source": "code",
+    "category": "overbuilt_style",
+    "summary": "The same apt setup and retry script is copied into six Dockerfiles; keep one shared script",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2291#issuecomment-7567889907",
+    "at": "2026-12-09T22:27:14Z",
+    "after90": true
+  },
+  {
+    "id": "F38",
+    "pr": 2582,
+    "case": "2582-23e6494",
+    "source": "code",
+    "category": "overbuilt_style",
+    "summary": "The new review note in server/REVIEW.md tells the history of the bug; write it as a rule to follow",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2582#discussion_r4972038244",
+    "at": "2026-12-18T02:19:25Z",
+    "after90": true
+  },
+  {
+    "id": "F39",
+    "pr": 2584,
+    "case": "2584-51d3197",
+    "source": "code",
+    "category": "edge_case",
+    "summary": "A project viewer can read a box's failure text, which can hold output from inside the box; show viewers a fixed message",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2584#pullrequestreview-6392597052",
+    "at": "2026-12-17T13:51:25Z",
+    "after90": true
+  },
+  {
+    "id": "F40",
+    "pr": 2649,
+    "case": "2649-9052567",
+    "source": "code",
+    "category": "design_scope",
+    "summary": "A taken name is recognized by the wording of the database error; use the database's error code",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2649#discussion_r4995134632",
+    "at": "2026-12-20T21:37:06Z",
+    "after90": true
+  },
+  {
+    "id": "F41",
+    "pr": 2661,
+    "case": "2661-f43f9a3",
+    "source": "code",
+    "category": "edge_case",
+    "summary": "OIDC issuer and rule labels are still stored without the check for control characters",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2661#issuecomment-7919080524",
+    "at": "2026-12-21T16:29:13Z",
+    "after90": true
+  },
+  {
+    "id": "F42",
+    "pr": 2717,
+    "case": "2717-ee35a15",
+    "source": "code",
+    "category": "edge_case",
+    "summary": "Listing a registered server has no limit on its total time, so a server that keeps sending slowly holds up the whole list; add a limit of a few minutes",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2717#issuecomment-7934693894",
+    "at": "2026-12-22T02:41:21Z",
+    "after90": true
+  },
+  {
+    "id": "F43",
+    "pr": 2994,
+    "case": null,
+    "source": "intent",
+    "category": "overbuilt_style",
+    "summary": "Clean up the upgrade test with the pool IDs it already has, not by reading the server's database, and accept leftovers when the server crashes early",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2994#issuecomment-8282653145",
+    "at": "2027-01-01T14:01:55Z",
+    "after90": true
+  },
+  {
+    "id": "F44",
+    "pr": 2437,
+    "case": null,
+    "source": "intent",
+    "category": "design_scope",
+    "summary": "Take the company names from release variables, and default to nothing or something generic",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2437#issuecomment-7653616379",
+    "at": "2026-12-12T14:51:02Z",
+    "after90": true
+  },
+  {
+    "id": "F45",
+    "pr": 2328,
+    "case": null,
+    "source": "intent",
+    "category": "design_scope",
+    "summary": "Let a lead pass on a raw secret without seeing the value itself",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2328#issuecomment-7603563894",
+    "at": "2026-12-10T23:07:21Z",
+    "after90": true
+  },
+  {
+    "id": "F46",
+    "pr": 2456,
+    "case": null,
+    "source": "intent",
+    "category": "design_scope",
+    "summary": "Cover the planned move to Rex in the ADR",
+    "comment": "https://github.com/discobox-ai/discobox/pull/2456#issuecomment-7657935727",
+    "at": "2026-12-12T19:01:48Z",
     "after90": true
   }
 ]

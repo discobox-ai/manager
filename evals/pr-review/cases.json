@@ -148,5 +148,85 @@
     "kind": "known",
     "effort": "medium",
     "factoryScore": null
+  },
+  {
+    "id": "2639-f7ee01c",
+    "pr": 2639,
+    "sha": "f7ee01c68b7716d48ebe2fca5e7bd437f9b44360",
+    "base": "69d8df8c40063c324f106c906263c534f89970a3",
+    "before": "2026-12-22T18:14:12Z",
+    "kind": "known",
+    "effort": "high",
+    "factoryScore": 90
+  },
+  {
+    "id": "1618-dbb1edd",
+    "pr": 1618,
+    "sha": "dbb1edd379bf1678cbec4f41b44662726cfd2cc4",
+    "base": "6af0718c6f01548002ef2444bbea7d5bdae339fc",
+    "before": "2026-12-09T22:25:15Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": 94
+  },
+  {
+    "id": "2291-8b8624c",
+    "pr": 2291,
+    "sha": "8b8624cfb55b5403234e550b753a3043067b0951",
+    "base": "f3a8f07e57093c99f259807150611cecefcf5772",
+    "before": "2026-12-09T22:27:14Z",
+    "kind": "known",
+    "effort": "high",
+    "factoryScore": 94
+  },
+  {
+    "id": "2582-23e6494",
+    "pr": 2582,
+    "sha": "23e6494796d2ec025b1fcc45ae2b4bc02fa2c428",
+    "base": "5d1b870a67d3b2562ab3135da9bf86be2ed250f1",
+    "before": "2026-12-18T02:19:25Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": 94
+  },
+  {
+    "id": "2584-51d3197",
+    "pr": 2584,
+    "sha": "51d31975c27781034842b39a1ffc1aaf07671556",
+    "base": "6e8214b3c01f358079f07a2606f38075f2e67609",
+    "before": "2026-12-17T13:51:25Z",
+    "kind": "known",
+    "effort": "high",
+    "factoryScore": 92
+  },
+  {
+    "id": "2649-9052567",
+    "pr": 2649,
+    "sha": "90525679a27e43e1d903232499413c9012c77501",
+    "base": "62645be0df45c27f1d4521796db472bb36b566ce",
+    "before": "2026-12-20T21:37:06Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": 97
+  },
+  {
+    "id": "2661-f43f9a3",
+    "pr": 2661,
+    "sha": "f43f9a3fbac9c9b4aeebb1ce588cd12fb94a594c",
+    "base": "bbae1605176295235f7871dc721affd3291c13dc",
+    "before": "2026-12-21T16:29:13Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": 98
+  },
+  {
+    "id": "2717-ee35a15",
+    "pr": 2717,
+    "sha": "ee35a15911f06e94ff3bf12c0059ea92924cc881",
+    "base": "544dc73dc2ef25f7c22646daa0d4903bda5d929f",
+    "before": "2026-12-22T02:41:21Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": 95
   }
 ]
