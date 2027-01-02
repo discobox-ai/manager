@@ -118,5 +118,35 @@
     "kind": "clean",
     "effort": "medium",
     "factoryScore": 100
+  },
+  {
+    "id": "2772-dbc03ec",
+    "pr": 2772,
+    "sha": "dbc03ec128d11372c9875b0770bfecb65dae471e",
+    "base": "489f8de8083dff5c898f610f7ccb062a2a5c0d1a",
+    "before": "2026-12-22T06:03:07Z",
+    "kind": "known",
+    "effort": "high",
+    "factoryScore": null
+  },
+  {
+    "id": "2958-ac570f2",
+    "pr": 2958,
+    "sha": "ac570f234d8e57b1075ee3989bde37ecae2da9c3",
+    "base": "0fed8a345bdee09f83bd48571752e8dacacec10e",
+    "before": "2026-12-29T20:21:01Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": null
+  },
+  {
+    "id": "2800-c05a7b5",
+    "pr": 2800,
+    "sha": "c05a7b5f6a97e2cec3123585f6865899d23de7b6",
+    "base": "69d8df8c40063c324f106c906263c534f89970a3",
+    "before": "2026-12-22T18:47:06Z",
+    "kind": "known",
+    "effort": "medium",
+    "factoryScore": null
   }
 ]

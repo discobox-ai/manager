@@ -222,7 +222,7 @@
   {
     "id": "F21",
     "pr": 2772,
-    "case": null,
+    "case": "2772-dbc03ec",
     "source": "process",
     "category": "not_run",
     "summary": "Run the stop-before-first-create check on a live machine pool",
@@ -233,7 +233,7 @@
   {
     "id": "F22",
     "pr": 2772,
-    "case": null,
+    "case": "2772-dbc03ec",
     "source": "process",
     "category": "description",
     "summary": "Say how long the rollout wait is and whether pools roll first",
@@ -244,7 +244,7 @@
   {
     "id": "F24",
     "pr": 2958,
-    "case": null,
+    "case": "2958-ac570f2",
     "source": "code",
     "category": "overbuilt_style",
     "summary": "Rewrite the script-based tests as plain Go tests, the repo's existing style",
@@ -288,7 +288,7 @@
   {
     "id": "F29",
     "pr": 2800,
-    "case": null,
+    "case": "2800-c05a7b5",
     "source": "process",
     "category": "description",
     "summary": "Say in the body that the vm#400 bump needs a live Archil run",
